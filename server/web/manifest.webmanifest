@@ -1,0 +1,7 @@
+{
+  "name": "Noventa",
+  "start_url": "./",
+  "display": "browser",
+  "icons": [{ "src": "icon.svg", "sizes": "any", "type": "image/svg+xml" }],
+  "related_applications": [{ "platform": "play", "id": "app.noventa" }]
+}

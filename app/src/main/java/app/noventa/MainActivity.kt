@@ -1,0 +1,121 @@
+package app.noventa
+
+import androidx.annotation.StringRes
+import androidx.compose.ui.res.stringResource
+import android.graphics.Color
+import android.os.Bundle
+import android.Manifest
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.ui.platform.LocalContext
+import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Icon
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
+import androidx.lifecycle.viewmodel.compose.viewModel
+import java.time.LocalDate
+
+class MainActivity : ComponentActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        useTextLocale(this)
+        enableEdgeToEdge()
+        setContent {
+            val model: TrackViewModel = viewModel()
+            val dark = isDark(model.data.themeMode)
+            // Status bar icons follow the theme of the app, not the one of the system.
+            LaunchedEffect(dark) {
+                val bars = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT) { dark }
+                enableEdgeToEdge(bars, bars)
+            }
+            AskForNotifications(hasPlan = model.data.cycles.isNotEmpty())
+            NoventaTheme(dark) {
+                NoventaApp(model)
+                Disclaimer()
+            }
+        }
+    }
+}
+
+private enum class Tab(@StringRes val label: Int, val icon: Int) {
+    CALENDAR(R.string.nav_calendar, R.drawable.ic_calendar),
+    MEASURES(R.string.nav_body, R.drawable.ic_scale),
+    PROGRESS(R.string.nav_progress, R.drawable.ic_progress),
+    CYCLES(R.string.nav_plans, R.drawable.ic_dumbbell),
+}
+
+@Composable
+private fun NoventaApp(model: TrackViewModel) {
+    var tab by rememberSaveable { mutableStateOf(Tab.CALENDAR) }
+    var open by rememberSaveable { mutableStateOf<String?>(null) }
+    val date = open?.let(LocalDate::parse)
+    var server by rememberSaveable { mutableStateOf(false) }
+
+    Scaffold(
+        bottomBar = {
+            if (date == null && !server) {
+                NavigationBar {
+                    Tab.entries.forEach {
+                        NavigationBarItem(
+                            selected = tab == it,
+                            onClick = { tab = it },
+                            icon = { Icon(painterResource(it.icon), contentDescription = null) },
+                            label = { Text(stringResource(it.label), maxLines = 1) },
+                        )
+                    }
+                }
+            }
+        },
+    ) { padding ->
+        Box(Modifier.padding(padding).consumeWindowInsets(padding)) {
+            if (server) {
+                BackHandler { server = false }
+                SyncScreen(model) { server = false }
+            } else if (date != null) {
+                BackHandler { open = null }
+                DayScreen(model, date, onBack = { open = null })
+            } else {
+                BackHandler(enabled = tab != Tab.CALENDAR) { tab = Tab.CALENDAR }
+                when (tab) {
+                    Tab.CALENDAR -> CalendarScreen(model, { open = it.toString() }, { tab = Tab.CYCLES }) { server = true }
+                    Tab.MEASURES -> MeasuresScreen(model)
+                    Tab.PROGRESS -> ProgressScreen(model)
+                    Tab.CYCLES -> CyclesScreen(model)
+                }
+            }
+        }
+    }
+}
+
+/** Android 13 needs permission; it is asked once, when there is a plan to remind of. */
+@Composable
+private fun AskForNotifications(hasPlan: Boolean) {
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return
+    val context = LocalContext.current
+    val request = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {}
+    LaunchedEffect(hasPlan) {
+        val settings = ReminderSettings(context)
+        if (hasPlan && settings.enabled && !settings.asked) {
+            settings.asked = true
+            request.launch(Manifest.permission.POST_NOTIFICATIONS)
+        }
+    }
+}

@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Noventa</title>
+  <link rel="icon" href="icon.svg">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <form id="login" class="login" hidden>
+    <img src="icon.svg" alt="" width="64" height="64">
+    <h1>Noventa</h1>
+    <input type="text" id="username" data-i18n-placeholder="username" placeholder="Username" autocomplete="username" autocapitalize="none" required>
+    <input type="password" id="password" data-i18n-placeholder="password" placeholder="Password" autocomplete="current-password" required>
+    <input type="text" id="code" data-i18n-placeholder="code_label" placeholder="Code" autocomplete="one-time-code" inputmode="numeric" hidden>
+    <button type="submit" data-i18n="enter">Sign in</button>
+    <p id="login-error" class="error" role="alert"></p>
+  </form>
+  <div id="app" hidden>
+    <header class="top">
+      <div class="brand"><img src="icon.svg" alt="" width="34" height="34"><span>Noventa</span></div>
+      <nav id="ranges" data-i18n-label="period" aria-label="Period"></nav>
+      <div class="actions">
+        <button id="account" class="ghost" type="button" data-i18n-title="account" hidden></button>
+        <button id="theme" class="ghost" type="button" data-i18n-title="change_theme" title="Change theme">◐</button>
+        <button id="logout" class="ghost" type="button" data-i18n="sign_out">Sign out</button>
+      </div>
+    </header>
+    <aside id="install" class="install" hidden>
+      <img src="icon.svg" alt="" width="44" height="44">
+      <div><strong data-i18n="install_title"></strong><span data-i18n="install_text"></span></div>
+      <a class="button" href="app/noventa.apk" download data-i18n="install"></a>
+      <button id="install-close" class="ghost" type="button" data-i18n-label="close" aria-label="Close">✕</button>
+      <p data-i18n="install_note"></p>
+    </aside>
+    <main id="content"></main>
+  </div>
+  <div id="tooltip" role="status" hidden></div>
+  <script src="i18n.js"></script>
+  <script src="account.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

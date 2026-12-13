@@ -1,0 +1,213 @@
+<p align="center"><a href="https://noventa.qtx.es"><img src="docs/readme-head.svg" alt="noventa · visit noventa.qtx.es" width="560"></a></p>
+
+<h3 align="center">Ninety days, one rep at a time.</h3>
+
+<p align="center">Noventa is a workout diary for following P90X, on your Android phone. It knows what is due today, shows
+what you did last time and tells you whether it is working. It works offline, and can keep a copy on a server of
+your own.</p>
+
+<p align="center"><a href="https://github.com/qtx-es/noventa/releases/latest/download/noventa.apk"><b>⬇ Download noventa.apk</b></a></p>
+
+<p align="center"><sub>Android 9 and later · works offline · no account, no ads · 11 languages · MIT or Apache-2.0</sub><br>
+<a href="#-install">Install</a> · <a href="#-plans">Plans</a> · <a href="#%EF%B8%8F-your-own-server-optional">Your own server</a> · <a href="https://github.com/qtx-es/noventa/releases/latest">Releases</a></p>
+
+<p align="center"><img src="docs/readme-hero.png" alt="Noventa: logging reps and weights, the calendar with today's session and the progress of a training block" width="760"></p>
+
+<p align="center"><sub>Independent project, not affiliated with, sponsored or endorsed by BODi (Beachbody). Screenshots use made-up data.</sub></p>
+
+## 📱 Screens
+
+<p align="center">
+<img src="docs/cardio.png" alt="Logging a cardio session: activity, minutes and distance" width="250">&nbsp;
+<img src="docs/body.png" alt="Weight and body measurements" width="250">&nbsp;
+<img src="docs/plan.png" alt="Editing a plan of your own" width="250">
+</p>
+
+## ✨ Features
+
+### 🗓️ Calendar
+
+- Pick a plan and the Monday it starts: every day already knows what is due.
+- Keep several training blocks, past and future; each keeps its own log.
+- Each kind of session has its colour, with a tick once done and two dots for
+  food and alcohol.
+- Trained something that was not scheduled? Add it to the day.
+
+### 🔁 Logging
+
+- Last session's reps and weight wait in grey. `+` and `−` start from them, and
+  one tap repeats them.
+- Exercise lists follow the P90X worksheets.
+- **Cardio** sessions take the activity (rowing, running, cycling, elliptical,
+  swimming, walking or other), minutes and distance.
+
+### ⚖️ Body and habits
+
+- Weight, fat, muscle and water, on any date. All optional.
+- A photo with any entry, kept in the app's private storage.
+- Two questions a day: did you eat well, and was it alcohol-free?
+
+### 📈 Progress
+
+- One training block, 12 weeks, a year or the whole log.
+- Share of the plan done, sessions, reps and weight per exercise.
+- Cardio minutes, and distance for each activity.
+- Body measurements, habit streaks and a week-by-week table.
+
+### 🔔 And also
+
+- **Quiet reminders:** silent notifications at the hours you choose, only on
+  training days and only while the session is not done.
+- **Light and dark**, following the system or your choice.
+- **No server, no account, no ads.** Everything works offline.
+
+## 📋 Plans
+
+| Plan | Length | |
+|---|---|---|
+| **P90X Classic** | 13 weeks | Three blocks with a recovery week after the first two, and one to finish |
+| **P90X Lean** | 13 weeks | More Cardio X and core, less heavy lifting |
+| **P90X Doubles** | 13 weeks | Classic, plus Cardio X in the morning from week 5 |
+
+**Make your own** by copying any of them. A plan is a few *types of week* (A, B,
+C…) and the order they are done in, so changing week A changes every week that
+uses it. Plans can be **exported and imported** as small files, to move them to
+another phone or share them. Editing a plan updates the blocks that are not over
+yet; finished ones stay as they were.
+
+Among your own plans there is already one as an example, *P90X + cardio* (8
+weeks): cardio in place of some sessions and on top of others. Edit it, export it
+or delete it.
+
+No videos are included.
+
+## 🌍 Languages
+
+English, Spanish, German, French, Italian, Portuguese, Catalan, Korean, Hindi,
+Chinese and Russian. Workout and exercise names stay as in the videos.
+
+<div align="center">
+
+| Español | Deutsch | Français | Italiano |
+|:-:|:-:|:-:|:-:|
+| <img src="docs/lang/es.png" alt="In Spanish" width="180"> | <img src="docs/lang/de.png" alt="In German" width="180"> | <img src="docs/lang/fr.png" alt="In French" width="180"> | <img src="docs/lang/it.png" alt="In Italian" width="180"> |
+| **中文** | **한국어** | **हिन्दी** | **Русский** |
+| <img src="docs/lang/zh.png" alt="In Chinese" width="180"> | <img src="docs/lang/ko.png" alt="In Korean" width="180"> | <img src="docs/lang/hi.png" alt="In Hindi" width="180"> | <img src="docs/lang/ru.png" alt="In Russian" width="180"> |
+
+</div>
+
+The web dashboard is translated into the same languages:
+
+<div align="center">
+
+| Español | Deutsch |
+|:-:|:-:|
+| <img src="docs/lang/web-es.png" alt="Dashboard in Spanish" width="380"> | <img src="docs/lang/web-de.png" alt="Dashboard in German" width="380"> |
+| **中文** | **Русский** |
+| <img src="docs/lang/web-zh.png" alt="Dashboard in Chinese" width="380"> | <img src="docs/lang/web-ru.png" alt="Dashboard in Russian" width="380"> |
+
+</div>
+
+The app follows the phone's language (on Android 13+ you can also pick one for
+this app in the system settings) and the dashboard follows the browser's.
+Anything else falls back to English. To add a language, copy
+`res/values/strings.xml` to `res/values-xx/`, list it in
+`res/xml/locales_config.xml` and add its block to `server/web/i18n.js`.
+
+## 📲 Install
+
+Get the APK from the [releases page](../../releases), open it on the phone and
+allow your browser to install apps. If there is no release yet,
+[build it](#-build).
+
+Your data stays on the phone, and photos are left out of cloud backups.
+
+## 🖥️ Your own server (optional)
+
+`server/` is a small Go program, with no dependencies, for several users. It keeps
+a copy of each one's data and photos and shows them in a read-only web dashboard.
+
+<div align="center">
+<img src="docs/web.png" alt="Web dashboard: summary and body charts" width="760">
+<br><br>
+<img src="docs/web-training.png" alt="Web dashboard: training and cardio charts" width="760">
+</div>
+
+**Accounts**
+
+<div align="center">
+<img src="docs/web-account.png" alt="Account page: picture, name, password and two-step verification" width="640">
+</div>
+
+- **`root`** only administers: it creates and deletes users and resets their
+  passwords, from a web page of its own. It has no diary, and cannot read the
+  others'.
+- **Each user** has their own data, and can change their name, picture and
+  password on the web.
+- **Two-step verification** is optional, with any authenticator app (TOTP), and
+  comes with single-use recovery codes. Root can switch it off for someone who
+  lost their phone.
+- In the app, sign in with username, password and, if it is on, the code.
+
+**Sync**
+- The app uploads by itself when a session is ticked or a day's data is added.
+- You can **force an upload or a download**, for instance on a new phone.
+- **Reset** erases your data, on the phone and on the server.
+- Connecting a phone to a different account asks before uploading anything.
+
+**Dashboard**
+- The same charts, a day-by-day habit map, the log, and photos with a
+  before-and-after comparison.
+- Offers the app for download when opened from an Android phone without it.
+
+**Safety**
+- Everything is behind a sign-in, with a limit on failed attempts.
+- Changing or resetting a password closes the other sessions.
+- Each user has a folder in `users/`: earlier versions of the data are kept in
+  `history/`, and photos no longer used stay in `trash/` for 30 days.
+
+Try it locally:
+
+```sh
+cd server
+go build -o noventa-server .
+echo 'a long password' | ./noventa-server -data data -set-password    # for root
+./noventa-server -data data    # http://127.0.0.1:8080
+```
+
+Sign in as `root` and create the users. If root's password or phone is lost,
+`-set-password` sets a new one, and adding `-disable-2fa` switches two-step
+verification off (`-user name` does the same for another account).
+
+The app only talks HTTPS, so for real use put it behind a reverse proxy
+(`server/apache.conf` is an Apache example). `server/deploy.sh` installs it
+in a Proxmox container, reading `SERVER`, `HOST`, `CT` and `PROXY_IP` from
+`~/.config/noventa/deploy.env`.
+
+## 🔨 Build
+
+Needs JDK 21 and the Android SDK (platform 35). Point `local.properties` to it:
+
+```properties
+sdk.dir=/path/to/Android/Sdk
+```
+
+Then:
+
+```sh
+./gradlew testDebugUnitTest assembleDebug     # app/build/outputs/apk/debug/
+./gradlew assembleRelease -Pserver=           # an APK with no server address inside
+```
+
+A release APK is signed if `~/.config/noventa/signing.properties` gives
+`storeFile`, `storePassword` and `keyAlias`. Without `-Pserver=`, the build takes
+the app's default server from `SERVER` in `deploy.env`, if there is one.
+
+## ⚖️ Licence
+
+[MIT](LICENSE-MIT) or [Apache-2.0](LICENSE-APACHE), whichever suits you. The web
+site is in `www/`.
+
+---
+
+<sub>P90X and the names of its workouts are trademarks of their owner; this project is not affiliated with it.</sub>

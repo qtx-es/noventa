@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<data-extraction-rules>
+    <!-- Photos stay out of the cloud; a device-to-device transfer still copies them. -->
+    <cloud-backup>
+        <exclude domain="file" path="photos/" />
+        <exclude domain="sharedpref" path="sync.xml" />
+    </cloud-backup>
+    <device-transfer>
+        <exclude domain="sharedpref" path="sync.xml" />
+    </device-transfer>
+</data-extraction-rules>

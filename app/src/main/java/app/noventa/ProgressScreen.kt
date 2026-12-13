@@ -1,0 +1,235 @@
+package app.noventa
+
+import androidx.annotation.StringRes
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Card
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import java.time.LocalDate
+
+private enum class Range(@StringRes val label: Int) {
+    PLAN(R.string.range_plan), QUARTER(R.string.range_12w), YEAR(R.string.range_year), ALL(R.string.range_all)
+}
+
+@Composable
+fun ProgressScreen(model: TrackViewModel) {
+    val context = LocalContext.current
+    val data = model.data
+    val today = LocalDate.now()
+    var range by rememberSaveable {
+        mutableStateOf(if (data.cycleOn(today) != null) Range.PLAN else Range.ALL)
+    }
+    var cycleId by rememberSaveable { mutableStateOf<Int?>(null) }
+    var otherId by rememberSaveable { mutableStateOf<Int?>(null) }
+    val cycle = data.cycles.firstOrNull { it.id == cycleId } ?: data.defaultCycle(today)
+    val other = data.cycles.firstOrNull { it.id == otherId && it.id != cycle?.id }
+        ?.takeIf { range == Range.PLAN }
+
+    val periods = when (range) {
+        Range.PLAN -> cycle?.let(::cyclePeriods).orEmpty()
+        Range.QUARTER -> weekPeriods(today.minusWeeks(11), today)
+        Range.YEAR -> monthPeriods(today.minusMonths(11), today)
+        Range.ALL -> allPeriods(data, today)
+    }
+    val otherPeriods = other?.let(::cyclePeriods)
+    val values = stats(data, periods, today)
+    val compared = otherPeriods?.let { stats(data, it, today) }
+
+    var picked by rememberSaveable(range, cycle?.id) { mutableStateOf<Int?>(null) }
+    val current = periods.indexOfLast { it.from <= today }.coerceAtLeast(0)
+    val count = maxOf(periods.size, otherPeriods?.size ?: 0)
+    val selected = (picked ?: current).coerceIn(0, maxOf(count - 1, 0))
+
+    Column(
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(12.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+        Text(stringResource(R.string.progress_title), style = MaterialTheme.typography.headlineSmall)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Range.entries.forEach {
+                FilterChip(selected = range == it, onClick = { range = it }, label = { Text(stringResource(it.label)) })
+            }
+        }
+        if (range == Range.PLAN) {
+            if (cycle == null) {
+                Text(stringResource(R.string.no_blocks_range))
+                return@Column
+            }
+            Column {
+                Picker(cycle.name, data.cycles, { it.name }) { cycleId = it.id }
+                if (data.cycles.size > 1) {
+                    Picker(
+                        stringResource(R.string.compare_with, other?.name ?: stringResource(R.string.nothing)),
+                        listOf<Cycle?>(null) + data.cycles.filter { it.id != cycle.id },
+                        { it?.name ?: context.getString(R.string.nothing) },
+                    ) { otherId = it?.id }
+                }
+            }
+        }
+
+        Summary(data, values, today)
+
+        @Composable
+        fun chart(title: String, bars: Boolean, of: (Stat) -> Number?) {
+            // Charts with nothing to show are left out.
+            if ((values + compared.orEmpty()).none { of(it) != null }) return
+            val series = listOfNotNull(
+                Series(cycle?.name.orEmpty(), values.map { of(it)?.toDouble() }),
+                compared?.let { list -> Series(other.name, list.map { of(it)?.toDouble() }) },
+            )
+            PeriodChart(title, periods, series, bars, selected) { picked = it }
+        }
+
+        SectionTitle(stringResource(R.string.sec_body))
+        chart(stringResource(R.string.avg_weight), bars = false) { it.weight }
+        chart(stringResource(R.string.fat_pct), bars = false) { it.fat }
+        chart(stringResource(R.string.muscle_pct), bars = false) { it.muscle }
+        chart(stringResource(R.string.water_pct), bars = false) { it.water }
+
+        SectionTitle(stringResource(R.string.sec_habits))
+        chart(stringResource(R.string.days_ate_well), bars = true) { it.ateWell }
+        chart(stringResource(R.string.days_no_alcohol), bars = true) { it.dry }
+
+        SectionTitle(stringResource(R.string.sec_training))
+        chart(stringResource(R.string.sessions_done), bars = true) { it.done }
+        chart(stringResource(R.string.total_reps), bars = true) { it.reps }
+        chart(stringResource(R.string.cardio_minutes), bars = true) { it.minutes }
+        // Each activity on its own: metres rowed and kilometres cycled do not add up.
+        ACTIVITIES.forEach { activity ->
+            chart(
+                "${stringResource(R.string.distance)} · ${context.activityName(activity)} (${unitOf(activity)})",
+                bars = true,
+            ) { it.distance[activity] }
+        }
+        ExerciseCharts(data, periods, otherPeriods, cycle?.name.orEmpty(), other?.name.orEmpty(), selected) {
+            picked = it
+        }
+
+        SectionTitle(stringResource(R.string.sec_figures))
+        Table(
+            header = listOf("", stringResource(R.string.weight), stringResource(R.string.sessions), stringResource(R.string.food), stringResource(R.string.th_dry)),
+            rows = values.map {
+                listOf(
+                    it.period.tick,
+                    formatNumber(it.weight),
+                    it.done?.toString() ?: "—",
+                    it.ateWell?.let { n -> "$n/${it.foodDays}" } ?: "—",
+                    it.dry?.let { n -> "$n/${it.alcoholDays}" } ?: "—",
+                )
+            },
+            selected = selected,
+        ) { picked = it }
+    }
+}
+
+private fun percent(part: Int, whole: Int) = if (whole == 0) "—" else "${part * 100 / whole} %"
+
+@Composable
+private fun Summary(data: AppData, values: List<Stat>, today: LocalDate) {
+    val weights = values.mapNotNull { it.weight }
+    val change = if (weights.size < 2) null else weights.last() - weights.first()
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Tile(
+                stringResource(R.string.plan_done),
+                percent(values.sumOf { it.scheduledDone }, values.sumOf { it.scheduled }),
+                Modifier.weight(1f),
+            )
+            Tile(
+                stringResource(R.string.weight),
+                if (change == null) "—" else (if (change > 0) "+" else "") + formatNumber(change) + " kg",
+                Modifier.weight(1f),
+            )
+            Tile(stringResource(R.string.sessions), "${values.sumOf { it.done ?: 0 }}", Modifier.weight(1f))
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Tile(stringResource(R.string.eating_well), percent(values.sumOf { it.ateWell ?: 0 }, values.sumOf { it.foodDays }), Modifier.weight(1f))
+            Tile(stringResource(R.string.no_alcohol), percent(values.sumOf { it.dry ?: 0 }, values.sumOf { it.alcoholDays }), Modifier.weight(1f))
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Tile(stringResource(R.string.streak_food), stringResource(R.string.days_short, streak(data, today) { it.food }), Modifier.weight(1f))
+            Tile(stringResource(R.string.streak_dry), stringResource(R.string.days_short, streak(data, today) { it.alcoholFree }), Modifier.weight(1f))
+        }
+    }
+}
+
+@Composable
+private fun Tile(label: String, value: String, modifier: Modifier) {
+    Card(modifier) {
+        Column(Modifier.fillMaxWidth().padding(8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            Text(value, style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.primary)
+            Text(label, style = MaterialTheme.typography.labelMedium, textAlign = TextAlign.Center)
+        }
+    }
+}
+
+@Composable
+private fun ExerciseCharts(
+    data: AppData,
+    periods: List<Period>,
+    otherPeriods: List<Period>?,
+    name: String,
+    otherName: String,
+    selected: Int,
+    onSelect: (Int) -> Unit,
+) {
+    val exercises = loggedExercises(data, periods)
+    if (exercises.isEmpty()) return
+    var key by rememberSaveable { mutableStateOf<String?>(null) }
+    val exercise = exercises.firstOrNull { it.prefix == key } ?: exercises.first()
+    val values = exerciseValues(data, periods, exercise)
+    val compared = otherPeriods?.let { exerciseValues(data, it, exercise) }
+
+    fun series(of: (ExerciseValue) -> Number?): List<Series> = listOfNotNull(
+        Series(name, values.map { of(it)?.toDouble() }),
+        compared?.let { list -> Series(otherName, list.map { of(it)?.toDouble() }) },
+    )
+
+    Picker(exercise.label, exercises, { it.label }) { key = it.prefix }
+    PeriodChart(stringResource(R.string.exercise_reps), periods, series { it.reps }, bars = true, selected, onSelect)
+    if (values.any { it.weight != null }) {
+        PeriodChart(stringResource(R.string.max_weight), periods, series { it.weight }, bars = false, selected, onSelect)
+    }
+}
+
+/** The same figures as the charts, readable without them. Tap a row to select it. */
+@Composable
+private fun Table(header: List<String>, rows: List<List<String>>, selected: Int, onSelect: (Int) -> Unit) {
+    @Composable
+    fun Cells(cells: List<String>, modifier: Modifier = Modifier) {
+        Row(modifier.fillMaxWidth().padding(vertical = 8.dp)) {
+            cells.forEach { Text(it, Modifier.weight(1f), textAlign = TextAlign.Center) }
+        }
+    }
+    Card {
+        Column(Modifier.padding(horizontal = 8.dp)) {
+            Cells(header)
+            rows.forEachIndexed { i, cells ->
+                var row = Modifier.clickable { onSelect(i) }
+                if (i == selected) row = row.background(MaterialTheme.colorScheme.surfaceVariant)
+                Cells(cells, row)
+            }
+        }
+    }
+}

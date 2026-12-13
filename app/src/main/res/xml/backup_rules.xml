@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<full-backup-content>
+    <!-- Photos would blow the 25 MB quota and make the whole backup fail. -->
+    <exclude domain="file" path="photos/" />
+    <exclude domain="sharedpref" path="sync.xml" />
+</full-backup-content>

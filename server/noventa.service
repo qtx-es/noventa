@@ -1,0 +1,21 @@
+[Unit]
+Description=Noventa server
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=noventa
+ExecStart=/usr/local/bin/noventa-server -data /var/lib/noventa -listen 0.0.0.0:8080
+Restart=on-failure
+StateDirectory=noventa
+StateDirectoryMode=0700
+UMask=0077
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+CapabilityBoundingSet=
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+
+[Install]
+WantedBy=multi-user.target

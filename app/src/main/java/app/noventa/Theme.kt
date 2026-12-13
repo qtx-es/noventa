@@ -1,0 +1,151 @@
+package app.noventa
+
+import androidx.annotation.StringRes
+import androidx.compose.foundation.background
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Shapes
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.Typography
+import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.lightColorScheme
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.DeviceFontFamilyName
+import androidx.compose.ui.text.font.Font
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+
+/** Values of [AppData.theme]. */
+enum class ThemeMode(@StringRes val label: Int) {
+    SYSTEM(R.string.theme_system), LIGHT(R.string.theme_light), DARK(R.string.theme_dark)
+}
+
+val LocalDark = staticCompositionLocalOf { false }
+
+@Composable
+fun isDark(mode: ThemeMode): Boolean = when (mode) {
+    ThemeMode.SYSTEM -> isSystemInDarkTheme()
+    ThemeMode.LIGHT -> false
+    ThemeMode.DARK -> true
+}
+
+private val Orange = Color(0xFFFF5A36)
+
+private val DarkColors = darkColorScheme(
+    primary = Orange,
+    onPrimary = Color.White,
+    primaryContainer = Color(0xFF4A2117),
+    onPrimaryContainer = Color(0xFFFFD9CF),
+    secondaryContainer = Color(0xFF3A2520),
+    onSecondaryContainer = Color(0xFFFFD9CF),
+    background = Color(0xFF0E0F13),
+    onBackground = Color(0xFFF2F2F5),
+    surface = Color(0xFF0E0F13),
+    onSurface = Color(0xFFF2F2F5),
+    surfaceVariant = Color(0xFF23262E),
+    onSurfaceVariant = Color(0xFFA6A9B4),
+    surfaceContainer = Color(0xFF191B21),
+    surfaceContainerLow = Color(0xFF191B21),
+    surfaceContainerHigh = Color(0xFF21242C),
+    surfaceContainerHighest = Color(0xFF191B21),
+    outline = Color(0xFF4A4E5A),
+    outlineVariant = Color(0xFF30333D),
+)
+
+private val LightColors = lightColorScheme(
+    primary = Color(0xFFE5431C),
+    onPrimary = Color.White,
+    primaryContainer = Color(0xFFFFE0D6),
+    onPrimaryContainer = Color(0xFF4A1405),
+    secondaryContainer = Color(0xFFFFE0D6),
+    onSecondaryContainer = Color(0xFF4A1405),
+    background = Color(0xFFF4F2F0),
+    onBackground = Color(0xFF17181C),
+    surface = Color(0xFFF4F2F0),
+    onSurface = Color(0xFF17181C),
+    surfaceVariant = Color(0xFFE8E5E2),
+    onSurfaceVariant = Color(0xFF5D606B),
+    surfaceContainer = Color.White,
+    surfaceContainerLow = Color.White,
+    surfaceContainerHigh = Color.White,
+    surfaceContainerHighest = Color.White,
+    outline = Color(0xFFB5B2AE),
+    outlineVariant = Color(0xFFDEDAD6),
+)
+
+private val Condensed = FontFamily(
+    Font(DeviceFontFamilyName("sans-serif-condensed"), FontWeight.Bold),
+)
+
+private fun headlines(): Typography {
+    val base = Typography()
+    fun androidx.compose.ui.text.TextStyle.sporty() = copy(fontFamily = Condensed, fontWeight = FontWeight.Bold)
+    return base.copy(
+        headlineLarge = base.headlineLarge.sporty().copy(fontSize = 36.sp),
+        headlineMedium = base.headlineMedium.sporty(),
+        headlineSmall = base.headlineSmall.sporty().copy(fontSize = 26.sp),
+        titleLarge = base.titleLarge.sporty(),
+        titleMedium = base.titleMedium.sporty().copy(fontSize = 19.sp),
+    )
+}
+
+@Composable
+fun NoventaTheme(dark: Boolean, content: @Composable () -> Unit) {
+    CompositionLocalProvider(LocalDark provides dark) {
+        MaterialTheme(
+            colorScheme = if (dark) DarkColors else LightColors,
+            typography = headlines(),
+            shapes = Shapes(medium = RoundedCornerShape(18.dp), large = RoundedCornerShape(24.dp)),
+        ) { Surface(content = content) }
+    }
+}
+
+/** The session that gives a day its colour: the added cardio of Doubles does not hide the rest. */
+fun mainWorkout(ids: List<String>): String? = ids.firstOrNull { it != "cardiox" } ?: ids.firstOrNull()
+
+/** Each kind of session has its own colour; it always comes with the name too. */
+fun workoutColor(id: String): Color = when (id) {
+    "cb", "cst" -> Color(0xFFE5431C)
+    "bb" -> Color(0xFF7B52D9)
+    "sa" -> Color(0xFFD9368B)
+    "lb" -> Color(0xFF1F9D55)
+    "arx", "core" -> Color(0xFFC98500)
+    "plyo", "kenpo", "cardiox" -> Color(0xFF2274D6)
+    "hiit", "liss" -> Color(0xFF0E94A8)
+    else -> Color(0xFF5B6CCF)
+}
+
+/** The coloured banner that heads a screen. */
+@Composable
+fun Hero(color: Color, content: @Composable ColumnScope.() -> Unit) {
+    val deep = Color(color.red * 0.55f, color.green * 0.45f, color.blue * 0.6f)
+    Column(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp))
+            .background(Brush.linearGradient(listOf(color, deep)))
+            .padding(18.dp),
+    ) {
+        androidx.compose.runtime.CompositionLocalProvider(
+            androidx.compose.material3.LocalContentColor provides Color.White,
+            content = { content() },
+        )
+    }
+}
+
+@Composable
+fun SectionTitle(text: String) {
+    Text(text.uppercase(textLocale), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
+}
