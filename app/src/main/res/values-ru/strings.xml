@@ -72,6 +72,7 @@
     <string name="export">Экспорт</string>
     <string name="fat">Жир</string>
     <string name="fat_pct">Жир (%)</string>
+    <string name="finish">Готово</string>
     <string name="first_block">Начните свою первую программу</string>
     <string name="food">Еда</string>
     <string name="force_download">"⬇  Принудительно скачать"</string>
@@ -87,6 +88,7 @@
     <string name="last_copy">Последняя копия: %1$s</string>
     <string name="last_time">Прошлый раз (%1$s): %2$s · нажмите, чтобы повторить</string>
     <string name="lets_go">ВПЕРЁД!</string>
+    <string name="live_start">По шагам</string>
     <string name="locale_tag">ru</string>
     <string name="manage_account">Управлять аккаунтом в вебе</string>
     <string name="max_weight">Макс. вес (кг)</string>
@@ -104,6 +106,7 @@
     <string name="never_uploaded">Пока ничего не отправлено.</string>
     <string name="new_block">Новая</string>
     <string name="new_entry">НОВАЯ ЗАПИСЬ</string>
+    <string name="next">Далее</string>
     <string name="no_alcohol">Без алкоголя</string>
     <string name="no_blocks_range">Программ пока нет. Выберите другой период.</string>
     <string name="no_data">Данных пока нет.</string>
@@ -117,6 +120,7 @@
     <string name="offline">Нет связи с сервером</string>
     <string name="ok">ОК</string>
     <string name="open_settings">Открыть настройки</string>
+    <string name="optional">По желанию</string>
     <string name="other_account">Данные телефона были от другого аккаунта. Какие оставить?</string>
     <string name="overlaps">Пересекается с «%1$s».</string>
     <string name="password">Пароль</string>
@@ -126,6 +130,7 @@
     <string name="plan_name">Название программы</string>
     <string name="plan_size">Недель: %1$d</string>
     <string name="plans_title">ПРОГРАММЫ</string>
+    <string name="previous">Назад</string>
     <string name="program_cardio">Пример: P90X + кардио</string>
     <string name="program_classic">P90X Classic (13 недель)</string>
     <string name="program_doubles">P90X Doubles (13 недель)</string>
@@ -156,6 +161,7 @@
     <string name="sec_figures">В цифрах</string>
     <string name="sec_habits">Привычки</string>
     <string name="sec_training">Тренировки</string>
+    <string name="seconds">Секунды</string>
     <string name="see_today">СЕГОДНЯ</string>
     <string name="server">Сервер</string>
     <string name="server_empty">На сервере нет данных.</string>
@@ -168,6 +174,8 @@
     <string name="sessions_done">Проведённые тренировки</string>
     <string name="sets_filled">Подходы: %1$d из %2$d</string>
     <string name="short_liss">Лёгкое</string>
+    <string name="side_left">Левая</string>
+    <string name="side_right">Правая</string>
     <string name="signed_in_as">Вы вошли как %1$s</string>
     <string name="starts_monday">Начало: понедельник, %1$s</string>
     <string name="streak_dry">Серия без алкоголя</string>

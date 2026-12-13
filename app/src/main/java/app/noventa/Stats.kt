@@ -40,7 +40,7 @@ data class Stat(
     val alcoholDays: Int,
 )
 
-data class ExerciseRef(val workoutId: String, val name: String) {
+data class ExerciseRef(val workoutId: String, val name: String, val seconds: Boolean = false) {
     val prefix get() = "$workoutId/$name/"
     val label get() = "$name (${WORKOUTS[workoutId]?.short ?: workoutId})"
 }
@@ -106,8 +106,8 @@ fun stats(data: AppData, periods: List<Period>, today: LocalDate): List<Stat> = 
         scheduledDone = past.sumOf { date ->
             data.cycleOn(date)?.scheduled(date)?.count { it in data.day(date).done } ?: 0
         },
-        reps = sets.filter { it.key.substringBefore('/') !in CARDIO }
-            .mapNotNull { it.value.reps.toIntOrNull() }.sumOrNull(),
+        reps = sets.filter { it.key.substringBefore('/') !in CARDIO && !isTimed(it.key) }
+            .flatMap { it.value.counts() }.sumOrNull(),
         minutes = minutes,
         distance = distance,
         weight = measures.mapNotNull { parseNumber(it.weight) }.meanOrNull(),
@@ -135,11 +135,20 @@ fun streak(data: AppData, today: LocalDate, habit: (DayLog) -> Boolean?): Int {
     return count
 }
 
+/** Both sides of a set, when it has them. */
+private fun SetEntry.counts() = listOfNotNull(reps.toIntOrNull(), left.toIntOrNull())
+
+/** Whether the set stored under [key] is a time held, not something to add to the reps. */
+private fun isTimed(key: String): Boolean {
+    val workout = WORKOUTS[key.substringBefore('/')] ?: return false
+    return workout.exercises.any { it.seconds && key.startsWith("${workout.id}/${it.name}/") }
+}
+
 /** Exercises with something logged in the periods, in program order. Cardio has its own charts. */
 fun loggedExercises(data: AppData, periods: List<Period>): List<ExerciseRef> {
     val keys = periods.flatMap { it.dates }.flatMap { data.day(it).sets.keys }
     return WORKOUTS.values.filter { it.id !in CARDIO }
-        .flatMap { workout -> workout.exercises.map { ExerciseRef(workout.id, it.name) } }
+        .flatMap { workout -> workout.exercises.map { ExerciseRef(workout.id, it.name, it.seconds) } }
         .filter { ref -> keys.any { it.startsWith(ref.prefix) } }
 }
 
@@ -150,7 +159,7 @@ fun exerciseValues(data: AppData, periods: List<Period>, exercise: ExerciseRef):
             .filter { it.key.startsWith(exercise.prefix) }
             .map { it.value }
         ExerciseValue(
-            reps = sets.mapNotNull { it.reps.toIntOrNull() }.sumOrNull(),
+            reps = sets.flatMap { it.counts() }.sumOrNull(),
             weight = sets.mapNotNull { parseNumber(it.weight) }.maxOrNull(),
         )
     }

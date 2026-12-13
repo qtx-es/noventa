@@ -72,6 +72,7 @@
     <string name="export">내보내기</string>
     <string name="fat">체지방</string>
     <string name="fat_pct">체지방 (%)</string>
+    <string name="finish">완료</string>
     <string name="first_block">첫 훈련을 시작하세요</string>
     <string name="food">식사</string>
     <string name="force_download">"⬇  강제 다운로드"</string>
@@ -87,6 +88,7 @@
     <string name="last_copy">마지막 백업: %1$s</string>
     <string name="last_time">지난번 (%1$s): %2$s · 눌러서 반복</string>
     <string name="lets_go">시작!</string>
+    <string name="live_start">한 단계씩</string>
     <string name="locale_tag">ko</string>
     <string name="manage_account">웹에서 계정 관리</string>
     <string name="max_weight">최대 무게 (kg)</string>
@@ -104,6 +106,7 @@
     <string name="never_uploaded">아직 올린 것이 없습니다.</string>
     <string name="new_block">새로 만들기</string>
     <string name="new_entry">새 기록</string>
+    <string name="next">다음</string>
     <string name="no_alcohol">금주</string>
     <string name="no_blocks_range">만든 계획이 없습니다. 다른 기간을 선택하세요.</string>
     <string name="no_data">아직 데이터가 없습니다.</string>
@@ -117,6 +120,7 @@
     <string name="offline">서버에 연결되지 않음</string>
     <string name="ok">확인</string>
     <string name="open_settings">설정 열기</string>
+    <string name="optional">선택</string>
     <string name="other_account">이 휴대폰의 데이터는 다른 계정과 동기화됐습니다. 어느 쪽을 쓸까요?</string>
     <string name="overlaps">“%1$s”와(과) 겹칩니다.</string>
     <string name="password">비밀번호</string>
@@ -126,6 +130,7 @@
     <string name="plan_name">플랜 이름</string>
     <string name="plan_size">주: %1$d</string>
     <string name="plans_title">훈련 계획</string>
+    <string name="previous">이전</string>
     <string name="program_cardio">예시: P90X + 유산소</string>
     <string name="program_classic">P90X 클래식 (13주)</string>
     <string name="program_doubles">P90X 더블 (13주)</string>
@@ -156,6 +161,7 @@
     <string name="sec_figures">수치</string>
     <string name="sec_habits">습관</string>
     <string name="sec_training">운동</string>
+    <string name="seconds">초</string>
     <string name="see_today">오늘 보기</string>
     <string name="server">서버</string>
     <string name="server_empty">서버에 데이터가 없습니다.</string>
@@ -168,6 +174,8 @@
     <string name="sessions_done">완료한 운동</string>
     <string name="sets_filled">세트: %1$d/%2$d</string>
     <string name="short_liss">가볍게</string>
+    <string name="side_left">왼쪽</string>
+    <string name="side_right">오른쪽</string>
     <string name="signed_in_as">%1$s 계정으로 로그인함</string>
     <string name="starts_monday">%1$s 월요일 시작</string>
     <string name="streak_dry">연속 금주일</string>

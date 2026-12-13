@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CheckboxDefaults
@@ -63,6 +64,13 @@ fun DayScreen(model: TrackViewModel, date: LocalDate, onBack: () -> Unit) {
     val data = model.data
     val ids = data.workoutsOn(date)
 
+    // The session being followed set by set, if any.
+    var live by rememberSaveable(date.toString()) { mutableStateOf<String?>(null) }
+    WORKOUTS[live]?.let {
+        LiveScreen(model, date, it) { live = null }
+        return
+    }
+
     LazyColumn(
         Modifier.fillMaxSize().imePadding(),
         contentPadding = PaddingValues(8.dp),
@@ -86,7 +94,7 @@ fun DayScreen(model: TrackViewModel, date: LocalDate, onBack: () -> Unit) {
         }
         item { HabitsCard(model, date) }
         items(ids, key = { it }) { id ->
-            WORKOUTS[id]?.let { WorkoutCard(model, date, it) }
+            WORKOUTS[id]?.let { WorkoutCard(model, date, it) { live = id } }
         }
         item {
             AddWorkout(exclude = ids) { workout ->
@@ -97,17 +105,18 @@ fun DayScreen(model: TrackViewModel, date: LocalDate, onBack: () -> Unit) {
 }
 
 @Composable
-private fun WorkoutCard(model: TrackViewModel, date: LocalDate, workout: Workout) {
+private fun WorkoutCard(model: TrackViewModel, date: LocalDate, workout: Workout, onLive: () -> Unit) {
     val context = LocalContext.current
     val data = model.data
     val done = workout.id in data.day(date).done
     var expanded by rememberSaveable(date.toString(), workout.id) { mutableStateOf(false) }
 
     val color = workoutColor(workout.id)
-    val total = workout.exercises.size * workout.rounds
-    val filled = workout.exercises.sumOf { exercise ->
-        (0 until workout.rounds).count { data.entry(date, setKey(workout, exercise, it)).reps.isNotBlank() }
-    }
+    fun isFilled(step: Step) =
+        data.entry(date, setKey(workout, step.exercise, step.round)).let { it.reps.isNotBlank() || it.left.isNotBlank() }
+    // Extras only count once they are done.
+    val total = workout.steps.count { !it.exercise.optional || isFilled(it) }
+    val filled = workout.steps.count(::isFilled)
 
     Card(Modifier.fillMaxWidth()) {
         // A stripe of the session colour down the left side.
@@ -154,21 +163,34 @@ private fun WorkoutCard(model: TrackViewModel, date: LocalDate, workout: Workout
                     drawStopIndicator = {},
                 )
             }
+            if (workout.steps.isNotEmpty() && workout.id !in CARDIO) {
+                Button(onClick = onLive, Modifier.fillMaxWidth().padding(top = 10.dp)) {
+                    Text("▶  " + stringResource(R.string.live_start))
+                }
+            }
             if (expanded && workout.id in CARDIO) {
                 CardioRows(model, date, workout)
             } else if (expanded) {
-                workout.exercises.forEachIndexed { index, exercise ->
+                workout.steps.forEachIndexed { index, step ->
+                    val (exercise, round) = step
+                    if (exercise.optional && workout.steps.getOrNull(index - 1)?.exercise?.optional != true) {
+                        Text(
+                            stringResource(R.string.optional),
+                            Modifier.padding(top = 20.dp),
+                            style = MaterialTheme.typography.titleLarge,
+                            color = color,
+                        )
+                    }
                     Row(Modifier.padding(top = 16.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                         Text("${index + 1}", color = color, style = MaterialTheme.typography.headlineSmall)
                         Text(
-                            context.exerciseName(exercise.name),
+                            context.exerciseName(exercise.name) +
+                                if (workout.rounds(exercise) > 1) " · R${round + 1}" else "",
                             Modifier.padding(start = 10.dp),
                             style = MaterialTheme.typography.titleMedium,
                         )
                     }
-                    repeat(workout.rounds) { round ->
-                        SetRow(model, date, setKey(workout, exercise, round), exercise, round, workout.rounds)
-                    }
+                    SetRow(model, date, setKey(workout, exercise, round), exercise)
                 }
             }
         }
@@ -176,39 +198,51 @@ private fun WorkoutCard(model: TrackViewModel, date: LocalDate, workout: Workout
 }
 
 @Composable
-private fun SetRow(
-    model: TrackViewModel,
-    date: LocalDate,
-    key: String,
-    exercise: Exercise,
-    round: Int,
-    rounds: Int,
-) {
+fun SetRow(model: TrackViewModel, date: LocalDate, key: String, exercise: Exercise) {
     val entry = model.data.entry(date, key)
     val last = model.data.previous(date, key)
     fun save(value: SetEntry) = model.update { it.withEntry(date, key, value) }
+    // Time goes in steps of five seconds.
+    val delta = if (exercise.seconds) 5 else 1
+    val unit = if (exercise.seconds) "s" else null
 
     Column(Modifier.padding(vertical = 4.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            if (rounds > 1) Text("R${round + 1}", Modifier.width(26.dp))
-            fun bump(delta: Int) =
-                save(entry.withReps(step(entry.reps, last?.second?.reps, delta), last?.second))
-            StepButton("−") { bump(-1) }
-            NumberField(entry.reps, last?.second?.reps, KeyboardType.Number, Modifier.weight(1f)) {
+            if (exercise.sides) Text(stringResource(R.string.side_right), Modifier.width(64.dp))
+            fun bump(by: Int) =
+                save(entry.withReps(step(entry.reps, last?.second?.reps, by), last?.second))
+            StepButton("−") { bump(-delta) }
+            NumberField(entry.reps, last?.second?.reps, KeyboardType.Number, Modifier.weight(1f), unit) {
                 save(entry.withReps(it, last?.second))
             }
-            StepButton("+") { bump(1) }
+            StepButton("+") { bump(delta) }
             if (exercise.weighted) {
                 NumberField(entry.weight, last?.second?.weight, KeyboardType.Decimal, Modifier.weight(1f), "kg") {
                     save(entry.copy(weight = it))
                 }
             }
         }
+        if (exercise.sides) {
+            Row(
+                Modifier.padding(top = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                Text(stringResource(R.string.side_left), Modifier.width(64.dp))
+                fun bump(by: Int) = save(entry.copy(left = step(entry.left, last?.second?.left, by)))
+                StepButton("−") { bump(-delta) }
+                NumberField(entry.left, last?.second?.left, KeyboardType.Number, Modifier.weight(1f), unit) {
+                    save(entry.copy(left = it))
+                }
+                StepButton("+") { bump(delta) }
+            }
+        }
         if (last != null) {
             val (day, set) = last
+            val count = if (exercise.sides) "${set.reps} / ${set.left}" else set.reps
             val weight = if (set.weight.isBlank()) "" else " × ${set.weight} kg"
             Text(
-                stringResource(R.string.last_time, day.show("dMMM"), set.reps + weight),
+                stringResource(R.string.last_time, day.show("dMMM"), count + (unit?.let { " $it" } ?: "") + weight),
                 Modifier.clickable { save(set) }.padding(vertical = 6.dp),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.primary,

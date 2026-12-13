@@ -20,7 +20,7 @@
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="preload" href="fonts/jetbrains-mono-bold.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="style.css?v=1">
+<link rel="stylesheet" href="style.css?v=2">
 </head>
 <body>
 
@@ -28,6 +28,7 @@
   <div class="wrap nav-in">
     <a class="brand" href="#top" aria-label="noventa, home"><img src="favicon.svg" alt="" width="26" height="26">noventa</a>
     <nav aria-label="Sections">
+      <a href="#live">New</a>
       <a href="#features">Features</a>
       <a href="#screens">Screens</a>
       <a href="#server">Your server</a>
@@ -43,7 +44,7 @@
   <div class="glow" aria-hidden="true"></div>
   <div class="wrap hero-in">
     <div class="hero-copy">
-      <p class="pill"><span class="dot" aria-hidden="true"></span>v1.0 · Android 9+</p>
+      <p class="pill"><span class="dot" aria-hidden="true"></span>v1.1 · now with every movement drawn</p>
       <h1>Ninety days, <span class="accent">one rep</span> at a time.</h1>
       <p class="lead">Noventa is a workout diary for following P90X. It knows what is due today, shows what
         you did last time and tells you whether it is working.</p>
@@ -64,13 +65,36 @@
 <section class="strip" aria-label="In short">
   <div class="wrap strip-in">
     <div><b>90</b><span>days of the program</span></div>
-    <div><b>3</b><span>plans built in</span></div>
+    <div><b>119</b><span>exercises animated</span></div>
     <div><b>11</b><span>languages</span></div>
     <div><b>0</b><span>trackers or ads</span></div>
   </div>
 </section>
 
-<section id="features" class="section">
+<section id="live" class="section">
+  <div class="wrap">
+    <p class="kicker">New in 1.1</p>
+    <h2>Step by step, with every movement drawn.</h2>
+    <p class="sub">Follow a session one set at a time: the movement on top, your reps and weight right under it.
+      It opens where you left off, and finishing ticks the session.</p>
+    <img class="reel" src="img/live.webp" alt="Three animated figures: a push-up, an In &amp; Out curl and a lunge with the back foot on a chair" width="1116" height="284">
+    <div class="grid">
+      <article class="card"><h3>All 119 exercises</h3>
+        <p>Every exercise of the sessions logged set by set, with the working muscles in the colour of the session. Drawn by the app: no videos or pictures from the program.</p></article>
+      <article class="card"><h3>Variants look different</h3>
+        <p>How far apart the hands go, which way the grip faces, curls <em>in</em> and <em>out</em>, toes turned in or out on calf raises.</p></article>
+      <article class="card"><h3>In the order you do them</h3>
+        <p>As on the worksheets: swapped pairs, trios done twice, legs between pull-ups, optional sets, seconds for holds and both sides.</p></article>
+    </div>
+    <div class="shots three">
+      <figure><img loading="lazy" src="img/live-push.png" alt="Step by step: slow-motion push-ups, with a plan of the hands" width="360" height="737"><figcaption>Where the hands go</figcaption></figure>
+      <figure><img loading="lazy" src="img/live-curl.png" alt="Step by step: In and Out bicep curls, seen from the front" width="360" height="737"><figcaption>In, then out</figcaption></figure>
+      <figure><img loading="lazy" src="img/live-legs.png" alt="Step by step: balanced lunges, right and left" width="360" height="737"><figcaption>Right and left</figcaption></figure>
+    </div>
+  </div>
+</section>
+
+<section id="features" class="section alt">
   <div class="wrap">
     <p class="kicker">Features</p>
     <h2>The sheet of paper, done right.</h2>
@@ -98,7 +122,7 @@
   </div>
 </section>
 
-<section id="screens" class="section alt">
+<section id="screens" class="section">
   <div class="wrap">
     <p class="kicker">Screens</p>
     <h2>A look inside.</h2>
@@ -112,7 +136,7 @@
   </div>
 </section>
 
-<section id="server" class="section">
+<section id="server" class="section alt">
   <div class="wrap">
     <p class="kicker">Optional</p>
     <h2>Your own server.</h2>
@@ -127,7 +151,7 @@
   </div>
 </section>
 
-<section id="install" class="section alt">
+<section id="install" class="section">
   <div class="wrap">
     <p class="kicker">Install</p>
     <h2>Three steps.</h2>

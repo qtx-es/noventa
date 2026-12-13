@@ -89,6 +89,11 @@ function cycleOn(date) {
 // The app sends the names in English; the sessions of our own are translated here.
 const workoutName = (w) => w === 'hiit' ? t('workout_hiit') : w === 'liss' ? t('workout_liss') : catalog.workouts[w]?.name ?? w;
 const workoutShort = (w) => w === 'liss' ? t('short_liss') : catalog.workouts[w]?.short ?? w;
+/** Whether an exercise, as "workout/name", is logged in seconds. */
+const isTimed = (key) => {
+  const [workout, ...name] = key.split('/');
+  return catalog.workouts[workout]?.seconds?.includes(name.join('/')) ?? false;
+};
 /** What was done, with what each cardio session was done on. */
 const doneNames = (log) => log.done.map((w) => {
   const activity = CARDIO.has(w) && ACTIVITIES.find(([id]) => id === log.activities?.[w]);
@@ -143,7 +148,9 @@ function stats(period) {
   const past = dates.filter((d) => d <= today());
   const logs = dates.map((d) => dayLog(iso(d)));
   const sets = logs.flatMap((l) => Object.entries(l.sets));
-  const reps = (filter) => sum(present(sets.filter(([k]) => filter(k)).map(([, v]) => parseNumber(v.reps))));
+  // Times held are not reps.
+  const counted = sets.filter(([k]) => !isTimed(k.slice(0, k.lastIndexOf('/'))));
+  const reps = (filter) => sum(present(counted.filter(([k]) => filter(k)).flatMap(([, v]) => [parseNumber(v.reps), parseNumber(v.left)])));
   const food = present(logs.map((l) => l.food));
   let minutes = null;
   const distance = {};
@@ -320,10 +327,10 @@ function exercises(list) {
   const values = list.map((p) => {
     const sets = datesOf(p).flatMap((d) => Object.entries(dayLog(iso(d)).sets)).filter(([k]) => k.startsWith(exerciseKey + '/')).map(([, v]) => v);
     const weights = present(sets.map((s) => parseNumber(s.weight)));
-    return { reps: sum(present(sets.map((s) => parseNumber(s.reps)))), weight: weights.length ? Math.max(...weights) : null };
+    return { reps: sum(present(sets.flatMap((s) => [parseNumber(s.reps), parseNumber(s.left)]))), weight: weights.length ? Math.max(...weights) : null };
   });
   return el('div', {}, el('h2', {}, t('by_exercise')), select, el('div', { class: 'grid', style: { marginTop: '12px' } },
-    barChart(t('reps'), list, [{ name: t('reps'), color: 'var(--s1)', values: values.map((v) => v.reps) }]),
+    barChart(isTimed(exerciseKey) ? t('seconds') : t('reps'), list, [{ name: isTimed(exerciseKey) ? t('seconds') : t('reps'), color: 'var(--s1)', values: values.map((v) => v.reps) }]),
     barChart(t('max_weight'), list, [{ name: 'kg', color: 'var(--s2)', values: values.map((v) => v.weight) }])));
 }
 

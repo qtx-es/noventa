@@ -72,6 +72,7 @@
     <string name="export">Exportieren</string>
     <string name="fat">Fett</string>
     <string name="fat_pct">Fett (%)</string>
+    <string name="finish">Fertig</string>
     <string name="first_block">Starte deinen ersten Trainingsblock</string>
     <string name="food">Essen</string>
     <string name="force_download">"⬇  Herunterladen erzwingen"</string>
@@ -87,6 +88,7 @@
     <string name="last_copy">Letzte Sicherung: %1$s</string>
     <string name="last_time">Zuletzt (%1$s): %2$s · zum Übernehmen tippen</string>
     <string name="lets_go">LOS GEHT’S!</string>
+    <string name="live_start">Schritt für Schritt</string>
     <string name="locale_tag">de</string>
     <string name="manage_account">Konto im Web verwalten</string>
     <string name="max_weight">Höchstgewicht (kg)</string>
@@ -104,6 +106,7 @@
     <string name="never_uploaded">Noch nichts hochgeladen.</string>
     <string name="new_block">Neu</string>
     <string name="new_entry">NEUER EINTRAG</string>
+    <string name="next">Weiter</string>
     <string name="no_alcohol">Kein Alkohol</string>
     <string name="no_blocks_range">Es gibt noch keinen Trainingsplan. Wähle einen anderen Zeitraum.</string>
     <string name="no_data">Noch keine Daten.</string>
@@ -117,6 +120,7 @@
     <string name="offline">Keine Verbindung zum Server</string>
     <string name="ok">OK</string>
     <string name="open_settings">Einstellungen öffnen</string>
+    <string name="optional">Optional</string>
     <string name="other_account">Die Daten dieses Telefons gehörten zu einem anderen Konto. Welche gelten?</string>
     <string name="overlaps">Überschneidet sich mit „%1$s“.</string>
     <string name="password">Passwort</string>
@@ -126,6 +130,7 @@
     <string name="plan_name">Name des Plans</string>
     <string name="plan_size">Wochen: %1$d</string>
     <string name="plans_title">TRAININGSPLÄNE</string>
+    <string name="previous">Zurück</string>
     <string name="program_cardio">Beispiel: P90X + Cardio</string>
     <string name="program_classic">P90X Classic (13 Wochen)</string>
     <string name="program_doubles">P90X Doubles (13 Wochen)</string>
@@ -156,6 +161,7 @@
     <string name="sec_figures">In Zahlen</string>
     <string name="sec_habits">Gewohnheiten</string>
     <string name="sec_training">Training</string>
+    <string name="seconds">Sekunden</string>
     <string name="see_today">HEUTE ANSEHEN</string>
     <string name="server">Server</string>
     <string name="server_empty">Der Server hat keine Daten.</string>
@@ -168,6 +174,8 @@
     <string name="sessions_done">Absolvierte Einheiten</string>
     <string name="sets_filled">Sätze: %1$d von %2$d</string>
     <string name="short_liss">Locker</string>
+    <string name="side_left">Links</string>
+    <string name="side_right">Rechts</string>
     <string name="signed_in_as">Angemeldet als %1$s</string>
     <string name="starts_monday">Beginnt am Montag, %1$s</string>
     <string name="streak_dry">Serie ohne Alkohol</string>

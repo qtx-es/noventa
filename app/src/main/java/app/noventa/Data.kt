@@ -9,8 +9,13 @@ import kotlinx.serialization.json.Json
 
 /** One logged round. Kept as text so partially typed values survive. */
 @Serializable
-data class SetEntry(val reps: String = "", val weight: String = "") {
-    val isEmpty get() = reps.isBlank() && weight.isBlank()
+data class SetEntry(
+    /** How many, or how long; the right side of an exercise done one side at a time. */
+    val reps: String = "",
+    val weight: String = "",
+    val left: String = "",
+) {
+    val isEmpty get() = reps.isBlank() && weight.isBlank() && left.isBlank()
 }
 
 @Serializable
@@ -208,7 +213,7 @@ fun setKey(workout: Workout, exercise: Exercise, round: Int) = "${workout.id}/${
  */
 fun SetEntry.withReps(value: String, previous: SetEntry?): SetEntry {
     val adoptWeight = reps.isBlank() && weight.isBlank() && value.isNotBlank()
-    return SetEntry(value, if (adoptWeight) previous?.weight.orEmpty() else weight)
+    return copy(reps = value, weight = if (adoptWeight) previous?.weight.orEmpty() else weight)
 }
 
 /** Value after pressing +/-. An empty field starts from [previous] without changing it. */

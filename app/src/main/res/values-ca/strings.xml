@@ -72,6 +72,7 @@
     <string name="export">Exporta</string>
     <string name="fat">Greix</string>
     <string name="fat_pct">Greix (%)</string>
+    <string name="finish">Acaba</string>
     <string name="first_block">Comença el teu primer entrenament</string>
     <string name="food">Menjar</string>
     <string name="force_download">"⬇  Força la baixada"</string>
@@ -87,6 +88,7 @@
     <string name="last_copy">Última còpia: %1$s</string>
     <string name="last_time">Última (%1$s): %2$s · toca per repetir</string>
     <string name="lets_go">SOM-HI!</string>
+    <string name="live_start">Pas a pas</string>
     <string name="locale_tag">ca</string>
     <string name="manage_account">Gestiona el compte al web</string>
     <string name="max_weight">Pes màxim (kg)</string>
@@ -104,6 +106,7 @@
     <string name="never_uploaded">Encara no s’ha pujat res.</string>
     <string name="new_block">Nou</string>
     <string name="new_entry">NOVA ENTRADA</string>
+    <string name="next">Següent</string>
     <string name="no_alcohol">Sense alcohol</string>
     <string name="no_blocks_range">No hi ha cap entrenament creat. Tria un altre període.</string>
     <string name="no_data">Encara no hi ha dades.</string>
@@ -117,6 +120,7 @@
     <string name="offline">Sense connexió amb el servidor</string>
     <string name="ok">D’acord</string>
     <string name="open_settings">Obre la configuració</string>
+    <string name="optional">Opcional</string>
     <string name="other_account">Les dades d’aquest telèfon eren d’un altre compte. Quines manen?</string>
     <string name="overlaps">Se solapa amb «%1$s».</string>
     <string name="password">Contrasenya</string>
@@ -126,6 +130,7 @@
     <string name="plan_name">Nom del pla</string>
     <string name="plan_size">Setmanes: %1$d</string>
     <string name="plans_title">ENTRENAMENTS</string>
+    <string name="previous">Anterior</string>
     <string name="program_cardio">Exemple: P90X + cardio</string>
     <string name="program_classic">P90X Classic (13 setmanes)</string>
     <string name="program_doubles">P90X Doubles (13 setmanes)</string>
@@ -156,6 +161,7 @@
     <string name="sec_figures">En xifres</string>
     <string name="sec_habits">Hàbits</string>
     <string name="sec_training">Entrenament</string>
+    <string name="seconds">Segons</string>
     <string name="see_today">VEURE AVUI</string>
     <string name="server">Servidor</string>
     <string name="server_empty">El servidor no té dades.</string>
@@ -168,6 +174,8 @@
     <string name="sessions_done">Sessions fetes</string>
     <string name="sets_filled">Sèries: %1$d de %2$d</string>
     <string name="short_liss">Suau</string>
+    <string name="side_left">Esquerra</string>
+    <string name="side_right">Dreta</string>
     <string name="signed_in_as">Sessió de %1$s</string>
     <string name="starts_monday">Comença el dilluns %1$s</string>
     <string name="streak_dry">Ratxa sense alcohol</string>

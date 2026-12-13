@@ -207,7 +207,7 @@ private fun ExerciseCharts(
     )
 
     Picker(exercise.label, exercises, { it.label }) { key = it.prefix }
-    PeriodChart(stringResource(R.string.exercise_reps), periods, series { it.reps }, bars = true, selected, onSelect)
+    PeriodChart(stringResource(if (exercise.seconds) R.string.seconds else R.string.exercise_reps), periods, series { it.reps }, bars = true, selected, onSelect)
     if (values.any { it.weight != null }) {
         PeriodChart(stringResource(R.string.max_weight), periods, series { it.weight }, bars = false, selected, onSelect)
     }

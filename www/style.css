@@ -148,6 +148,8 @@ h3 { font-size: 1.06rem; margin: 0 0 8px; color: #eef1f7; }
 
 .shots { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 24px; }
 .shots figure, .window { margin: 0; }
+.reel { width: 100%; margin: 0 0 32px; border-radius: 16px; }
+.shots.three { grid-template-columns: repeat(3, minmax(0, 1fr)); max-width: 820px; margin: 48px auto 0; }
 .shots figcaption { text-align: center; margin-top: 14px; color: var(--muted); font: .84rem var(--mono); }
 .two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; align-items: start; }
 .window { border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
@@ -170,6 +172,8 @@ h3 { font-size: 1.06rem; margin: 0 0 8px; color: #eef1f7; }
 @media (max-width: 640px) {
   .grid { grid-template-columns: 1fr; }
   .shots { gap: 14px; }
+  .shots.three { gap: 8px; }
+  .shots.three figcaption { font-size: .68rem; }
   .shots img { border-radius: 16px; }
   .strip-in { grid-template-columns: repeat(2, 1fr); }
   .strip-in div:nth-child(3) { border-left: 0; }

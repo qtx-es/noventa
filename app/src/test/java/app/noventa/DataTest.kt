@@ -189,4 +189,37 @@ class DataTest {
         assertEquals(monday, comingMonday(monday))
         assertEquals(monday.plusWeeks(1), comingMonday(monday.plusDays(1)))
     }
+
+    /** The order and figures of the worksheets. */
+    @Test
+    fun setsAreInTheOrderTheyAreDone() {
+        fun names(id: String) = WORKOUTS.getValue(id).steps.map { it.exercise.name }
+        fun size(id: String) = WORKOUTS.getValue(id).steps.size
+
+        // The second round of Chest & Back swaps each pair.
+        assertEquals(24, size("cb"))
+        assertEquals(listOf("Wide Front Pull-Ups", "Standard Push-Ups"), names("cb").subList(12, 14))
+        // Shoulders & Arms repeats each trio before the next one; the last is extra.
+        assertEquals(names("sa").subList(0, 3), names("sa").subList(3, 6))
+        assertEquals(30, size("sa"))
+        assertEquals(6, WORKOUTS.getValue("sa").steps.count { it.exercise.optional })
+        assertEquals(25, size("lb"))
+        assertEquals(24, size("cst"))
+        assertEquals(27, size("bb"))
+        assertEquals(12, size("arx"))
+        assertEquals(22, size("core"))
+        // The pull-ups of Legs & Back keep the keys they were stored under.
+        val pulls = WORKOUTS.getValue("lb").steps.filter { "Pull" in it.exercise.name || "Chin" in it.exercise.name }
+        assertEquals(listOf(0, 0, 0, 0, 1, 1, 1, 1), pulls.map { it.round })
+    }
+
+    @Test
+    fun everyExerciseFollowedSetBySetHasItsDrawing() {
+        val missing = WORKOUTS.values.filter { it.id !in CARDIO }
+            .flatMap { it.exercises }.map { it.name }.distinct().filterNot(::hasFigure)
+        assertEquals(emptyList<String>(), missing)
+        // And there is no drawing of something no session has.
+        val names = WORKOUTS.values.flatMap { it.exercises }.map { it.name }.toSet()
+        assertEquals(emptyList<String>(), FIGURES.keys.filterNot { it in names })
+    }
 }

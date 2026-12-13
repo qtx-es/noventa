@@ -71,4 +71,14 @@ class StatsTest {
         assertEquals(ExerciseValue(18, 16.5), exerciseValues(data, periods, exercise)[0])
         assertEquals(ExerciseValue(null, null), exerciseValues(data, periods, exercise)[1])
     }
+
+    @Test
+    fun bothSidesAreRepsAndSecondsAreNot() {
+        val day = LocalDate.parse("2026-12-14")
+        val data = AppData()
+            .withEntry(day, "lb/Balanced Lunges/0", SetEntry("10", left = "8"))
+            .withEntry(day, "lb/Wall Squats/0", SetEntry("60"))
+        val period = listOf(Period(day, day, PeriodKind.WEEK))
+        assertEquals(18, stats(data, period, day).single().reps)
+    }
 }

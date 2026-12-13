@@ -72,6 +72,7 @@
     <string name="export">导出</string>
     <string name="fat">体脂</string>
     <string name="fat_pct">体脂 (%)</string>
+    <string name="finish">完成</string>
     <string name="first_block">开始你的第一个训练计划</string>
     <string name="food">饮食</string>
     <string name="force_download">"⬇  强制下载"</string>
@@ -87,6 +88,7 @@
     <string name="last_copy">上次备份：%1$s</string>
     <string name="last_time">上次（%1$s）：%2$s · 点按沿用</string>
     <string name="lets_go">开练！</string>
+    <string name="live_start">逐步训练</string>
     <string name="locale_tag">zh</string>
     <string name="manage_account">在网页上管理账户</string>
     <string name="max_weight">最大重量 (kg)</string>
@@ -104,6 +106,7 @@
     <string name="never_uploaded">尚未上传任何内容。</string>
     <string name="new_block">新建</string>
     <string name="new_entry">新记录</string>
+    <string name="next">下一个</string>
     <string name="no_alcohol">没喝酒</string>
     <string name="no_blocks_range">还没有训练计划，请选择其他范围。</string>
     <string name="no_data">暂无数据。</string>
@@ -117,6 +120,7 @@
     <string name="offline">无法连接服务器</string>
     <string name="ok">确定</string>
     <string name="open_settings">打开设置</string>
+    <string name="optional">可选</string>
     <string name="other_account">本机数据曾同步到另一个账户。以哪一方为准？</string>
     <string name="overlaps">与“%1$s”重叠。</string>
     <string name="password">密码</string>
@@ -126,6 +130,7 @@
     <string name="plan_name">计划名称</string>
     <string name="plan_size">周数：%1$d</string>
     <string name="plans_title">训练计划</string>
+    <string name="previous">上一个</string>
     <string name="program_cardio">示例：P90X + 有氧</string>
     <string name="program_classic">P90X 经典版（13 周）</string>
     <string name="program_doubles">P90X 双倍版（13 周）</string>
@@ -156,6 +161,7 @@
     <string name="sec_figures">数据表</string>
     <string name="sec_habits">习惯</string>
     <string name="sec_training">训练</string>
+    <string name="seconds">秒</string>
     <string name="see_today">查看今天</string>
     <string name="server">服务器</string>
     <string name="server_empty">服务器上没有数据。</string>
@@ -168,6 +174,8 @@
     <string name="sessions_done">已完成训练</string>
     <string name="sets_filled">组数：%1$d/%2$d</string>
     <string name="short_liss">轻松</string>
+    <string name="side_left">左侧</string>
+    <string name="side_right">右侧</string>
     <string name="signed_in_as">当前账户：%1$s</string>
     <string name="starts_monday">%1$s（周一）开始</string>
     <string name="streak_dry">连续未饮酒</string>

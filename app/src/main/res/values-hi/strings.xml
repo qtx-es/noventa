@@ -72,6 +72,7 @@
     <string name="export">निर्यात करें</string>
     <string name="fat">वसा</string>
     <string name="fat_pct">वसा (%)</string>
+    <string name="finish">समाप्त</string>
     <string name="first_block">अपना पहला प्रशिक्षण शुरू करें</string>
     <string name="food">भोजन</string>
     <string name="force_download">"⬇  ज़बरन डाउनलोड"</string>
@@ -87,6 +88,7 @@
     <string name="last_copy">पिछली प्रति: %1$s</string>
     <string name="last_time">पिछली बार (%1$s): %2$s · दोहराने के लिए टैप करें</string>
     <string name="lets_go">चलो शुरू करें!</string>
+    <string name="live_start">एक-एक करके</string>
     <string name="locale_tag">hi</string>
     <string name="manage_account">वेब पर खाता संभालें</string>
     <string name="max_weight">अधिकतम वज़न (kg)</string>
@@ -104,6 +106,7 @@
     <string name="never_uploaded">अभी कुछ अपलोड नहीं हुआ।</string>
     <string name="new_block">नया</string>
     <string name="new_entry">नई प्रविष्टि</string>
+    <string name="next">अगला</string>
     <string name="no_alcohol">शराब नहीं</string>
     <string name="no_blocks_range">कोई योजना नहीं बनी है। दूसरी अवधि चुनें।</string>
     <string name="no_data">अभी कोई डेटा नहीं।</string>
@@ -117,6 +120,7 @@
     <string name="offline">सर्वर से कनेक्शन नहीं</string>
     <string name="ok">ठीक है</string>
     <string name="open_settings">सेटिंग खोलें</string>
+    <string name="optional">वैकल्पिक</string>
     <string name="other_account">इस फ़ोन का डेटा किसी दूसरे खाते का था। कौन सा रखें?</string>
     <string name="overlaps">“%1$s” से टकराता है।</string>
     <string name="password">पासवर्ड</string>
@@ -126,6 +130,7 @@
     <string name="plan_name">प्लान का नाम</string>
     <string name="plan_size">सप्ताह: %1$d</string>
     <string name="plans_title">प्रशिक्षण योजनाएँ</string>
+    <string name="previous">पिछला</string>
     <string name="program_cardio">उदाहरण: P90X + कार्डियो</string>
     <string name="program_classic">P90X क्लासिक (13 सप्ताह)</string>
     <string name="program_doubles">P90X डबल्स (13 सप्ताह)</string>
@@ -156,6 +161,7 @@
     <string name="sec_figures">आँकड़े</string>
     <string name="sec_habits">आदतें</string>
     <string name="sec_training">प्रशिक्षण</string>
+    <string name="seconds">सेकंड</string>
     <string name="see_today">आज देखें</string>
     <string name="server">सर्वर</string>
     <string name="server_empty">सर्वर पर कोई डेटा नहीं।</string>
@@ -168,6 +174,8 @@
     <string name="sessions_done">पूरे किए सत्र</string>
     <string name="sets_filled">सेट: %1$d/%2$d</string>
     <string name="short_liss">हल्का</string>
+    <string name="side_left">बायाँ</string>
+    <string name="side_right">दायाँ</string>
     <string name="signed_in_as">%1$s के रूप में साइन इन</string>
     <string name="starts_monday">सोमवार %1$s से शुरू</string>
     <string name="streak_dry">बिना शराब की लय</string>

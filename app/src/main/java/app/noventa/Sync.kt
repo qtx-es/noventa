@@ -18,6 +18,7 @@ import java.net.URL
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.add
@@ -49,6 +50,9 @@ fun catalog(): JsonObject = buildJsonObject {
             put(workout.id, buildJsonObject {
                 put("name", workout.name)
                 put("short", workout.short)
+                // The exercises whose figures are a time, not reps.
+                val timed = workout.exercises.filter { it.seconds }
+                if (timed.isNotEmpty()) put("seconds", buildJsonArray { timed.forEach { add(JsonPrimitive(it.name)) } })
             })
         }
     })
