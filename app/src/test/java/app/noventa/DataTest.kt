@@ -222,4 +222,12 @@ class DataTest {
         val names = WORKOUTS.values.flatMap { it.exercises }.map { it.name }.toSet()
         assertEquals(emptyList<String>(), FIGURES.keys.filterNot { it in names })
     }
+
+    @Test
+    fun movesDoneWithBothLegsAtOnceMoveBoth() {
+        // A pose made from another must not leave the far leg behind.
+        listOf("In & Outs", "Crunchy Frog", "Pulse Ups", "V-Up / Roll-Up", "Calf-Raise Squats").forEach { name ->
+            FIGURES.getValue(name).poses.filter { it.front != false }.forEach { assertEquals(name, it.foot, it.foot2) }
+        }
+    }
 }

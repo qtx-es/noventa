@@ -15,14 +15,14 @@ your own.</p>
 
 <p align="center"><sub>Independent project, not affiliated with, sponsored or endorsed by BODi (Beachbody). Screenshots use made-up data.</sub></p>
 
-## 🎬 New in 1.1: step by step
+## 🎬 Step by step
 
 <p align="center"><img src="docs/live.webp" alt="Three animated figures: a push-up, an In &amp; Out curl and a lunge with the back foot on a chair" width="760"></p>
 
 Press **Step by step** on a session and follow it one set at a time, with your
 reps and weight right under the movement.
 
-- **All 119 exercises** of the sessions logged set by set are drawn and animated,
+- **All 120 exercises** of the sessions logged set by set are drawn and animated,
   with the working muscles in the colour of the session.
 - **Variants look different:** the width of the hands on push-ups and pull-ups,
   the grip, curls *in* and *out*, toes turned in or out on calf raises.
@@ -32,6 +32,11 @@ reps and weight right under the movement.
 
 The figures are drawn by the app itself: there are no videos or pictures from the
 program.
+
+**New in 1.2:** every figure has been reviewed one by one. Ab Ripper X is redrawn so
+that both legs do the work, limbs move in arcs and stay clear of the floor, curls
+come forwards instead of crossing the body, and the push-ups that travel sideways are
+seen from above.
 
 <p align="center"><img src="docs/live-screens.png" alt="The step by step screen on three exercises" width="760"></p>
 
