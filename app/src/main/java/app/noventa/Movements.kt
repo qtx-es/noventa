@@ -74,6 +74,14 @@ private fun fromSide(
 private fun onFloor(muscles: Set<Muscle>, vararg poses: Pose, pace: Int = 1100, tag: String? = null, props: Set<Prop> = setOf(Prop.FLOOR)) =
     fromSide(muscles, *poses, props = props, pace = pace, tag = tag, floor = 87f)
 
+// The dive-bomber, hands and feet planted all along.
+private val diveStart = pose(at(48.8, 66.8), at(68, 50), at(28, 85), at(76.5, 85))
+private val diveDown = pose(at(40, 74), at(59, 57), at(28, 85), at(76.5, 85))
+    .elbows(at(40, 78)).knees(at(68, 71)).copy(through = true)
+private val diveLow = pose(at(23, 78), at(47, 73), at(28, 85), at(76.5, 85))
+    .elbows(at(36, 75)).knees(at(62, 79)).copy(through = true)
+private val diveUp = pose(at(29, 57.5), at(41, 80), at(28, 85), at(76.5, 85))
+
 /** Face down on hands and feet, seen from the side. */
 private fun prone(
     muscles: Set<Muscle>,
@@ -116,6 +124,10 @@ private fun fromAbove(vararg poses: Pose, tag: String, pace: Int = 900) = Figure
     poses.toList(), PUSH, setOf(Prop.FROM_ABOVE), front = true, knee = 1, knee2 = -1, pace = pace, tag = tag, toes = 0,
 )
 
+private fun sideLying(shoulder: Offset, elbow: Offset) =
+    pose(shoulder, at(57, 82), at(30, 85), at(92, 84), at(51, 80), at(92, 80))
+        .copy(elbow = elbow, elbow2 = shoulder + (at(57, 82) - shoulder) * 0.5f, knee = at(74.5, 83), knee2 = at(74.5, 81))
+
 // --- Pull-ups ---
 
 /** Hanging from the bar, [x] from the left edge, with the shoulders at [y]. */
@@ -133,7 +145,24 @@ private fun pullUps(vararg poses: Pose, tag: String, hands: Float, pace: Int = 1
     front = true, bend = -1, bend2 = 1, knee = 1, knee2 = -1, pace = pace, tag = tag, hands = Hands(hands),
 )
 
-private fun pullUp(x: Number, tag: String, hands: Float, rest: Number = 35) = pullUps(hang(x, rest), hang(x, 23), tag = tag, hands = hands)
+private fun pullUp(x: Number, tag: String, hands: Float, rest: Number = 35): Figure {
+    val under = tag.startsWith("UNDER")
+    return pullUps(hang(x, rest).copy(under = under), hang(x, 23).copy(under = under), tag = tag, hands = hands)
+}
+
+// Switching grip: wide and overhand, then close and underhand, moving one hand at a time.
+private fun switchGrip(): Array<Pose> {
+    val wide = 30
+    val close = 41
+    fun over(y: Int) = hang(wide, y).say("OVERHAND · WIDE")
+    fun under(y: Int) = hang(close, y).copy(under = true).say("UNDERHAND · CLOSE")
+    // Hanging from one hand while the other is on its way across.
+    fun moving(left: Offset, right: Offset) = hang(wide, 36).hands(left).copy(hand2 = right, under = true, label = "SWITCH GRIP")
+    val leftOff = moving(at(38, 25), at(100 - wide, 14))
+    val between = moving(at(close, 14), at(100 - wide, 14))
+    val rightOff = moving(at(close, 14), at(62, 25))
+    return arrayOf(over(35), over(23), over(35), leftOff, between, rightOff, under(35), under(23), under(35), rightOff, between, leftOff)
+}
 
 // --- Rows, bent over ---
 
@@ -198,6 +227,17 @@ private val wideBent = upright.both(182, -95)
 /** A raise to the front, which only shows seen from the side: [upper] and [fore] are the angles of the arm. */
 private fun sideRaise(upper: Number, fore: Number, word: String) = stand.side(upper, fore).copy(front = false, label = word)
 
+// The pass, feet apart: the weight goes from the back one to the front one, and the
+// free arm points where the ball would go.
+private fun passing(across: Number, lean: Number) = pose(
+    at(across.toFloat() + lean.toFloat(), 39), at(across, 64), at(50, 60), at(62, 96), foot2 = at(33, 96),
+)
+
+private val cocked = passing(44, -3).side(182, -75, -5, -8)
+private val leading = passing(47, 0).side(-15, -135, 10, 5).copy(through = true)
+private val release = passing(50, 4).side(-28, -8, 70, 30).copy(through = true)
+private val followThrough = passing(51, 8).side(45, 105, 130, 60)
+
 // --- Triceps ---
 
 private val TRICEPS = setOf(Muscle.TRICEPS)
@@ -226,6 +266,21 @@ private fun legsFront(across: Number, down: Number, leftFoot: Offset = at(44, 96
     return pose(at(x, 34 + drop), at(x, 60 + drop), at(x - 11, 61 + drop), leftFoot, at(x + 11, 61 + drop), rightFoot)
 }
 
+private fun threeWays(): Figure {
+    fun front(pose: Pose) = pose.copy(label = "1 · FORWARD", step = 1)
+    fun side(pose: Pose) = pose.copy(front = true, label = "2 · TO THE SIDE", step = 2)
+    fun back(pose: Pose) = pose.copy(label = "3 · BACK", step = 3)
+    // One knee bends over its foot while the other leg stays long.
+    val out = legsFront(-18, 15, at(19, 96), at(59, 96)).copy(knee = at(16, 82), knee2 = at(47, 86))
+    return fromSide(
+        LEGS,
+        front(stand), front(lunge()), front(stand),
+        side(legsFront(0, 0)), side(out), side(legsFront(0, 0)),
+        back(stand), back(lunge(first = false)), back(stand),
+        props = setOf(Prop.FLOOR, Prop.STEPS), pace = 850,
+    )
+}
+
 private fun legs(vararg poses: Pose, props: Set<Prop> = setOf(Prop.FLOOR), pace: Int = 1100, tag: String? = null) =
     fromSide(LEGS, *poses, props = props, pace = pace, tag = tag)
 
@@ -238,11 +293,14 @@ private fun skate(side: Int, drop: Int = 10): Pose {
         .arm(1, true, if (side < 0) 150 else 70, if (side < 0) 170 else 80)
 }
 
-private fun calfRaise(toes: Int, tag: String) = standingFront(
-    setOf(Muscle.CALVES),
-    upright, upright.copy(shoulder = at(50, 29), hip = at(50, 55), hand = at(39, 56), hand2 = at(61, 56), foot = at(44, 92), foot2 = at(56, 92)),
-    pace = 800, tag = tag, toes = toes,
-)
+// From the side the heels are seen to rise while the toes stay on the floor.
+private fun calfRaise(toes: Int, tag: String): Figure {
+    val down = stand.copy(shoulder = at(49.5, 34), hip = at(49.5, 60)).feet(at(49.5, 95.5)).side(90, 90).copy(ball = at(56, 96.5))
+    val up = stand.copy(shoulder = at(53.5, 28), hip = at(53.5, 54)).feet(at(53.5, 90)).side(90, 90).copy(ball = at(56, 96.5))
+    return Figure(
+        listOf(down, up), setOf(Muscle.CALVES), WEIGHTS, floor = 98f, pace = 900, tag = tag, toes = toes,
+    )
+}
 
 // --- Abs ---
 
@@ -281,13 +339,11 @@ private val chest get() = mapOf(
         pose(at(25, 74), at(50.5, 68.5), at(28, 84), at(86, 60)),
         tag = "FEET UP", props = setOf(Prop.FLOOR, Prop.STOOL), hands = Hands(1f),
     ),
+    // From hips high, the chest swoops between the hands and up, and back the same way.
     "Dive-Bomber Push-Ups" to prone(
         PUSH,
-        pose(at(40, 70), at(58, 52), at(24, 84), at(77, 84)),
-        pose(at(30, 78), at(54, 73), at(27, 84), at(87, 83)),
-        pose(at(38, 58), at(54, 78), at(33, 84), at(86, 83)),
-        pose(at(30, 78), at(54, 73), at(27, 84), at(87, 83)),
-        pace = 900, tag = "DIVE",
+        diveStart, diveDown, diveLow, diveUp, diveLow, diveDown,
+        pace = 650, tag = "DIVE",
     ),
     "Slow-Motion 3-in-1 Push-Ups" to pushUp(1f, "SLOW", pace = 2600),
     "Two-Twitch Speed Push-Ups" to pushUp(1f, "4 FAST · 3 SLOW", pace = 500),
@@ -300,7 +356,7 @@ private val chest get() = mapOf(
         PUSH,
         pose(at(34, 60), at(58, 70), at(45, 84), at(89, 82)),
         pose(at(30, 75), at(55.6, 77.5), at(45, 84), at(89, 82)),
-        tag = "HANDS BACK", hands = Hands(1f),
+        tag = "HANDS BACK", hands = Hands(1f, back = true),
     ),
     // The hands slide apart on the way down and back together on the way up.
     "Floor Flys" to fromAbove(
@@ -371,10 +427,7 @@ private val back get() = mapOf(
     "Wide Front Pull-Ups" to pullUp(28, "WIDE · OVERHAND", 1.7f),
     "Reverse Grip Chin-Ups" to pullUp(39, "UNDERHAND", 0.9f),
     "Closed Grip Overhand Pull-Ups" to pullUp(45, "CLOSE · OVERHAND", 0.35f),
-    "Switch Grip Pull-Ups" to pullUps(
-        hang(35, 35).say("OVERHAND"), hang(35, 23).say("OVERHAND"), hang(35, 35).say("UNDERHAND"),
-        hang(35, 23).say("UNDERHAND"), tag = "SWITCH", hands = 1f,
-    ),
+    "Switch Grip Pull-Ups" to pullUps(*switchGrip(), tag = "SWITCH GRIP", hands = 1f, pace = 650),
     "Corn Cob Pull-Ups" to pullUps(
         hang(33, 35), hang(33, 24), hang(33, 24, -9), hang(33, 24, 9), hang(33, 24),
         tag = "SIDE TO SIDE", hands = 1.2f, pace = 700,
@@ -479,10 +532,11 @@ private val triceps get() = mapOf(
         ),
         TRICEPS, setOf(Prop.FLOOR, Prop.CHAIR), floor = 88f, pace = 1200,
     ),
+    // On one side, chest towards us: the top hand pushes, the other arm hugs the waist.
     "Side Tri-Rises" to onFloor(
         TRICEPS,
-        pose(at(34, 80), at(59, 83), at(36, 85), at(91, 83), at(47, 81)).copy(elbow = at(44, 75), elbow2 = at(37, 85)),
-        pose(at(34, 66), at(59, 78), at(36, 85), at(91, 83), at(47, 72)).copy(elbow = at(38, 77), elbow2 = at(44, 76)),
+        sideLying(at(31, 79.5), elbow = at(41, 74)),
+        sideLying(at(37, 64), elbow = at(37, 75)),
         tag = "ON YOUR SIDE",
     ),
     "Lying-Down Tricep Extensions" to onFloor(TRICEPS, lying.side(-92, -92), lying.side(-92, 172), props = WEIGHTS),
@@ -494,13 +548,11 @@ private val triceps get() = mapOf(
         legsFront(0, 0).copy(shoulder = at(59, 37)).left(100, 95).arm(1, true, -75, 200),
         tag = "LEAN", props = setOf(Prop.FLOOR, Prop.DUMBBELLS),
     ),
-    "Throw the Bomb" to standingFront(
-        TRICEPS,
-        upright.copy(hand = at(45, 27), hand2 = at(55, 27), elbow = at(36, 22), elbow2 = at(64, 22)),
-        upright.copy(shoulder = at(46, 34), hand = at(24, 8), hand2 = at(34, 8), elbow = at(31, 19), elbow2 = at(48, 16)),
-        upright.copy(hand = at(45, 27), hand2 = at(55, 27), elbow = at(36, 22), elbow2 = at(64, 22)),
-        upright.copy(shoulder = at(54, 34), hand = at(66, 8), hand2 = at(76, 8), elbow = at(52, 16), elbow2 = at(69, 19)),
-        tag = "TWIST", pace = 800,
+    // A football pass with one arm, out and back under control.
+    "Throw the Bomb" to fromSide(
+        setOf(Muscle.SHOULDERS, Muscle.TRICEPS),
+        cocked, leading, release, followThrough, release, leading,
+        tag = "ONE ARM · THROW", pace = 750, props = setOf(Prop.FLOOR, Prop.ONE_DUMBBELL),
     ),
     "Front-to-Back Tricep Extensions" to fromSide(
         TRICEPS,
@@ -560,9 +612,9 @@ private val biceps get() = mapOf(
 private val legsAndCalves get() = mapOf(
     "Balanced Lunges" to fromSide(
         LEGS,
-        pose(at(46, 36), at(46, 62), at(48, 63), at(62, 96), foot2 = at(20, 63)),
-        pose(at(46, 49), at(46, 75), at(48, 76), at(62, 96), foot2 = at(20, 63)),
-        props = setOf(Prop.FLOOR, Prop.CHAIR), tag = "BACK FOOT UP",
+        pose(at(46, 39), at(46, 65), at(48, 66), at(62, 96), foot2 = at(25, 66.5)),
+        pose(at(46, 50), at(46, 76), at(48, 77), at(62, 96), foot2 = at(25, 66.5)),
+        props = setOf(Prop.FLOOR, Prop.BENCH), tag = "BACK FOOT UP",
     ),
     "Calf-Raise Squats" to legs(
         stand, squat, stand, stand.copy(shoulder = at(47, 29), hip = at(47, 55)).hands(at(49, 56)).feet(at(48, 92)),
@@ -593,12 +645,7 @@ private val legsAndCalves get() = mapOf(
         pose(at(66, 66), at(46, 62), at(64, 93), at(50, 96), foot2 = at(14, 66)),
         tag = "ONE LEG",
     ),
-    "Three-Way Lunges" to fromSide(
-        LEGS,
-        stand, lunge(word = "FRONT"), stand,
-        legsFront(-14, 12, at(24, 96), at(66, 96)).copy(front = true, label = "SIDE"),
-        stand, lunge(first = false, word = "BACK"), props = setOf(Prop.FLOOR),
-    ),
+    "Three-Way Lunges" to threeWays(),
     "Sneaky Lunges" to legs(
         lunge().side(-55, -55), lunge(drop = 8f).side(-55, -55), stand.side(-58, -58),
         lunge(first = false).side(-55, -55), lunge(first = false, drop = 8f).side(-55, -55), stand.side(-58, -58),
@@ -672,9 +719,11 @@ private val abs get() = mapOf(
         ABS,
         vee.side(200, 190).say("OPEN"), tuck.side(35, -5).say("HUG"), pace = 1100,
     ),
-    "Wide Leg Sit-Ups" to Figure(
-        listOf(situp(74), situp(53), situp(56, reach = true), situp(53)), ABS, setOf(Prop.FLOOR),
-        front = true, bend = -1, bend2 = 1, floor = 95f, pace = 750, tag = "SIT UP AND REACH",
+    "Wide Leg Sit-Ups" to onFloor(
+        ABS,
+        wideSitUp(at(30, 81.5), at(2, 82)), wideSitUp(at(39.5, 61), at(65, 50)),
+        wideSitUp(at(65, 56.5), at(88, 72.5)), wideSitUp(at(39.5, 61), at(65, 50)),
+        tag = "SIT UP AND REACH", pace = 850, props = setOf(Prop.FLOOR, Prop.LEGS_WIDE),
     ),
     // Both legs straight, one up and one just off the floor, changing over.
     "Fifer Scissors" to onFloor(
@@ -728,12 +777,9 @@ private val abs get() = mapOf(
 private fun climb(shoulder: Offset, first: Offset, second: Offset) =
     pose(shoulder, at(56, 81), first, at(58, 45), second, at(91.5, 79))
 
-private fun situp(y: Number, reach: Boolean = false): Pose {
-    val height = y.toFloat()
-    val free = if (reach) at(51, 82) else at(40, height - 27)
-    return pose(at(50, height), at(50, 83), free, at(16, 91), at(56, height - 12), at(84, 91))
-        .copy(knee = at(33, 87), knee2 = at(67, 87), elbow = if (reach) at(43, 69) else null, elbow2 = at(69, height - 6))
-}
+// The legs stay open on the floor, the far one higher up the picture, while the trunk comes up.
+private fun wideSitUp(shoulder: Offset, hands: Offset) = pose(shoulder, at(56, 81), hands, at(91, 85), foot2 = at(87, 68))
+    .copy(knee = at(73.5, 83), knee2 = at(71.5, 74.5))
 
 private fun twist(side: Int): Pose {
     val lean = 50 + side * 8f

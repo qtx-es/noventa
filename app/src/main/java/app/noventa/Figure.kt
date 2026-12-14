@@ -53,6 +53,8 @@ private val SHIRT = Color(0xFF8D97AE)
 private val SHORTS = Color(0xFF474F66)
 private val PROP = Color(0xFF626C85)
 private val METAL = Color(0xFFE6E9F2)
+/** Small print and guides. */
+private val MUTED = Color(0xFF8E97AD)
 /** Outlines the limbs in front, so they stand out from the trunk. */
 private val EDGE = Color(0xFF151A29)
 
@@ -83,14 +85,22 @@ internal data class Pose(
     val front: Boolean? = null,
     /** Set when the chest is on the other side of the trunk than in the rest. */
     val face: Int? = null,
+    /** Passed through on the way elsewhere: the movement does not stop here. */
+    val through: Boolean = false,
+    /** Where the toes rest, for a foot that is not flat under its ankle. */
+    val ball: Offset? = null,
+    /** The way the leg is stepping: 1 forwards, 2 to the side, 3 back. */
+    val step: Int = 0,
+    /** Holding the bar with the palms towards oneself. */
+    val under: Boolean = false,
 )
 
-internal enum class Prop { FLOOR, FROM_ABOVE, BAR, CHAIR, STOOL, SEAT, WALL, TOWELS, MAT, DUMBBELLS, ONE_DUMBBELL }
+internal enum class Prop { FLOOR, BENCH, STEPS, LEGS_WIDE, FROM_ABOVE, BAR, CHAIR, STOOL, SEAT, WALL, TOWELS, MAT, DUMBBELLS, ONE_DUMBBELL }
 
 internal enum class Muscle { CHEST, BACK, SHOULDERS, BICEPS, TRICEPS, ABS, LEGS, CALVES }
 
 /** A little plan of where the hands go: how far apart, against the shoulders. */
-internal data class Hands(val apart: Float, val diamond: Boolean = false, val staggered: Boolean = false)
+internal data class Hands(val apart: Float, val diamond: Boolean = false, val staggered: Boolean = false, val back: Boolean = false)
 
 internal data class Figure(
     /** The movement, gone through in a loop. */
@@ -156,7 +166,7 @@ internal fun DrawScope.drawFigure(figure: Figure, time: Float, color: Color, wor
     val from = figure.poses[index]
     val to = figure.poses[(index + 1) % count]
     // A short rest at both ends of each move. Between two views there is nothing to glide through.
-    val glide = FastOutSlowInEasing.transform(((time % 1f - 0.08f) / 0.84f).coerceIn(0f, 1f))
+    val glide = glide(time % 1f, from.through, to.through)
     val t = if (from.front == to.front) glide else 0f
     val side = minOf(size.width, size.height) * 0.94f
     translate((size.width - side) / 2, (size.height - side) / 2) {
@@ -164,16 +174,34 @@ internal fun DrawScope.drawFigure(figure: Figure, time: Float, color: Color, wor
             // Looked down on, the body lies across the stage, head to the left.
             if (Prop.FROM_ABOVE in figure.props) {
                 translate(-7f, 0f) { rotate(-90f, Offset(50f, 50f)) { body(figure, from, to, t, color) } }
+            } else if (Prop.BAR in figure.props) {
+                // The bar comes down a little, to leave the words above it.
+                translate(6f, 12f) { scale(0.88f, pivot = Offset.Zero) { body(figure, from, to, t, color) } }
             } else {
                 body(figure, from, to, t, color)
             }
         }
     }
-    scale(side / 100f, pivot = Offset.Zero) {
-        translate(12f, 3f) {
-            figure.hands?.let { plan(it, color) }
-            if (Muscle.CALVES in figure.muscles) feet(figure.toes, color)
+    val title = when {
+        Prop.BAR in figure.props -> null
+        figure.hands != null -> "HANDS"
+        Muscle.CALVES in figure.muscles -> "FEET"
+        Prop.LEGS_WIDE in figure.props -> "LEGS"
+        Prop.STEPS in figure.props -> "STEP"
+        else -> null
+    }
+    if (title != null) {
+        scale(side / 100f, pivot = Offset.Zero) {
+            drawRoundRect(Color.White.copy(alpha = 0.07f), Offset(3f, 3f), Size(PANEL_WIDE, PANEL_HIGH), CornerRadius(5f))
+            when (title) {
+                "HANDS" -> handsPanel(figure.hands!!, color)
+                "FEET" -> feetPanel(figure.toes, color)
+                "LEGS" -> legsPanel(color)
+                else -> stepPanel(from.step, color)
+            }
         }
+        val small = words.measure(title, TextStyle(color = MUTED, fontSize = (side * 0.04f).toSp(), fontWeight = FontWeight.Bold))
+        drawText(small, topLeft = Offset(side * 0.05f, side * 0.035f))
     }
     (from.label ?: figure.tag)?.let {
         val text = words.measure(it, TextStyle(color = color, fontSize = (side * 0.062f).toSp(), fontWeight = FontWeight.Black))
@@ -184,6 +212,17 @@ internal fun DrawScope.drawFigure(figure: Figure, time: Float, color: Color, wor
 /** The joint and the end of a limb in one pose: as given, or worked out from the length of its bones. */
 private fun settle(root: Offset, target: Offset, joint: Offset?, bone: Float, bend: Int) =
     if (joint != null) joint to target else limb(root, target, bone, bend)
+
+/**
+ * How far along a move is [x] of the way through its time. It eases out of a rest
+ * and into the next one, and keeps its speed through a pose that is only passed.
+ */
+private fun glide(x: Float, moving: Boolean, goingOn: Boolean): Float = when {
+    moving && goingOn -> x
+    moving -> ((x / 0.92f).coerceAtMost(1f)).let { it + it * it - it * it * it }
+    goingOn -> (((x - 0.08f) / 0.92f).coerceAtLeast(0f)).let { it * it * (2 - it) }
+    else -> FastOutSlowInEasing.transform(((x - 0.08f) / 0.84f).coerceIn(0f, 1f))
+}
 
 private fun angleOf(v: Offset) = atan2(v.y, v.x)
 private fun lengthOf(v: Offset) = hypot(v.x, v.y)
@@ -223,33 +262,83 @@ private fun between(
     return joint to joint + if (folds && opposite(low, high)) between(low, high, t) else swing(low, high, t)
 }
 
-/** The two feet seen from above, to tell which way the toes point. */
-private fun DrawScope.feet(toes: Int, color: Color) {
-    drawRoundRect(Color.White.copy(alpha = 0.06f), Offset(-9f, -1f), Size(36f, 21f), CornerRadius(4f))
-    listOf(-1f, 1f).forEach {
-        val heel = Offset(9f + it * 6f, 16f)
-        drawLine(color, heel, heel + Offset(it * toes * 5f, -12f), 4.4f, StrokeCap.Round)
-    }
-}
+private const val PANEL_WIDE = 46f
+private const val PANEL_HIGH = 36f
 
-/** The hands on the floor or the bar, seen from above, with the shoulders for scale. */
-private fun DrawScope.plan(hands: Hands, color: Color) {
-    val middle = Offset(9f, 9f)
-    drawRoundRect(Color.White.copy(alpha = 0.06f), Offset(-9f, -1f), Size(36f, 21f), CornerRadius(4f))
-    // Shoulders and head.
-    drawLine(SHIRT, middle + Offset(-6f, -4f), middle + Offset(6f, -4f), 2.6f, StrokeCap.Round)
-    drawCircle(SKIN, 2.4f, middle + Offset(0f, -4f))
+/** Where the hands go, seen from above, between two lines as wide as the shoulders. */
+private fun DrawScope.handsPanel(hands: Hands, color: Color) {
+    val middle = 26f
+    val half = 9.5f
+    // The shoulders' width, to measure the hands against.
+    listOf(-1f, 1f).forEach {
+        var y = 9f
+        while (y < 36f) {
+            drawLine(MUTED.copy(alpha = 0.6f), Offset(middle + it * half, y), Offset(middle + it * half, y + 2f), 0.6f)
+            y += 3.6f
+        }
+    }
+    val body = SHIRT.copy(alpha = 0.4f)
+    drawLine(body, Offset(middle, 18f), Offset(middle, 33f), 9f, StrokeCap.Round)
+    drawLine(body, Offset(middle - half, 17f), Offset(middle + half, 17f), 6f, StrokeCap.Round)
+    drawCircle(SKIN, 3.8f, Offset(middle, 9.5f))
     if (hands.diamond) {
-        val tip = middle + Offset(0f, 2f)
+        // Turned in until thumbs and forefingers meet, leaving a diamond between them.
         listOf(-1f, 1f).forEach {
-            drawLine(color, tip, tip + Offset(it * 4f, 4f), 2.4f, StrokeCap.Round)
-            drawLine(color, tip + Offset(it * 4f, 4f), tip + Offset(0f, 7f), 2.4f, StrokeCap.Round)
+            val at = Offset(middle + it * 7f, 25f)
+            rotate(-it * 48f, at) { openHand(at, -it, color) }
         }
         return
     }
     listOf(-1f, 1f).forEach {
-        val down = if (hands.staggered) it * 3f else 0f
-        drawCircle(color, 2.6f, middle + Offset(it * hands.apart * 7f, 5f + down))
+        val down = (if (hands.staggered) it * 6f else 0f) + (if (hands.back) 9f else 0f)
+        openHand(Offset(middle + it * hands.apart * half, 21f + down), -it, color)
+    }
+}
+
+/** A hand flat on the floor, fingers forwards; the thumb is on the [inner] side. */
+private fun DrawScope.openHand(at: Offset, inner: Float, color: Color) {
+    fun finger(from: Offset, to: Offset) {
+        drawLine(EDGE, from, to, 2.3f, StrokeCap.Round)
+        drawLine(color, from, to, 1.5f, StrokeCap.Round)
+    }
+    listOf(-2.1f, -0.7f, 0.7f, 2.1f).forEach { finger(at + Offset(it, 0f), at + Offset(it * 1.25f, -5.2f)) }
+    finger(at + Offset(inner * 2f, 1.5f), at + Offset(inner * 5f, -1.2f))
+    drawCircle(color, 3f, at + Offset(0f, 0.6f))
+}
+
+/** The two feet seen from above, big enough to tell which way the toes point. */
+private fun DrawScope.feetPanel(toes: Int, color: Color) {
+    listOf(-1f, 1f).forEach {
+        // Far enough apart for turned-in toes not to touch.
+        val heel = Offset(26f + it * (8f + if (toes < 0) 4f else 0f) - it * toes * 2f, 32f)
+        val tip = heel + Offset(it * toes * 6.5f, -17f)
+        bone(heel, tip, 3.2f, 4.6f, color)
+        listOf(-2.6f, -0.9f, 0.9f, 2.6f).forEach { x -> drawCircle(color, 1.1f, tip + Offset(x + it * toes * 2f, -5.6f)) }
+    }
+}
+
+/** The legs opened in a V, seen from above: from the side it would not show. */
+private fun DrawScope.legsPanel(color: Color) {
+    val hip = Offset(26f, 21f)
+    bone(Offset(26f, 14f), hip, 4f, 3.4f, SHIRT)
+    drawCircle(SKIN, 3.6f, Offset(26f, 9f))
+    listOf(-1f, 1f).forEach {
+        val foot = Offset(26f + it * 16f, 35f)
+        bone(hip, foot, 2.8f, 1.8f, color)
+    }
+}
+
+/** Arrows for the three ways the leg steps, the one in turn lit. */
+private fun DrawScope.stepPanel(step: Int, color: Color) {
+    val middle = Offset(30f, 22f)
+    listOf(-1f, 1f).forEach { drawCircle(SKIN, 2.4f, middle + Offset(it * 2.8f, 0f)) }
+    listOf(1 to Offset(0f, -1f), 2 to Offset(-1f, 0f), 3 to Offset(0f, 1f)).forEach { (way, to) ->
+        val paint = if (way == step) color else SHORTS
+        val start = middle + to * 6.5f
+        val end = middle + to * if (way == 2) 19f else 13.5f
+        val across = Offset(-to.y, to.x)
+        drawLine(paint, start, end - to * 2f, 3f, StrokeCap.Round)
+        shape(paint, listOf(end, end - to * 4f + across * 3.4f, end - to * 4f - across * 3.4f))
     }
 }
 
@@ -330,6 +419,10 @@ private fun DrawScope.body(figure: Figure, from: Pose, to: Pose, t: Float, color
         line(Offset(80f, 63f), Offset(80f, figure.floor), PROP, 2.6f)
         line(Offset(94f, 63f), Offset(94f, figure.floor), PROP, 2.6f)
     }
+    if (Prop.BENCH in figure.props) {
+        line(Offset(7f, 71.5f), Offset(30f, 71.5f), PROP, 4f)
+        listOf(10f, 27f).forEach { line(Offset(it, 71.5f), Offset(it, figure.floor), PROP, 2.8f) }
+    }
     if (Prop.SEAT in figure.props) {
         val seat = hip.y + 5f
         line(Offset(28f, seat), Offset(56f, seat), PROP, 3.6f)
@@ -369,6 +462,22 @@ private fun DrawScope.body(figure: Figure, from: Pose, to: Pose, t: Float, color
         bone(joint, between(joint, knee, 0.55f), 4.8f, 3.9f, paint(SHORTS))
         if (Muscle.LEGS in figure.muscles) bone(between(joint, knee, 0.2f), between(joint, knee, 0.86f), 3.2f, 2.4f, paint(color))
         if (Muscle.CALVES in figure.muscles) bone(between(knee, foot, 0.1f), between(knee, foot, 0.62f), 2.6f, 1.8f, paint(color))
+        val own = { p: Pose -> if (i == 0) p.ball else null }
+        val rest = own(from) ?: own(to)
+        if (rest != null) {
+            val ball = mix(own(from) ?: rest, own(to) ?: rest)
+            val heel = foot - unit(ball - foot) * 1.8f
+            bone(heel, ball, 2.9f, 2.2f, paint(METAL))
+            bone(ball, ball + Offset(3f, 0f), 1.8f, 1.4f, paint(METAL))
+            val lift = figure.floor - 3f - heel.y
+            if (near && Muscle.CALVES in figure.muscles && lift > 1f) {
+                // An arrow behind the heel, as long as it has risen.
+                val top = Offset(heel.x - 7f, figure.floor - 2f - lift * 1.6f)
+                line(Offset(top.x, figure.floor - 0.5f), top, color, 1.6f)
+                shape(color, listOf(top + Offset(0f, -2.6f), top + Offset(2.4f, 0.8f), top + Offset(-2.4f, 0.8f)))
+            }
+            return
+        }
         // The shoe points where the toes would.
         val along = unit(foot - knee)
         val toe = when {
@@ -405,6 +514,20 @@ private fun DrawScope.body(figure: Figure, from: Pose, to: Pose, t: Float, color
         bone(elbow, hand, 2.5f, 1.6f, paint(SKIN))
         drawCircle(paint(if (Muscle.SHOULDERS in figure.muscles) color else SKIN), 3.8f, root)
         drawCircle(paint(SKIN), 2f, hand)
+        if (Prop.BAR in figure.props && hand.y < 17f) {
+            val grip = if (t < 0.5f) from else to
+            // Palms away, the thumbs point to each other; palms towards you, outwards.
+            val thumb = Offset(-sign * if (grip.under) -4.6f else 4.6f, 0.4f)
+            drawCircle(EDGE, 3.9f, hand)
+            line(hand, hand + thumb, EDGE, 2.8f)
+            line(hand, hand + thumb, paint(SKIN), 1.9f)
+            drawCircle(paint(SKIN), 3.2f, hand)
+            // The fingers closed over the bar.
+            listOf(-2.1f, 0f, 2.1f).forEach {
+                drawCircle(EDGE, 1.7f, hand + Offset(it, -2.4f))
+                drawCircle(paint(SKIN), 1.2f, hand + Offset(it, -2.4f))
+            }
+        }
         if (Prop.DUMBBELLS in figure.props || (i == 0 && Prop.ONE_DUMBBELL in figure.props)) {
             val turned = if (t < 0.5f) from else to
             val hammer = if (i == 0) turned.hammer else turned.hammer2

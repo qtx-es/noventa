@@ -33,10 +33,10 @@ reps and weight right under the movement.
 The figures are drawn by the app itself: there are no videos or pictures from the
 program.
 
-**New in 1.2:** every figure has been reviewed one by one. Ab Ripper X is redrawn so
-that both legs do the work, limbs move in arcs and stay clear of the floor, curls
-come forwards instead of crossing the body, and the push-ups that travel sideways are
-seen from above.
+**New in 1.3:** every figure has been reviewed one by one and many redrawn. Ab Ripper X
+moves both legs, dive-bombers swoop in one go, Throw the Bomb is a one-arm pass, switch
+grip pull-ups really switch, and the diagrams of hands, feet and lunge steps are bigger
+and clearer.
 
 <p align="center"><img src="docs/live-screens.png" alt="The step by step screen on three exercises" width="760"></p>
 
