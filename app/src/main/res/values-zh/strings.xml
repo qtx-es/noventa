@@ -16,7 +16,7 @@
     <string name="ate_badly">吃得差</string>
     <string name="ate_well">吃得好</string>
     <string name="auto_upload">完成训练或记录当天数据时会自动上传。</string>
-    <string name="avg_weight">平均体重 (kg)</string>
+    <string name="avg_weight">平均体重 (%1$s)</string>
     <string name="back">‹ 返回</string>
     <string name="before_after">前后对比</string>
     <string name="block_week">%1$s · 第 %2$d 周，共 %3$d 周</string>
@@ -91,7 +91,7 @@
     <string name="live_start">逐步训练</string>
     <string name="locale_tag">zh</string>
     <string name="manage_account">在网页上管理账户</string>
-    <string name="max_weight">最大重量 (kg)</string>
+    <string name="max_weight">最大重量 (%1$s)</string>
     <string name="minutes">分钟</string>
     <string name="missing_photos">服务器上缺失的照片：%1$d。</string>
     <string name="muscle">肌肉</string>
@@ -142,6 +142,7 @@
     <string name="range_year">1 年</string>
     <string name="remind_hint">仅在训练日的这些时间发送静默通知。</string>
     <string name="remind_me">未训练时提醒我</string>
+    <string name="reps">次数</string>
     <string name="reminders">提醒</string>
     <string name="remove">移除</string>
     <string name="remove_last">移除最后一周</string>

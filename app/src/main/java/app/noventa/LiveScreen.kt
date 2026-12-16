@@ -65,7 +65,9 @@ fun LiveScreen(model: TrackViewModel, date: LocalDate, workout: Workout, onClose
             val (exercise, round) = steps[page]
             Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(4.dp)) {
                 if (hasFigure(exercise.name)) Card(Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
-                    ExerciseFigure(exercise.name, color, Modifier.fillMaxWidth().height(300.dp))
+                    val size = Modifier.fillMaxWidth().height(300.dp)
+                    if (exercise.name in SCENES) ExerciseFigure3D(exercise.name, color, size)
+                    else ExerciseFigure(exercise.name, color, size)
                 }
                 Text(context.exerciseName(exercise.name), style = MaterialTheme.typography.headlineMedium)
                 val notes = listOfNotNull(

@@ -16,7 +16,7 @@
     <string name="ate_badly">못 먹음</string>
     <string name="ate_well">잘 먹음</string>
     <string name="auto_upload">운동을 마치거나 하루 기록을 남기면 자동으로 올립니다.</string>
-    <string name="avg_weight">평균 체중 (kg)</string>
+    <string name="avg_weight">평균 체중 (%1$s)</string>
     <string name="back">‹ 뒤로</string>
     <string name="before_after">전후 비교</string>
     <string name="block_week">%1$s · %3$d주 중 %2$d주차</string>
@@ -91,7 +91,7 @@
     <string name="live_start">한 단계씩</string>
     <string name="locale_tag">ko</string>
     <string name="manage_account">웹에서 계정 관리</string>
-    <string name="max_weight">최대 무게 (kg)</string>
+    <string name="max_weight">최대 무게 (%1$s)</string>
     <string name="minutes">분</string>
     <string name="missing_photos">서버에 없는 사진: %1$d.</string>
     <string name="muscle">근육</string>
@@ -142,6 +142,7 @@
     <string name="range_year">1년</string>
     <string name="remind_hint">운동하는 날에만 이 시간에 무음 알림을 보냅니다.</string>
     <string name="remind_me">운동하기 전까지 알려주기</string>
+    <string name="reps">반복 횟수</string>
     <string name="reminders">알림</string>
     <string name="remove">제거</string>
     <string name="remove_last">마지막 주 제거</string>

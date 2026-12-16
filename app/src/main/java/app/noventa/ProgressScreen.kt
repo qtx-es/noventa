@@ -35,7 +35,9 @@ private enum class Range(@StringRes val label: Int) {
 @Composable
 fun ProgressScreen(model: TrackViewModel) {
     val context = LocalContext.current
-    val data = model.data
+    val units = model.data.unitSystem
+    // Everything here is only read, so it is worked out in the units chosen.
+    val data = model.data.inUnits(units)
     val today = LocalDate.now()
     var range by rememberSaveable {
         mutableStateOf(if (data.cycleOn(today) != null) Range.PLAN else Range.ALL)
@@ -88,7 +90,7 @@ fun ProgressScreen(model: TrackViewModel) {
             }
         }
 
-        Summary(data, values, today)
+        Summary(data, values, today, units.weight)
 
         @Composable
         fun chart(title: String, bars: Boolean, of: (Stat) -> Number?) {
@@ -102,7 +104,7 @@ fun ProgressScreen(model: TrackViewModel) {
         }
 
         SectionTitle(stringResource(R.string.sec_body))
-        chart(stringResource(R.string.avg_weight), bars = false) { it.weight }
+        chart(stringResource(R.string.avg_weight, units.weight.symbol), bars = false) { it.weight }
         chart(stringResource(R.string.fat_pct), bars = false) { it.fat }
         chart(stringResource(R.string.muscle_pct), bars = false) { it.muscle }
         chart(stringResource(R.string.water_pct), bars = false) { it.water }
@@ -118,11 +120,11 @@ fun ProgressScreen(model: TrackViewModel) {
         // Each activity on its own: metres rowed and kilometres cycled do not add up.
         ACTIVITIES.forEach { activity ->
             chart(
-                "${stringResource(R.string.distance)} · ${context.activityName(activity)} (${unitOf(activity)})",
+                "${stringResource(R.string.distance)} · ${context.activityName(activity)} (${units.distance(activity).symbol})",
                 bars = true,
             ) { it.distance[activity] }
         }
-        ExerciseCharts(data, periods, otherPeriods, cycle?.name.orEmpty(), other?.name.orEmpty(), selected) {
+        ExerciseCharts(data, periods, otherPeriods, cycle?.name.orEmpty(), other?.name.orEmpty(), selected, units.weight) {
             picked = it
         }
 
@@ -146,7 +148,7 @@ fun ProgressScreen(model: TrackViewModel) {
 private fun percent(part: Int, whole: Int) = if (whole == 0) "—" else "${part * 100 / whole} %"
 
 @Composable
-private fun Summary(data: AppData, values: List<Stat>, today: LocalDate) {
+private fun Summary(data: AppData, values: List<Stat>, today: LocalDate, unit: Measured) {
     val weights = values.mapNotNull { it.weight }
     val change = if (weights.size < 2) null else weights.last() - weights.first()
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -158,7 +160,7 @@ private fun Summary(data: AppData, values: List<Stat>, today: LocalDate) {
             )
             Tile(
                 stringResource(R.string.weight),
-                if (change == null) "—" else (if (change > 0) "+" else "") + formatNumber(change) + " kg",
+                if (change == null) "—" else (if (change > 0) "+" else "") + formatNumber(change) + " " + unit.symbol,
                 Modifier.weight(1f),
             )
             Tile(stringResource(R.string.sessions), "${values.sumOf { it.done ?: 0 }}", Modifier.weight(1f))
@@ -192,6 +194,7 @@ private fun ExerciseCharts(
     name: String,
     otherName: String,
     selected: Int,
+    unit: Measured,
     onSelect: (Int) -> Unit,
 ) {
     val exercises = loggedExercises(data, periods)
@@ -209,7 +212,7 @@ private fun ExerciseCharts(
     Picker(exercise.label, exercises, { it.label }) { key = it.prefix }
     PeriodChart(stringResource(if (exercise.seconds) R.string.seconds else R.string.exercise_reps), periods, series { it.reps }, bars = true, selected, onSelect)
     if (values.any { it.weight != null }) {
-        PeriodChart(stringResource(R.string.max_weight), periods, series { it.weight }, bars = false, selected, onSelect)
+        PeriodChart(stringResource(R.string.max_weight, unit.symbol), periods, series { it.weight }, bars = false, selected, onSelect)
     }
 }
 

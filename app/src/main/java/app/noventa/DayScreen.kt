@@ -13,22 +13,17 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -44,12 +39,7 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalView
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import java.time.LocalDate
 
 @Composable
@@ -202,90 +192,43 @@ fun SetRow(model: TrackViewModel, date: LocalDate, key: String, exercise: Exerci
     val entry = model.data.entry(date, key)
     val last = model.data.previous(date, key)
     fun save(value: SetEntry) = model.update { it.withEntry(date, key, value) }
-    // Time goes in steps of five seconds.
-    val delta = if (exercise.seconds) 5 else 1
+    val weight = model.data.unitSystem.weight
+    val count = if (exercise.seconds) SECONDS else REPS
     val unit = if (exercise.seconds) "s" else null
+    val counted = stringResource(if (exercise.seconds) R.string.seconds else R.string.reps)
 
     Column(Modifier.padding(vertical = 4.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            if (exercise.sides) Text(stringResource(R.string.side_right), Modifier.width(64.dp))
-            fun bump(by: Int) =
-                save(entry.withReps(step(entry.reps, last?.second?.reps, by), last?.second))
-            StepButton("−") { bump(-delta) }
-            NumberField(entry.reps, last?.second?.reps, KeyboardType.Number, Modifier.weight(1f), unit) {
-                save(entry.withReps(it, last?.second))
-            }
-            StepButton("+") { bump(delta) }
-            if (exercise.weighted) {
-                NumberField(entry.weight, last?.second?.weight, KeyboardType.Decimal, Modifier.weight(1f), "kg") {
-                    save(entry.copy(weight = it))
-                }
+        fun side(name: String) = "$counted · $name"
+        ValuePicker(
+            if (exercise.sides) side(stringResource(R.string.side_right)) else counted,
+            entry.reps, last?.second?.reps, unit, count,
+        ) { save(entry.withReps(it, last?.second)) }
+        if (exercise.sides) {
+            ValuePicker(side(stringResource(R.string.side_left)), entry.left, last?.second?.left, unit, count) {
+                save(entry.copy(left = it))
             }
         }
-        if (exercise.sides) {
-            Row(
-                Modifier.padding(top = 6.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
-                Text(stringResource(R.string.side_left), Modifier.width(64.dp))
-                fun bump(by: Int) = save(entry.copy(left = step(entry.left, last?.second?.left, by)))
-                StepButton("−") { bump(-delta) }
-                NumberField(entry.left, last?.second?.left, KeyboardType.Number, Modifier.weight(1f), unit) {
-                    save(entry.copy(left = it))
-                }
-                StepButton("+") { bump(delta) }
-            }
+        if (exercise.weighted) {
+            ValuePicker(
+                stringResource(R.string.weight),
+                weight.shown(entry.weight),
+                last?.second?.weight?.let(weight::shown),
+                weight.symbol,
+                weights(weight),
+            ) { save(entry.copy(weight = weight.stored(it))) }
         }
         if (last != null) {
             val (day, set) = last
-            val count = if (exercise.sides) "${set.reps} / ${set.left}" else set.reps
-            val weight = if (set.weight.isBlank()) "" else " × ${set.weight} kg"
+            val done = if (exercise.sides) "${set.reps} / ${set.left}" else set.reps
+            val lifted = if (set.weight.isBlank()) "" else " × ${weight.shown(set.weight)} ${weight.symbol}"
             Text(
-                stringResource(R.string.last_time, day.show("dMMM"), count + (unit?.let { " $it" } ?: "") + weight),
+                stringResource(R.string.last_time, day.show("dMMM"), done + (unit?.let { " $it" } ?: "") + lifted),
                 Modifier.clickable { save(set) }.padding(vertical = 6.dp),
-                style = MaterialTheme.typography.bodySmall,
+                style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.primary,
             )
         }
     }
-}
-
-@Composable
-fun StepButton(label: String, onClick: () -> Unit) {
-    FilledTonalButton(onClick, Modifier.size(52.dp), contentPadding = PaddingValues(0.dp)) {
-        Text(label, fontSize = 24.sp)
-    }
-}
-
-@Composable
-fun NumberField(
-    value: String,
-    hint: String?,
-    type: KeyboardType,
-    modifier: Modifier,
-    suffix: String? = null,
-    onChange: (String) -> Unit,
-) {
-    OutlinedTextField(
-        value = value,
-        onValueChange = { onChange(it.take(7)) },
-        modifier = modifier,
-        singleLine = true,
-        placeholder = hint?.takeIf { it.isNotBlank() }?.let {
-            {
-                Text(
-                    it,
-                    Modifier.fillMaxWidth(),
-                    style = TextStyle(fontSize = 20.sp, textAlign = TextAlign.Center),
-                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f),
-                )
-            }
-        },
-        suffix = suffix?.let { { Text(it) } },
-        textStyle = TextStyle(fontSize = 20.sp, textAlign = TextAlign.Center),
-        keyboardOptions = KeyboardOptions(keyboardType = type, imeAction = ImeAction.Next),
-    )
 }
 
 @Composable

@@ -60,11 +60,14 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 private enum class Metric(@StringRes val label: Int, val unit: String, val of: (Measure) -> Double?) {
-    WEIGHT(R.string.weight, "kg", { parseNumber(it.weight) }),
+    // Its unit is the one chosen: see [symbol].
+    WEIGHT(R.string.weight, "", { parseNumber(it.weight) }),
     FAT(R.string.fat, "%", { parsePercent(it.fat) }),
     MUSCLE(R.string.muscle, "%", { parsePercent(it.muscle) }),
     WATER(R.string.water, "%", { parsePercent(it.water) }),
 }
+
+private fun Metric.symbol(weight: Measured) = if (this == Metric.WEIGHT) weight.symbol else unit
 
 private fun LocalDate.long() = show("yMMMEd").capitalized()
 
@@ -81,7 +84,9 @@ fun MeasuresScreen(model: TrackViewModel) {
         return
     }
 
-    val entries = model.data.measures.entries.sortedBy { it.key }.map { LocalDate.parse(it.key) to it.value }
+    val units = model.data.unitSystem
+    // Read in the units chosen.
+    val entries = model.data.inUnits(units).measures.entries.sortedBy { it.key }.map { LocalDate.parse(it.key) to it.value }
     var metric by rememberSaveable { mutableStateOf(Metric.WEIGHT) }
     var selected by rememberSaveable { mutableStateOf<String?>(null) }
 
@@ -101,7 +106,7 @@ fun MeasuresScreen(model: TrackViewModel) {
                 items(Metric.entries.chunked(2), key = { it.first().name }) { pair ->
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         pair.forEach { m ->
-                            MetricTile(m, points(m), metric == m, Modifier.weight(1f)) { metric = m }
+                            MetricTile(m, points(m), m.symbol(units.weight), metric == m, Modifier.weight(1f)) { metric = m }
                         }
                     }
                 }
@@ -109,14 +114,14 @@ fun MeasuresScreen(model: TrackViewModel) {
                     DateChart(
                         stringResource(R.string.full_history, stringResource(metric.label)),
                         points(metric),
-                        metric.unit,
+                        metric.symbol(units.weight),
                         selected?.let(LocalDate::parse),
                     ) { selected = it.toString() }
                 }
-                item { BeforeAfter(entries.filter { it.second.photo != null }) }
+                item { BeforeAfter(entries.filter { it.second.photo != null }, units.weight) }
                 item { SectionTitle(stringResource(R.string.entries)) }
                 items(entries.asReversed(), key = { it.first.toString() }) { (date, measure) ->
-                    EntryRow(date, measure) { editing = date.toString() }
+                    EntryRow(date, measure, units.weight) { editing = date.toString() }
                 }
             }
         }
@@ -133,6 +138,7 @@ fun MeasuresScreen(model: TrackViewModel) {
 private fun MetricTile(
     metric: Metric,
     points: List<Pair<LocalDate, Double>>,
+    unit: String,
     selected: Boolean,
     modifier: Modifier,
     onClick: () -> Unit,
@@ -147,7 +153,7 @@ private fun MetricTile(
             )
             val latest = points.lastOrNull()?.second
             Text(
-                formatNumber(latest) + if (latest == null) "" else " ${metric.unit}",
+                formatNumber(latest) + if (latest == null) "" else " $unit",
                 style = MaterialTheme.typography.headlineSmall,
             )
             val change = if (points.size < 2) null else points.last().second - points.first().second
@@ -162,7 +168,7 @@ private fun MetricTile(
 }
 
 @Composable
-private fun EntryRow(date: LocalDate, measure: Measure, onClick: () -> Unit) {
+private fun EntryRow(date: LocalDate, measure: Measure, unit: Measured, onClick: () -> Unit) {
     val context = LocalContext.current
     Card(Modifier.fillMaxWidth().clickable(onClick = onClick)) {
         Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -180,7 +186,7 @@ private fun EntryRow(date: LocalDate, measure: Measure, onClick: () -> Unit) {
             }
             if (measure.weight.isNotBlank()) {
                 Text(
-                    "${shown(measure.weight)} kg",
+                    "${shown(measure.weight)} ${unit.symbol}",
                     style = MaterialTheme.typography.headlineSmall,
                     color = MaterialTheme.colorScheme.primary,
                 )
@@ -192,7 +198,7 @@ private fun EntryRow(date: LocalDate, measure: Measure, onClick: () -> Unit) {
 
 /** Two photos side by side; by default the oldest and the newest. */
 @Composable
-private fun BeforeAfter(photos: List<Pair<LocalDate, Measure>>) {
+private fun BeforeAfter(photos: List<Pair<LocalDate, Measure>>, unit: Measured) {
     if (photos.size < 2) return
     var before by rememberSaveable { mutableStateOf<String?>(null) }
     var after by rememberSaveable { mutableStateOf<String?>(null) }
@@ -214,7 +220,7 @@ private fun BeforeAfter(photos: List<Pair<LocalDate, Measure>>) {
                         { it.first.long() },
                     ) { choose(it.first.toString()) }
                     Photo(measure.photo!!, Modifier.fillMaxWidth().heightIn(max = 320.dp))
-                    if (measure.weight.isNotBlank()) Text("${shown(measure.weight)} kg")
+                    if (measure.weight.isNotBlank()) Text("${shown(measure.weight)} ${unit.symbol}")
                 }
             }
         }
@@ -225,7 +231,9 @@ private fun BeforeAfter(photos: List<Pair<LocalDate, Measure>>) {
 private fun MeasureEditor(model: TrackViewModel, original: LocalDate?, onClose: () -> Unit) {
     val old = original?.let { model.data.measures[it.toString()] } ?: Measure()
     var dateText by rememberSaveable { mutableStateOf((original ?: LocalDate.now()).toString()) }
-    var weight by rememberSaveable { mutableStateOf(old.weight) }
+    val unit = model.data.unitSystem.weight
+    // As typed, in the unit chosen.
+    var weight by rememberSaveable { mutableStateOf(unit.shown(old.weight)) }
     var fat by rememberSaveable { mutableStateOf(old.fat) }
     var water by rememberSaveable { mutableStateOf(old.water) }
     var muscle by rememberSaveable { mutableStateOf(old.muscle) }
@@ -233,7 +241,9 @@ private fun MeasureEditor(model: TrackViewModel, original: LocalDate?, onClose: 
     var picking by rememberSaveable { mutableStateOf(false) }
     var deleting by rememberSaveable { mutableStateOf(false) }
     val date = LocalDate.parse(dateText)
-    val entry = Measure(weight.trim(), photo, fat.trim(), water.trim(), muscle.trim())
+    // Left alone, the stored figure stays exactly as it was.
+    val stored = if (weight == unit.shown(old.weight)) old.weight else unit.stored(weight.trim())
+    val entry = Measure(stored, photo, fat.trim(), water.trim(), muscle.trim())
     val valid = listOf(fat, water, muscle).all { it.isBlank() || parsePercent(it) != null } &&
         (weight.isBlank() || parseNumber(weight) != null)
 
@@ -264,7 +274,7 @@ private fun MeasureEditor(model: TrackViewModel, original: LocalDate?, onClose: 
         if (date != original && date.toString() in model.data.measures) {
             Text(stringResource(R.string.replace_day), color = MaterialTheme.colorScheme.error)
         }
-        Field(stringResource(R.string.weight), weight, "kg", Modifier.fillMaxWidth()) { weight = it }
+        Field(stringResource(R.string.weight), weight, unit.symbol, Modifier.fillMaxWidth()) { weight = it }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Field(stringResource(R.string.fat), fat, "%", Modifier.weight(1f)) { fat = it }
             Field(stringResource(R.string.muscle), muscle, "%", Modifier.weight(1f)) { muscle = it }

@@ -16,7 +16,7 @@
     <string name="ate_badly">Comí mal</string>
     <string name="ate_well">Comí bien</string>
     <string name="auto_upload">Se sube solo al terminar un entreno o al apuntar datos del día.</string>
-    <string name="avg_weight">Peso medio (kg)</string>
+    <string name="avg_weight">Peso medio (%1$s)</string>
     <string name="back">‹ Volver</string>
     <string name="before_after">Antes y después</string>
     <string name="block_week">%1$s · semana %2$d de %3$d</string>
@@ -91,7 +91,7 @@
     <string name="live_start">Paso a paso</string>
     <string name="locale_tag">es</string>
     <string name="manage_account">Gestionar mi cuenta en la web</string>
-    <string name="max_weight">Peso máximo (kg)</string>
+    <string name="max_weight">Peso máximo (%1$s)</string>
     <string name="minutes">Minutos</string>
     <string name="missing_photos">Fotos que faltaban en el servidor: %1$d.</string>
     <string name="muscle">Músculo</string>
@@ -142,6 +142,7 @@
     <string name="range_year">1 año</string>
     <string name="remind_hint">Un aviso silencioso a estas horas, solo los días con entreno.</string>
     <string name="remind_me">Avisarme mientras no entrene</string>
+    <string name="reps">Repeticiones</string>
     <string name="reminders">Recordatorios</string>
     <string name="remove">Quitar</string>
     <string name="remove_last">Quitar la última</string>

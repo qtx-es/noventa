@@ -85,6 +85,8 @@ data class AppData(
     val weeks: Map<String, Measure> = emptyMap(),
     /** Name of a [ThemeMode]. */
     val theme: String = "SYSTEM",
+    /** Name of a [Units]; empty until one is chosen. */
+    val units: String = "",
     // Single program of version 0.1, only read to turn it into a cycle.
     val programId: String? = null,
     val start: String? = null,
@@ -214,11 +216,4 @@ fun setKey(workout: Workout, exercise: Exercise, round: Int) = "${workout.id}/${
 fun SetEntry.withReps(value: String, previous: SetEntry?): SetEntry {
     val adoptWeight = reps.isBlank() && weight.isBlank() && value.isNotBlank()
     return copy(reps = value, weight = if (adoptWeight) previous?.weight.orEmpty() else weight)
-}
-
-/** Value after pressing +/-. An empty field starts from [previous] without changing it. */
-fun step(current: String, previous: String?, delta: Int): String {
-    val now = current.toIntOrNull()
-        ?: return (previous?.toIntOrNull() ?: delta.coerceAtLeast(0)).toString()
-    return (now + delta).coerceAtLeast(0).toString()
 }

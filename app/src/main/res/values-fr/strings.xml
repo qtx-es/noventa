@@ -16,7 +16,7 @@
     <string name="ate_badly">Mal mangé</string>
     <string name="ate_well">Bien mangé</string>
     <string name="auto_upload">L’envoi est automatique à la fin d’une séance ou quand tu notes la journée.</string>
-    <string name="avg_weight">Poids moyen (kg)</string>
+    <string name="avg_weight">Poids moyen (%1$s)</string>
     <string name="back">‹ Retour</string>
     <string name="before_after">Avant et après</string>
     <string name="block_week">%1$s · semaine %2$d sur %3$d</string>
@@ -91,7 +91,7 @@
     <string name="live_start">Pas à pas</string>
     <string name="locale_tag">fr</string>
     <string name="manage_account">Gérer mon compte sur le web</string>
-    <string name="max_weight">Charge maximale (kg)</string>
+    <string name="max_weight">Charge maximale (%1$s)</string>
     <string name="minutes">Minutes</string>
     <string name="missing_photos">Photos manquantes sur le serveur : %1$d.</string>
     <string name="muscle">Muscle</string>
@@ -142,6 +142,7 @@
     <string name="range_year">1 an</string>
     <string name="remind_hint">Une notification silencieuse à ces heures, les jours de séance uniquement.</string>
     <string name="remind_me">Me rappeler tant que je n’ai pas fait ma séance</string>
+    <string name="reps">Répétitions</string>
     <string name="reminders">Rappels</string>
     <string name="remove">Retirer</string>
     <string name="remove_last">Retirer la dernière</string>

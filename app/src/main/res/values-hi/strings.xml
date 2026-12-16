@@ -16,7 +16,7 @@
     <string name="ate_badly">खराब खाया</string>
     <string name="ate_well">अच्छा खाया</string>
     <string name="auto_upload">वर्कआउट पूरा करने या दिन का डेटा दर्ज करने पर अपने-आप अपलोड होता है।</string>
-    <string name="avg_weight">औसत वज़न (kg)</string>
+    <string name="avg_weight">औसत वज़न (%1$s)</string>
     <string name="back">‹ वापस</string>
     <string name="before_after">पहले और बाद में</string>
     <string name="block_week">%1$s · सप्ताह %2$d/%3$d</string>
@@ -91,7 +91,7 @@
     <string name="live_start">एक-एक करके</string>
     <string name="locale_tag">hi</string>
     <string name="manage_account">वेब पर खाता संभालें</string>
-    <string name="max_weight">अधिकतम वज़न (kg)</string>
+    <string name="max_weight">अधिकतम वज़न (%1$s)</string>
     <string name="minutes">मिनट</string>
     <string name="missing_photos">सर्वर पर गायब फ़ोटो: %1$d।</string>
     <string name="muscle">मांसपेशी</string>
@@ -142,6 +142,7 @@
     <string name="range_year">1 वर्ष</string>
     <string name="remind_hint">इन समयों पर बिना आवाज़ की सूचना, केवल वर्कआउट वाले दिन।</string>
     <string name="remind_me">जब तक वर्कआउट न करूँ, याद दिलाएँ</string>
+    <string name="reps">दोहराव</string>
     <string name="reminders">रिमाइंडर</string>
     <string name="remove">निकालें</string>
     <string name="remove_last">आख़िरी हटाएँ</string>

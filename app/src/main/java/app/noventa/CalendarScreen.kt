@@ -73,6 +73,7 @@ fun CalendarScreen(
                 Icon(painterResource(R.drawable.ic_bell), stringResource(R.string.reminders))
             }
             IconButton(onClick = onServer) { Icon(painterResource(R.drawable.ic_cloud), stringResource(R.string.server)) }
+            UnitsMenu(data.unitSystem) { units -> model.update { it.copy(units = units.name) } }
             ThemeMenu(data.themeMode) { mode -> model.update { it.copy(theme = mode.name) } }
         }
         TodayBanner(data, today, { onOpen(today) }, onNewCycle)
@@ -159,6 +160,29 @@ private fun TodayBanner(data: AppData, today: LocalDate, onOpen: () -> Unit, onN
                 },
                 style = MaterialTheme.typography.titleMedium,
             )
+        }
+    }
+}
+
+/** Kilograms or pounds, and the distances that go with each. */
+@Composable
+private fun UnitsMenu(current: Units, onPick: (Units) -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    Box {
+        TextButton(onClick = { open = true }) {
+            Text(current.weight.symbol, style = MaterialTheme.typography.titleMedium)
+        }
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            Units.entries.forEach { units ->
+                val names = listOf(units.weight, units.long, units.short).joinToString(" · ") { it.symbol }
+                DropdownMenuItem(
+                    text = { Text((if (units == current) "✓  " else "     ") + names) },
+                    onClick = {
+                        open = false
+                        onPick(units)
+                    },
+                )
+            }
         }
     }
 }

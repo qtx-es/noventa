@@ -105,15 +105,6 @@ class DataTest {
     }
 
     @Test
-    fun steppingStartsFromThePreviousValue() {
-        assertEquals("12", step("", "12", 1))
-        assertEquals("13", step("12", "9", 1))
-        assertEquals("1", step("", null, 1))
-        assertEquals("0", step("", null, -1))
-        assertEquals("0", step("0", null, -1))
-    }
-
-    @Test
     fun weeklyCheckInsBecomeMeasures() {
         val old = """{"weeks":{"$monday":{"weight":"84","photo":"a.jpg"}}}"""
         val data = AppData.fromJson(old)
@@ -229,5 +220,15 @@ class DataTest {
         listOf("In & Outs", "Crunchy Frog", "Pulse Ups", "V-Up / Roll-Up", "Calf-Raise Squats").forEach { name ->
             FIGURES.getValue(name).poses.filter { it.front != false }.forEach { assertEquals(name, it.foot, it.foot2) }
         }
+    }
+
+    @Test
+    fun poundsComeBackAsTheyWereTyped() {
+        for (typed in listOf("5", "12.5", "22.5", "100", "0.25")) {
+            assertEquals(typed, Measured.LB.shown(Measured.LB.stored(typed)))
+            assertEquals(typed, Measured.MI.shown(Measured.MI.stored(typed)))
+        }
+        assertEquals("22.05", Measured.LB.shown("10"))
+        assertEquals("12,5", Measured.KG.shown("12,5"))
     }
 }

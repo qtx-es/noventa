@@ -207,7 +207,7 @@ class TrackViewModel(app: Application) : AndroidViewModel(app) {
         if (restored == null) {
             syncMessage = text(R.string.server_empty)
         } else {
-            val next = restored.copy(theme = data.theme)
+            val next = restored.copy(theme = data.theme, units = data.units)
             data = next
             writer.execute { file.write(next) }
             settings.active = true
@@ -235,7 +235,7 @@ class TrackViewModel(app: Application) : AndroidViewModel(app) {
                 return@server
             }
         }
-        val next = AppData(theme = data.theme)
+        val next = AppData(theme = data.theme, units = data.units)
         data = next
         writer.execute {
             file.write(next)

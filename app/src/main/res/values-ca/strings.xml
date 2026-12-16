@@ -16,7 +16,7 @@
     <string name="ate_badly">Malament</string>
     <string name="ate_well">Bé</string>
     <string name="auto_upload">Es puja sol en acabar un entreno o en apuntar dades del dia.</string>
-    <string name="avg_weight">Pes mitjà (kg)</string>
+    <string name="avg_weight">Pes mitjà (%1$s)</string>
     <string name="back">‹ Torna</string>
     <string name="before_after">Abans i després</string>
     <string name="block_week">%1$s · setmana %2$d de %3$d</string>
@@ -91,7 +91,7 @@
     <string name="live_start">Pas a pas</string>
     <string name="locale_tag">ca</string>
     <string name="manage_account">Gestiona el compte al web</string>
-    <string name="max_weight">Pes màxim (kg)</string>
+    <string name="max_weight">Pes màxim (%1$s)</string>
     <string name="minutes">Minuts</string>
     <string name="missing_photos">Fotos que faltaven al servidor: %1$d.</string>
     <string name="muscle">Múscul</string>
@@ -142,6 +142,7 @@
     <string name="range_year">1 any</string>
     <string name="remind_hint">Un avís silenciós a aquestes hores, només els dies amb entreno.</string>
     <string name="remind_me">Avisa’m mentre no entreni</string>
+    <string name="reps">Repeticions</string>
     <string name="reminders">Recordatoris</string>
     <string name="remove">Treu</string>
     <string name="remove_last">Treu l’última</string>

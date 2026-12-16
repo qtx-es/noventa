@@ -16,7 +16,7 @@
     <string name="ate_badly">Ate badly</string>
     <string name="ate_well">Ate well</string>
     <string name="auto_upload">It uploads by itself when you finish a workout or log data for a day.</string>
-    <string name="avg_weight">Average weight (kg)</string>
+    <string name="avg_weight">Average weight (%1$s)</string>
     <string name="back">‹ Back</string>
     <string name="before_after">Before and after</string>
     <string name="block_week">%1$s · week %2$d of %3$d</string>
@@ -91,7 +91,7 @@
     <string name="live_start">Step by step</string>
     <string name="locale_tag">en</string>
     <string name="manage_account">Manage my account on the web</string>
-    <string name="max_weight">Max weight (kg)</string>
+    <string name="max_weight">Max weight (%1$s)</string>
     <string name="minutes">Minutes</string>
     <string name="missing_photos">Photos missing on the server: %1$d.</string>
     <string name="muscle">Muscle</string>
@@ -142,6 +142,7 @@
     <string name="range_year">1 year</string>
     <string name="remind_hint">A silent notification at these times, only on training days.</string>
     <string name="remind_me">Remind me while I haven’t trained</string>
+    <string name="reps">Reps</string>
     <string name="reminders">Reminders</string>
     <string name="remove">Remove</string>
     <string name="remove_last">Remove the last one</string>
