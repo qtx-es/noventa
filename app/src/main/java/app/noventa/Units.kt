@@ -47,7 +47,7 @@ fun AppData.inUnits(units: Units): AppData = if (units == Units.METRIC) this els
         day.copy(
             sets = day.sets.mapValues { (key, set) ->
                 val (workout, exercise) = key.split('/').let { it[0] to it.getOrElse(1) { "" } }
-                if (exercise == "Metros") {
+                if (exercise == "Meters") {
                     set.copy(reps = units.distance(day.activity(workout)).shown(set.reps))
                 } else {
                     set.copy(weight = units.weight.shown(set.weight))

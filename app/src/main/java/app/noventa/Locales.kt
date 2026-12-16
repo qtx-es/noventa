@@ -34,10 +34,10 @@ fun Context.workoutName(id: String): String = when (id) {
 fun Context.workoutShort(id: String): String =
     if (id == "liss") getString(R.string.short_liss) else WORKOUTS[id]?.short ?: id
 
-/** "Minutos" and "Metros" are the names cardio is stored under; the latter is a distance in any unit. */
+/** "Minutes" and "Meters" are the names cardio is stored under; the latter is a distance in any unit. */
 fun Context.exerciseName(name: String): String = when (name) {
-    "Minutos" -> getString(R.string.minutes)
-    "Metros" -> getString(R.string.distance)
+    "Minutes" -> getString(R.string.minutes)
+    "Meters" -> getString(R.string.distance)
     else -> name
 }
 

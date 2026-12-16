@@ -13,8 +13,8 @@ class StatsTest {
         .withDay(monday.plusDays(1)) { it.copy(food = false, alcoholFree = true) }
         .withEntry(monday, "cb/Heavy Pants/0", SetEntry("10", "14"))
         .withEntry(monday, "cb/Heavy Pants/1", SetEntry("8", "16,5"))
-        .withEntry(monday.plusDays(1), "hiit/Metros/0", SetEntry("4000"))
-        .withEntry(monday.plusDays(1), "hiit/Minutos/0", SetEntry("20"))
+        .withEntry(monday.plusDays(1), "hiit/Meters/0", SetEntry("4000"))
+        .withEntry(monday.plusDays(1), "hiit/Minutes/0", SetEntry("20"))
         .saveMeasure(monday, Measure("84", fat = "22", muscle = "140"))
         .saveMeasure(monday.plusDays(4), Measure("85"))
     private val periods = cyclePeriods(data.cycles.single())

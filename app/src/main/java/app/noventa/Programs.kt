@@ -144,8 +144,8 @@ val WORKOUTS: Map<String, Workout> = listOf(
     Workout("kenpo", "Kenpo X", "Kenpo"),
     Workout("core", "Core Synergistics", "Core", coreSynergistics),
     Workout("stretch", "X Stretch", "Stretch"),
-    Workout("hiit", "Cardio HIIT (20-25 min)", "HIIT", reps("Minutos", "Metros")),
-    Workout("liss", "Easy cardio (30 min)", "Easy", reps("Minutos", "Metros")),
+    Workout("hiit", "Cardio HIIT (20-25 min)", "HIIT", reps("Minutes", "Meters")),
+    Workout("liss", "Easy cardio (30 min)", "Easy", reps("Minutes", "Meters")),
 ).associateBy { it.id }
 
 private fun week(vararg days: String) = days.map { day -> day.split('+').filter { it.isNotBlank() } }

@@ -159,9 +159,9 @@ function stats(period) {
       const [workout, field] = key.split('/');
       const value = parseNumber(set.reps);
       if (!CARDIO.has(workout) || value === null || value === undefined) continue;
-      if (field === 'Minutos') minutes = (minutes ?? 0) + value;
+      if (field === 'Minutes') minutes = (minutes ?? 0) + value;
       const activity = activityOf(log, workout);
-      if (field === 'Metros') distance[activity] = (distance[activity] ?? 0) + value;
+      if (field === 'Meters') distance[activity] = (distance[activity] ?? 0) + value;
     }
   }
   const alcohol = present(logs.map((l) => l.alcoholFree));

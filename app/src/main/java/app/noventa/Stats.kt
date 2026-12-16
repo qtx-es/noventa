@@ -92,8 +92,8 @@ fun stats(data: AppData, periods: List<Period>, today: LocalDate): List<Stat> = 
             val workout = key.substringBefore('/')
             val value = parseNumber(set.reps)
             if (workout in CARDIO && value != null) {
-                if ("/Minutos/" in key) minutes = (minutes ?: 0) + value.toInt()
-                if ("/Metros/" in key) distance.merge(log.activity(workout), value, Double::plus)
+                if ("/Minutes/" in key) minutes = (minutes ?: 0) + value.toInt()
+                if ("/Meters/" in key) distance.merge(log.activity(workout), value, Double::plus)
             }
         }
     }

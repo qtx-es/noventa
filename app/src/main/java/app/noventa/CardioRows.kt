@@ -34,10 +34,10 @@ fun CardioRows(model: TrackViewModel, date: LocalDate, workout: Workout) {
             )
         }
     }
-    CardioRow(model, date, workout, "Minutos", activity, stringResource(R.string.minutes), "min", MINUTES)
+    CardioRow(model, date, workout, "Minutes", activity, stringResource(R.string.minutes), "min", MINUTES)
     val far = data.unitSystem.distance(activity)
     CardioRow(
-        model, date, workout, "Metros", activity, stringResource(R.string.distance), far.symbol,
+        model, date, workout, "Meters", activity, stringResource(R.string.distance), far.symbol,
         distances(far), far,
     )
 }

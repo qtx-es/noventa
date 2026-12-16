@@ -78,7 +78,7 @@ class PlansTest {
     @Test
     fun cardioRemembersWhatItWasDoneOn() {
         val data = AppData()
-            .withEntry(monday, "hiit/Metros/0", SetEntry("5"))
+            .withEntry(monday, "hiit/Meters/0", SetEntry("5"))
             .withActivity(monday, "hiit", "run")
         assertEquals("run", data.activityFor(monday.plusDays(7), "hiit"))
         assertEquals("run", AppData().activityFor(monday, "hiit"))
