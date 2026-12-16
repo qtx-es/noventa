@@ -9,11 +9,13 @@ import android.util.Log
 import android.view.TextureView
 import android.view.View
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.viewinterop.AndroidView
 import kotlin.concurrent.thread
@@ -34,9 +36,11 @@ private class Orbit {
 internal fun ExerciseFigure3D(exercise: String, color: Color, modifier: Modifier = Modifier) {
     val scene = SCENES[exercise] ?: return
     val orbit = remember(exercise) { Orbit() }
-    key(exercise) {
+    // The figure stands on the colour of the screen, so the picture has no edges.
+    val ground = MaterialTheme.colorScheme.background
+    key(exercise, ground) {
         AndroidView(
-            factory = { context -> TextureView(context).apply { surfaceTextureListener = Painter(this, scene, color, orbit) } },
+            factory = { context -> TextureView(context).apply { surfaceTextureListener = Painter(this, scene, color, ground, orbit) } },
             modifier = modifier.pointerInput(Unit) {
                 detectHorizontalDragGestures { change, by ->
                     change.consume()
@@ -48,7 +52,7 @@ internal fun ExerciseFigure3D(exercise: String, color: Color, modifier: Modifier
 }
 
 /** Draws on a thread of its own for as long as the view has a surface. */
-private class Painter(val view: TextureView, val scene: Scene, val work: Color, val orbit: Orbit) : TextureView.SurfaceTextureListener {
+private class Painter(val view: TextureView, val scene: Scene, val work: Color, val ground: Color, val orbit: Orbit) : TextureView.SurfaceTextureListener {
     @Volatile private var running = false
     @Volatile private var width = 0
     @Volatile private var height = 0
@@ -102,6 +106,8 @@ private class Painter(val view: TextureView, val scene: Scene, val work: Color, 
             val markA = at("markA")
             val markB = at("markB")
             GLES30.glUniform3f(at("work"), work.red, work.green, work.blue)
+            GLES30.glUniform1f(at("dark"), if (ground.luminance() < 0.5f) 1f else 0f)
+            GLES30.glUniform3f(at("ground"), ground.red, ground.green, ground.blue)
             GLES30.glUniform3f(at("target"), scene.target.x, scene.target.y, scene.target.z)
             GLES30.glUniform1f(at("height"), scene.height)
             GLES30.glUniform1f(at("zoom"), scene.zoom)
@@ -189,6 +195,8 @@ uniform int marks;
 uniform vec4 markA[$MAX_MARKS];
 uniform vec4 markB[$MAX_MARKS];
 uniform vec3 work;
+uniform float dark;
+uniform vec3 ground;
 uniform vec3 target;
 uniform float height;
 uniform float zoom;
@@ -235,15 +243,18 @@ float scene(vec3 p, out int nearest) {
 }
 
 /* The wall behind and the tiled floor, with a soft shadow under the body. */
-vec3 room(vec3 eye, vec3 ray, float high) {
-    vec3 sky = mix(vec3(0.99, 0.99, 1.0), vec3(0.89, 0.93, 0.98), high);
-    if (ray.y > -0.001) return sky;
+vec3 room(vec3 eye, vec3 ray) {
+    // The air is the screen itself.
+    if (ray.y > -0.001) return ground;
     vec3 p = eye + ray * (-eye.y / ray.y);
     vec2 tile = abs(fract(p.xz / 0.5 + 0.5) - 0.5) * 0.5;
     float fade = 1.0 - smoothstep(0.9, 2.4, length(p.xz));
     float line = (1.0 - smoothstep(0.004, 0.012, min(tile.x, tile.y))) * fade;
+    // On a light screen the floor dies away before it reaches the sides.
+    if (dark < 0.5) line *= 1.0 - smoothstep(0.5, 1.0, length(gl_FragCoord.xy / size * 2.0 - 1.0));
     float shade = (1.0 - smoothstep(0.1, 0.55, length(p.xz))) * 0.14;
-    return mix(sky, vec3(0.55, 0.58, 0.66), line) - shade;
+    vec3 ruling = dark > 0.5 ? vec3(0.27, 0.30, 0.39) : vec3(0.66, 0.64, 0.63);
+    return mix(ground, ruling, line) - (dark > 0.5 ? shade * 0.35 : shade);
 }
 
 /* A wall as a pane of frosted glass, ruled like the floor: whatever is behind shows through. */
@@ -258,8 +269,8 @@ vec3 pane(vec3 eye, vec3 ray, float reached, vec3 behind) {
         // On an edge two of the three distances to the faces are nothing.
         vec3 inside = step(vec3(-0.009), abs(p - a[i].xyz) - b[i].xyz);
         vec2 ruled = abs(fract(p.xy / 0.29 + 0.5) - 0.5) * 0.29;
-        vec3 glass = mix(behind, vec3(1.0), 0.45);
-        if (min(ruled.x, ruled.y) < 0.004) glass = mix(glass, vec3(0.62, 0.66, 0.75), 0.45);
+        vec3 glass = mix(behind, vec3(1.0), dark > 0.5 ? 0.09 : 0.45);
+        if (min(ruled.x, ruled.y) < 0.004) glass = mix(glass, vec3(0.62, 0.66, 0.75), dark > 0.5 ? 0.25 : 0.45);
         if (inside.x + inside.y + inside.z > 1.5) glass = mix(behind, vec3(0.42, 0.46, 0.56), 0.8);
         behind = glass;
     }
@@ -273,7 +284,7 @@ void main() {
     vec3 side = normalize(cross(ahead, vec3(0.0, 1.0, 0.0)));
     vec3 up = cross(side, ahead);
     vec3 ray = normalize(ahead * zoom + side * uv.x + up * uv.y);
-    vec3 color = room(eye, ray, gl_FragCoord.y / size.y);
+    vec3 color = room(eye, ray);
 
     float reached = 1e9;
     // Only rays that pass near the body are worth following.
@@ -296,7 +307,10 @@ void main() {
                     part(p + e.yyx, nearest) - part(p - e.yyx, nearest)));
                 // Two flat tones, lit from over the shoulder of whoever looks.
                 float lit = dot(n, normalize(up * 0.8 + side * 0.5 - ahead * 0.6));
-                color = coat(p, nearest) * mix(0.76, 1.0, smoothstep(0.18, 0.24, lit));
+                vec3 own = coat(p, nearest);
+                // The darker side of the body would be lost against the night.
+                if (dark > 0.5 && own != work) own = mix(own, vec3(0.80, 0.83, 0.92), 0.14);
+                color = own * mix(0.76, 1.0, smoothstep(0.18, 0.24, lit));
                 reached = t;
                 break;
             }

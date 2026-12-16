@@ -34,7 +34,7 @@ The figures are drawn by the app itself: there are no videos or pictures from th
 program.
 
 **New in 1.4:** the figures are now **in 3D**, with the camera going round them so
-you can see how the body, arms and hands are placed, and every one has been checked
+you can see how the body, arms and hands are placed, on a light or a dark screen, and every one has been checked
 against the workouts. Reps and weight are **picked with a tap**, each on its own row,
 and you can work in **kg and km or lb and miles**.
 

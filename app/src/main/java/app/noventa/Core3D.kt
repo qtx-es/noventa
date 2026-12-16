@@ -14,8 +14,8 @@ private val PUSH_CORE = setOf(Muscle.CHEST, Muscle.TRICEPS, Muscle.ABS)
 private val LEG_CORE = setOf(Muscle.LEGS, Muscle.ABS)
 private val TOWEL = androidx.compose.ui.graphics.Color(0xFFE9E4D8)
 
-private fun floor(muscles: Set<Muscle>, period: Float, keys: List<Pair<Float, Body>>, start: Float = 1f, props: Parts.(Float, Body) -> Unit = { _, _ -> }) =
-    keyed(muscles, period, keys, target = V(0f, 0.32f, 0f), height = 1.2f, zoom = 5f, start = start, props = props)
+private fun floor(muscles: Set<Muscle>, period: Float, keys: List<Pair<Float, Body>>, zoom: Float = 5f, start: Float = 1f, props: Parts.(Float, Body) -> Unit = { _, _ -> }) =
+    keyed(muscles, period, keys, target = V(0f, 0.32f, 0f), height = 1.2f, zoom = zoom, start = start, props = props)
 
 private fun standingUp(muscles: Set<Muscle>, period: Float, keys: List<Pair<Float, Body>>, start: Float = 0.6f, zoom: Float = 4f, props: Parts.(Float, Body) -> Unit = { _, _ -> }) =
     keyed(muscles, period, keys, target = V(0f, 0.85f, 0f), height = 0.7f, zoom = zoom, start = start, props = props)
@@ -283,7 +283,7 @@ private val dreyaRolls = run {
     keyed(
         CORE + Muscle.LEGS, 6f,
         listOf(0f to stand, 0.1f to squat, 0.22f to sat(), 0.36f to rolled(), 0.44f to rolled(), 0.58f to sat(), 0.7f to squat, 0.8f to jump, 0.9f to squat),
-        target = V(0f, 0.75f, -0.25f), height = 0.8f, zoom = 3.8f, start = 1.35f,
+        target = V(0f, 0.9f, -0.25f), height = 0.8f, zoom = 3.38f, start = 1.35f,
     )
 }
 
@@ -310,7 +310,7 @@ private val tableDips = run {
     floor(
         CORE + Muscle.TRICEPS, 6f,
         listOf(0f to dipped, 0.08f to dipped, 0.24f to kicked(true), 0.34f to kicked(true), 0.5f to dipped, 0.58f to dipped, 0.74f to kicked(false), 0.84f to kicked(false)),
-        start = 1.25f,
+        start = 1.25f, zoom = 4.8f,
     )
 }
 

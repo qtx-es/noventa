@@ -270,7 +270,7 @@ internal val PULL = setOf(Muscle.BACK, Muscle.BICEPS)
 
 /** The hands [apart] from the middle; the elbows go [wide] to the sides and [forward]. */
 internal fun pullUp(apart: Float, grip: Grip, wide: Float, forward: Float) = Scene(
-    PULL, 3.2f, V(0f, 1.33f, 0f), 0.55f, 3.3f, 2.5f,
+    PULL, 3.2f, V(0f, 1.33f, 0f), 0.55f, 2.95f, 2.5f,
 ) { x, parts ->
     val rise = there(x)
     // Hanging, the arms are all but straight.

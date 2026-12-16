@@ -24,7 +24,7 @@ private fun hang(
     sway: Float = 0f,
     towel: Boolean = false,
     period: Float = 3.2f,
-) = Scene(PULL, period, V(0f, 1.33f, 0f), 0.55f, 3.3f, 2.5f) { x, parts ->
+) = Scene(PULL, period, V(0f, 1.33f, 0f), 0.55f, 2.95f, 2.5f) { x, parts ->
     // With a sway, it stays at the top long enough to go from side to side.
     val rise = if (sway == 0f) there(x) else ease((x - 0.04f) / 0.2f) - ease((x - 0.76f) / 0.2f)
     val along = if (sway == 0f) 0f else sway * sin(((x - 0.26f) / 0.48f).coerceIn(0f, 1f) * 2 * PI_F)
