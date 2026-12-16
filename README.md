@@ -33,10 +33,10 @@ reps and weight right under the movement.
 The figures are drawn by the app itself: there are no videos or pictures from the
 program.
 
-**New in 1.3:** every figure has been reviewed one by one and many redrawn. Ab Ripper X
-moves both legs, dive-bombers swoop in one go, Throw the Bomb is a one-arm pass, switch
-grip pull-ups really switch, and the diagrams of hands, feet and lunge steps are bigger
-and clearer.
+**New in 1.4:** the figures are now **in 3D**, with the camera going round them so
+you can see how the body, arms and hands are placed, and every one has been checked
+against the workouts. Reps and weight are **picked with a tap**, each on its own row,
+and you can work in **kg and km or lb and miles**.
 
 <p align="center"><img src="docs/live-screens.png" alt="The step by step screen on three exercises" width="760"></p>
 
@@ -62,8 +62,10 @@ and clearer.
 
 - **Step by step**, with every movement animated, or the whole session as a list.
 
-- Last session's reps and weight wait in grey. `+` and `−` start from them, and
-  one tap repeats them.
+- Reps and weight are picked from a strip of numbers that opens at last session's,
+  and one tap repeats the whole set. Any other number can be typed.
+- **Metric or US units:** kg, km and metres, or lb, miles and yards, everywhere.
+  The log is kept in metric, so changing units rewrites nothing.
 - Exercise lists follow the P90X worksheets, **in the order they are done**:
   swapped pairs, trios done twice, legs between pull-ups. Optional sets do not
   count against you.
