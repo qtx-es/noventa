@@ -15,6 +15,15 @@ your own.</p>
 
 <p align="center"><sub>Independent project, not affiliated with, sponsored or endorsed by BODi (Beachbody). Screenshots use made-up data.</sub></p>
 
+## ✨ New in 1.5
+
+- **Phone and tablet, upright or lying down:** every screen has its own layout for each.
+- **Only track:** a whole session on one page, every exercise in sight and nothing moving.
+- **Streaks** for training, food and alcohol-free days, and a **body score** from your height and measurements.
+- **A settings tab**, renaming of training blocks, taking a session off a day, and a new icon.
+
+<p align="center"><img src="docs/tablet.png" alt="The calendar on a tablet lying down" width="760"></p>
+
 ## 🎬 Step by step
 
 <p align="center"><img src="docs/live.webp" alt="Three animated figures: a push-up, an In &amp; Out curl and a lunge with the back foot on a chair" width="760"></p>
@@ -56,12 +65,14 @@ and you can work in **kg and km or lb and miles**.
 - Keep several training blocks, past and future; each keeps its own log.
 - Each kind of session has its colour, with a tick once done and two dots for
   food and alcohol.
-- Trained something that was not scheduled? Add it to the day.
+- Trained something that was not scheduled? Add it to the day, or take off what
+  you will not do.
+- The day shows its movements in a slow carousel.
 
 ### 🔁 Logging
 
-- **Step by step**, with every movement animated, or the whole session as a list.
-
+- **Step by step**, with every movement animated, or **Only track**: the whole
+  session on one page, to just write it down.
 - Reps and weight are picked from a strip of numbers that opens at last session's,
   and one tap repeats the whole set. Any other number can be typed.
 - **Metric or US units:** kg, km and metres, or lb, miles and yards, everywhere.
@@ -77,6 +88,8 @@ and you can work in **kg and km or lb and miles**.
 
 - Weight, fat, muscle and water, on any date. All optional.
 - A photo with any entry, kept in the app's private storage.
+- A score out of ten from your height, sex and measurements. A rough guide from
+  general adult ranges, not medical advice.
 - Two questions a day: did you eat well, and was it alcohol-free?
 
 ### 📈 Progress
@@ -91,6 +104,8 @@ and you can work in **kg and km or lb and miles**.
 - **Quiet reminders:** silent notifications at the hours you choose, only on
   training days and only while the session is not done.
 - **Light and dark**, following the system or your choice.
+- **Streaks** at the top of the calendar: training, eating well and no alcohol.
+- **Phone or tablet**, upright or lying down.
 - **No server, no account, no ads.** Everything works offline.
 
 ## 📋 Plans

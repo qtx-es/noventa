@@ -1,5 +1,20 @@
 package app.noventa
 
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.clip
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.BorderStroke
 import androidx.annotation.StringRes
 import androidx.compose.ui.res.stringResource
 import android.graphics.Bitmap
@@ -36,7 +51,6 @@ import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SelectableDates
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -93,12 +107,9 @@ fun MeasuresScreen(model: TrackViewModel) {
     fun points(of: Metric) = entries.mapNotNull { (date, measure) -> of.of(measure)?.let { date to it } }
 
     Box(Modifier.fillMaxSize()) {
-        LazyColumn(
-            Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 12.dp, bottom = 90.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
+        LazyPanes(bottom = 90, first = {
             item { Text(stringResource(R.string.body_title), style = MaterialTheme.typography.headlineSmall) }
+            item { ScoreCard(model) }
             if (entries.isEmpty()) {
                 item { Text(stringResource(R.string.body_empty)) }
             } else {
@@ -119,12 +130,15 @@ fun MeasuresScreen(model: TrackViewModel) {
                     ) { selected = it.toString() }
                 }
                 item { BeforeAfter(entries.filter { it.second.photo != null }, units.weight) }
+            }
+        }, second = {
+            if (entries.isNotEmpty()) {
                 item { SectionTitle(stringResource(R.string.entries)) }
                 items(entries.asReversed(), key = { it.first.toString() }) { (date, measure) ->
                     EntryRow(date, measure, units.weight) { editing = date.toString() }
                 }
             }
-        }
+        })
         ExtendedFloatingActionButton(
             onClick = { editing = "new" },
             modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp),
@@ -264,28 +278,24 @@ private fun MeasureEditor(model: TrackViewModel, original: LocalDate?, onClose: 
         }
     }
 
-    Column(
-        Modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState()).padding(12.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
-        TextButton(onClick = ::cancel) { Text("‹ " + stringResource(R.string.cancel)) }
-        Text(stringResource(if (original == null) R.string.new_entry else R.string.edit_entry), style = MaterialTheme.typography.headlineSmall)
-        OutlinedButton(onClick = { picking = true }, Modifier.fillMaxWidth()) { Text("📅  ${date.long()}") }
-        if (date != original && date.toString() in model.data.measures) {
-            Text(stringResource(R.string.replace_day), color = MaterialTheme.colorScheme.error)
-        }
-        Field(stringResource(R.string.weight), weight, unit.symbol, Modifier.fillMaxWidth()) { weight = it }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Field(stringResource(R.string.fat), fat, "%", Modifier.weight(1f)) { fat = it }
-            Field(stringResource(R.string.muscle), muscle, "%", Modifier.weight(1f)) { muscle = it }
-            Field(stringResource(R.string.water), water, "%", Modifier.weight(1f)) { water = it }
-        }
-        photo?.let { Photo(it, Modifier.fillMaxWidth().heightIn(max = 420.dp)) }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedButton(onClick = {
-                picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
-            }) { Text(stringResource(if (photo == null) R.string.add_photo else R.string.change_photo)) }
-            if (photo != null) {
+    val side = isLandscape()
+    @Composable
+    fun Picture() {
+        photo?.let { Photo(it, Modifier.fillMaxWidth().heightIn(max = if (side) 260.dp else 420.dp)) }
+        fun choose() = picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+        if (photo == null) {
+            // An empty frame, waiting for the picture.
+            val line = MaterialTheme.colorScheme.outline
+            Box(
+                Modifier.fillMaxWidth().height(if (side && !isShort()) 260.dp else 96.dp).clip(RoundedCornerShape(18.dp)).clickable { choose() }.drawBehind {
+                    val dashes = PathEffect.dashPathEffect(floatArrayOf(10.dp.toPx(), 8.dp.toPx()))
+                    drawRoundRect(line, cornerRadius = CornerRadius(18.dp.toPx()), style = Stroke(2.dp.toPx(), pathEffect = dashes))
+                },
+                Alignment.Center,
+            ) { Text("📷  " + stringResource(R.string.add_photo), style = MaterialTheme.typography.titleMedium) }
+        } else {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedButton(onClick = ::choose) { Text(stringResource(R.string.change_photo)) }
                 TextButton(onClick = {
                     dropUnsaved()
                     photo = null
@@ -293,20 +303,43 @@ private fun MeasureEditor(model: TrackViewModel, original: LocalDate?, onClose: 
             }
         }
         if (model.photoError) Text(stringResource(R.string.photo_error), color = MaterialTheme.colorScheme.error)
+    }
+
+    Panes(spacing = 10, first = {
+        TextButton(onClick = ::cancel) { Text("‹ " + stringResource(R.string.cancel)) }
+        Text(stringResource(if (original == null) R.string.new_entry else R.string.edit_entry), style = MaterialTheme.typography.headlineSmall)
+        SelectField(date.long(), { picking = true }, icon = R.drawable.ic_calendar)
+        if (date != original && date.toString() in model.data.measures) {
+            Text(stringResource(R.string.replace_day), color = MaterialTheme.colorScheme.error)
+        }
+        // What was last written down before this day, to start from.
+        val earlier = model.data.measures.filterKeys { it < dateText && it != original?.toString() }
+            .toSortedMap().values
+        fun last(of: (Measure) -> String) = earlier.map(of).lastOrNull { it.isNotBlank() }
+        Figure(
+            stringResource(R.string.weight), weight, unit.symbol, last { it.weight }?.let(unit::shown),
+            MaterialTheme.colorScheme.primary, Modifier.fillMaxWidth(), step = 0.1,
+        ) { weight = it }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Figure(stringResource(R.string.fat), fat, "%", last { it.fat }, FAT_COLOR, Modifier.weight(1f)) { fat = it }
+            Figure(stringResource(R.string.muscle), muscle, "%", last { it.muscle }, MUSCLE_COLOR, Modifier.weight(1f)) { muscle = it }
+            Figure(stringResource(R.string.water), water, "%", last { it.water }, WATER_COLOR, Modifier.weight(1f)) { water = it }
+        }
+        if (!side) Picture()
         Button(
             onClick = {
                 model.saveMeasure(date, entry, original)
                 onClose()
             },
             enabled = valid && !entry.isEmpty,
-            modifier = Modifier.fillMaxWidth().height(52.dp),
+            modifier = Modifier.fillMaxWidth().height(54.dp),
         ) { Text(stringResource(R.string.save), style = MaterialTheme.typography.titleMedium) }
         if (original != null) {
             TextButton(onClick = { deleting = true }, Modifier.fillMaxWidth()) {
                 Text(stringResource(R.string.delete_entry), color = MaterialTheme.colorScheme.error)
             }
         }
-    }
+    }, second = { if (side) Picture() })
 
     if (picking) {
         PastDatePicker(date, onDismiss = { picking = false }) {
@@ -331,19 +364,77 @@ private fun MeasureEditor(model: TrackViewModel, original: LocalDate?, onClose: 
     }
 }
 
+private val FAT_COLOR = Color(0xFFE0A100)
+private val MUSCLE_COLOR = Color(0xFFD9368B)
+private val WATER_COLOR = Color(0xFF2274D6)
+
+/**
+ * One figure, written large. The one of last time can be taken with a touch,
+ * and with [step] it can also be nudged up and down.
+ */
 @Composable
-private fun Field(label: String, value: String, unit: String, modifier: Modifier, onChange: (String) -> Unit) {
+private fun Figure(
+    label: String,
+    value: String,
+    unit: String,
+    last: String?,
+    color: Color,
+    modifier: Modifier,
+    step: Double? = null,
+    onChange: (String) -> Unit,
+) {
     val number = if (unit == "%") parsePercent(value) else parseNumber(value)
-    OutlinedTextField(
-        value = value,
-        onValueChange = { onChange(it.take(6)) },
-        label = { Text(label, maxLines = 1) },
-        suffix = { Text(unit) },
-        isError = value.isNotBlank() && number == null,
-        singleLine = true,
-        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Next),
-        modifier = modifier,
-    )
+    val wrong = value.isNotBlank() && number == null
+    val colors = MaterialTheme.colorScheme
+
+    @Composable
+    fun Nudge(sign: String, by: Double) {
+        FilledTonalButton(
+            onClick = {
+                val from = parseNumber(value) ?: last?.let(::parseNumber) ?: 0.0
+                // From nothing, the first touch brings back the figure of last time.
+                onChange(plain((from + if (value.isBlank()) 0.0 else by).coerceAtLeast(0.0), 10))
+            },
+            modifier = Modifier.size(52.dp),
+            contentPadding = PaddingValues(0.dp),
+        ) { Text(sign, style = MaterialTheme.typography.headlineSmall) }
+    }
+
+    Card(modifier, border = if (wrong) BorderStroke(2.dp, colors.error) else null) {
+        Column(Modifier.fillMaxWidth().padding(vertical = 10.dp, horizontal = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            Text(label, color = color, style = MaterialTheme.typography.titleMedium, maxLines = 1)
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (step != null) Nudge("−", -step)
+                val big = MaterialTheme.typography.headlineLarge.copy(color = colors.onSurface, textAlign = TextAlign.Center)
+                BasicTextField(
+                    value = value,
+                    onValueChange = { onChange(it.take(6)) },
+                    modifier = (if (step != null) Modifier.weight(1f) else Modifier.fillMaxWidth())
+                        .semantics { contentDescription = label },
+                    textStyle = big,
+                    singleLine = true,
+                    cursorBrush = SolidColor(colors.primary),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Next),
+                    decorationBox = { field ->
+                        Box(contentAlignment = Alignment.Center) {
+                            if (value.isEmpty()) Text("—", style = big, color = colors.outline)
+                            field()
+                        }
+                    },
+                )
+                if (step != null) Nudge("+", step)
+            }
+            Text(unit, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+            if (last != null) {
+                Text(
+                    "↺ ${shown(last)}",
+                    Modifier.clip(CircleShape).clickable { onChange(last) }.padding(horizontal = 10.dp, vertical = 4.dp),
+                    color = colors.primary,
+                    style = MaterialTheme.typography.labelLarge,
+                )
+            }
+        }
+    }
 }
 
 /** Measurements are of today or before. */
@@ -366,7 +457,7 @@ private fun PastDatePicker(initial: LocalDate, onDismiss: () -> Unit, onPick: (L
             }) { Text(stringResource(R.string.ok)) }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
-    ) { DatePicker(state) }
+    ) { DatePicker(state, Modifier.verticalScroll(rememberScrollState())) }
 }
 
 @Composable

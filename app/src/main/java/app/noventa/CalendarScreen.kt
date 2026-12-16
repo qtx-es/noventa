@@ -1,5 +1,11 @@
 package app.noventa
 
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.runtime.remember
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.ui.platform.LocalConfiguration
 import java.time.format.TextStyle
 import java.time.DayOfWeek
 import androidx.compose.ui.platform.LocalContext
@@ -23,10 +29,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -34,14 +36,12 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -54,67 +54,75 @@ fun CalendarScreen(
     model: TrackViewModel,
     onOpen: (LocalDate) -> Unit,
     onNewCycle: () -> Unit,
-    onServer: () -> Unit,
 ) {
     val data = model.data
     val today = LocalDate.now()
     var monthText by rememberSaveable { mutableStateOf(YearMonth.from(today).toString()) }
     val month = YearMonth.parse(monthText)
-    var reminders by rememberSaveable { mutableStateOf(false) }
-    if (reminders) ReminderDialog { reminders = false }
 
-    Column(
-        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(12.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("NOVENTA", Modifier.weight(1f), style = MaterialTheme.typography.headlineSmall)
-            IconButton(onClick = { reminders = true }) {
-                Icon(painterResource(R.drawable.ic_bell), stringResource(R.string.reminders))
-            }
-            IconButton(onClick = onServer) { Icon(painterResource(R.drawable.ic_cloud), stringResource(R.string.server)) }
-            UnitsMenu(data.unitSystem) { units -> model.update { it.copy(units = units.name) } }
-            ThemeMenu(data.themeMode) { mode -> model.update { it.copy(theme = mode.name) } }
-        }
-        TodayBanner(data, today, { onOpen(today) }, onNewCycle)
-        HabitsCard(model, today)
+    val blanks = month.atDay(1).dayOfWeek.value - 1
+    val cells = List(blanks) { null } + (1..month.lengthOfMonth()).map { month.atDay(it) }
+    val landscape = isLandscape()
+    val density = LocalDensity.current
+    // What is over the month when upright.
+    var above by remember { mutableStateOf(0.dp) }
 
-        Card {
-            Column(Modifier.padding(8.dp)) {
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        // The month reaches the foot of the screen: its weeks share what is left, after
+        // margins and the two heading rows. Too little, and it scrolls.
+        val room = maxHeight - (if (isPhone()) 96.dp else 108.dp) - if (landscape) 0.dp else above + 12.dp
+        val tall = (room / ((cells.size + 6) / 7) - 4.dp).coerceAtLeast(if (landscape) 44.dp else 52.dp)
+
+        Panes(firstWeight = if (isShort()) 0.75f else 0.33f, spacing = if (isShort()) 6 else 12, first = {
+            Column(
+                Modifier.onSizeChanged { above = with(density) { it.height.toDp() } },
+                verticalArrangement = Arrangement.spacedBy(if (isShort()) 6.dp else 12.dp),
+            ) {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    TextButton(onClick = { monthText = month.minusMonths(1).toString() }) { Text("‹", fontSize = 30.sp) }
-                    Text(
-                        month.atDay(1).show("yLLLL").uppercase(textLocale),
-                        Modifier.weight(1f),
-                        textAlign = TextAlign.Center,
-                        style = MaterialTheme.typography.titleLarge,
-                    )
-                    TextButton(onClick = { monthText = month.plusMonths(1).toString() }) { Text("›", fontSize = 30.sp) }
-                }
-                Row(Modifier.fillMaxWidth()) {
-                    DayOfWeek.entries.forEach {
+                Text("NOVENTA", Modifier.weight(1f), style = MaterialTheme.typography.headlineSmall)
+                Streaks(data, today)
+            }
+                TodayBanner(data, today, { onOpen(today) }, onNewCycle)
+                HabitsCard(model, today)
+            }
+        }, second = {
+            Card {
+                Column(Modifier.padding(8.dp)) {
+                    // The arrows set the height of this line: lower on a phone.
+                    val line = if (isPhone()) Modifier.height(36.dp) else Modifier
+                    Row(line.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        TextButton(onClick = { monthText = month.minusMonths(1).toString() }) { Text("‹", fontSize = if (isPhone()) 24.sp else 30.sp) }
                         Text(
-                            it.getDisplayName(TextStyle.NARROW_STANDALONE, textLocale),
+                            month.atDay(1).show("yLLLL").uppercase(textLocale),
                             Modifier.weight(1f),
                             textAlign = TextAlign.Center,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            style = MaterialTheme.typography.labelMedium,
+                            style = MaterialTheme.typography.titleLarge,
                         )
+                        TextButton(onClick = { monthText = month.plusMonths(1).toString() }) { Text("›", fontSize = if (isPhone()) 24.sp else 30.sp) }
                     }
-                }
-                val blanks = month.atDay(1).dayOfWeek.value - 1
-                val cells = List(blanks) { null } + (1..month.lengthOfMonth()).map { month.atDay(it) }
-                cells.chunked(7).forEach { week ->
                     Row(Modifier.fillMaxWidth()) {
-                        (week + List(7 - week.size) { null }).forEach { date ->
-                            Box(Modifier.weight(1f).padding(2.dp)) {
-                                if (date != null) DayCell(data, date, date == today) { onOpen(date) }
+                        DayOfWeek.entries.forEach {
+                            Text(
+                                it.getDisplayName(TextStyle.NARROW_STANDALONE, textLocale),
+                                Modifier.weight(1f),
+                                textAlign = TextAlign.Center,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                style = MaterialTheme.typography.labelMedium,
+                            )
+                        }
+                    }
+                    cells.chunked(7).forEach { week ->
+                        Row(Modifier.fillMaxWidth()) {
+                            (week + List(7 - week.size) { null }).forEach { date ->
+                                Box(Modifier.weight(1f).padding(2.dp)) {
+                                    if (date != null) DayCell(data, date, date == today, tall) { onOpen(date) }
+                                }
                             }
                         }
                     }
                 }
             }
-        }
+        })
     }
 }
 
@@ -126,13 +134,15 @@ private fun TodayBanner(data: AppData, today: LocalDate, onOpen: () -> Unit, onN
 
     val context = LocalContext.current
 
-    Hero(color) {
+    // On a phone the month needs the height more than the banner does.
+    val low = isPhone()
+    Hero(color, low) {
         if (cycle != null) {
             val day = cycle.dayIndex(today)!!
             Text(stringResource(R.string.block_week, cycle.name, day / 7 + 1, cycle.weeks), style = MaterialTheme.typography.labelLarge)
             LinearProgressIndicator(
                 progress = { (day + 1f) / cycle.program.days.size },
-                modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp).height(6.dp),
+                modifier = Modifier.fillMaxWidth().padding(vertical = if (low) 4.dp else 8.dp).height(6.dp),
                 color = Color.White,
                 trackColor = Color.White.copy(alpha = 0.3f),
                 drawStopIndicator = {},
@@ -145,11 +155,11 @@ private fun TodayBanner(data: AppData, today: LocalDate, onOpen: () -> Unit, onN
                 data.cycles.isEmpty() -> stringResource(R.string.first_block)
                 else -> stringResource(R.string.nothing_today)
             },
-            style = MaterialTheme.typography.headlineMedium,
+            style = MaterialTheme.typography.run { if (low) titleLarge else if (isLandscape()) headlineSmall else headlineMedium },
         )
         Button(
             onClick = if (data.cycles.isEmpty()) onNewCycle else onOpen,
-            modifier = Modifier.padding(top = 12.dp).fillMaxWidth().height(52.dp),
+            modifier = Modifier.padding(top = if (low) 4.dp else 12.dp).fillMaxWidth().height(if (low) 40.dp else 52.dp),
             colors = ButtonDefaults.buttonColors(containerColor = Color.White, contentColor = Color(0xFF17181C)),
         ) {
             Text(
@@ -164,51 +174,9 @@ private fun TodayBanner(data: AppData, today: LocalDate, onOpen: () -> Unit, onN
     }
 }
 
-/** Kilograms or pounds, and the distances that go with each. */
-@Composable
-private fun UnitsMenu(current: Units, onPick: (Units) -> Unit) {
-    var open by remember { mutableStateOf(false) }
-    Box {
-        TextButton(onClick = { open = true }) {
-            Text(current.weight.symbol, style = MaterialTheme.typography.titleMedium)
-        }
-        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
-            Units.entries.forEach { units ->
-                val names = listOf(units.weight, units.long, units.short).joinToString(" · ") { it.symbol }
-                DropdownMenuItem(
-                    text = { Text((if (units == current) "✓  " else "     ") + names) },
-                    onClick = {
-                        open = false
-                        onPick(units)
-                    },
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun ThemeMenu(current: ThemeMode, onPick: (ThemeMode) -> Unit) {
-    var open by remember { mutableStateOf(false) }
-    Box {
-        IconButton(onClick = { open = true }) { Icon(painterResource(R.drawable.ic_theme), stringResource(R.string.theme)) }
-        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
-            ThemeMode.entries.forEach { mode ->
-                DropdownMenuItem(
-                    text = { Text((if (mode == current) "✓  " else "     ") + stringResource(mode.label)) },
-                    onClick = {
-                        open = false
-                        onPick(mode)
-                    },
-                )
-            }
-        }
-    }
-}
-
 /** Solid when everything is done, outlined when partly done, tinted while pending. */
 @Composable
-private fun DayCell(data: AppData, date: LocalDate, isToday: Boolean, onClick: () -> Unit) {
+private fun DayCell(data: AppData, date: LocalDate, isToday: Boolean, tall: Dp, onClick: () -> Unit) {
     val ids = data.workoutsOn(date)
     val day = data.day(date)
     val done = day.done
@@ -219,33 +187,57 @@ private fun DayCell(data: AppData, date: LocalDate, isToday: Boolean, onClick: (
     val partial = !complete && ids.any { it in done }
     val shape = RoundedCornerShape(10.dp)
 
-    var modifier = Modifier.fillMaxWidth().height(70.dp).clip(shape)
-        .background(if (complete) color else color.copy(alpha = if (ids.isEmpty()) 0f else 0.18f))
+    var modifier = Modifier.fillMaxWidth().height(tall).clip(shape)
+        .background(if (complete) color else color.copy(alpha = if (ids.isEmpty()) 0f else 0.22f))
         .clickable(onClick = onClick)
     if (partial) modifier = modifier.border(2.dp, color, shape)
     if (isToday) modifier = modifier.border(2.5.dp, colors.onSurface, shape)
 
+    // How much a cell says depends on its size.
+    val short = tall < 62.dp
+    // Under this, the two dots go down the corner instead of taking a line.
+    val tight = tall < 78.dp
+    val roomy = tall >= 96.dp && LocalConfiguration.current.smallestScreenWidthDp >= 600
     val text = if (complete) Color.White else colors.onSurface
-    Column(modifier.padding(top = 2.dp), Arrangement.Top, Alignment.CenterHorizontally) {
-        Text(
-            date.dayOfMonth.toString() + if (complete) " ✓" else "",
-            color = text,
-            style = MaterialTheme.typography.titleMedium,
-        )
-        ids.take(3).forEach {
+    val size = if (roomy) 13.sp else if (tight) 9.5.sp else 11.sp
+    Box(modifier) {
+        Column(
+            Modifier.fillMaxWidth().padding(top = if (roomy) 6.dp else 2.dp, start = 2.dp, end = 2.dp),
+            Arrangement.Top,
+            Alignment.CenterHorizontally,
+        ) {
             Text(
-                context.workoutShort(it),
-                color = if (complete) Color.White else colors.onSurfaceVariant,
-                fontSize = 10.sp,
-                lineHeight = 12.sp,
-                maxLines = 1,
-                overflow = TextOverflow.Clip,
+                date.dayOfMonth.toString() + if (complete) " ✓" else "",
+                color = text,
+                style = MaterialTheme.typography.run {
+                    if (roomy) titleLarge else if (tight) titleMedium.copy(fontSize = 15.sp, lineHeight = 18.sp) else titleMedium
+                },
             )
+            // Whole names where they fit; short ones, two to a line, where height is scarce.
+            val names = if (roomy) ids.map { context.workoutName(it) } else ids.map { context.workoutShort(it) }
+            val lines = if (short || tight && names.size > 2) names.chunked(2).map { it.joinToString(" ") } else names
+            lines.take(3).forEach {
+                Text(
+                    it,
+                    color = text,
+                    fontSize = size,
+                    lineHeight = size * if (tight) 1.15f else 1.2f,
+                    textAlign = TextAlign.Center,
+                    maxLines = if (roomy) 2 else 1,
+                    overflow = if (roomy) TextOverflow.Ellipsis else TextOverflow.Clip,
+                )
+            }
+            if (!tight && (day.food != null || day.alcoholFree != null)) {
+                Row(Modifier.padding(top = if (roomy) 6.dp else 2.dp), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                    HabitDot(day.food, if (roomy) 12 else 8)
+                    HabitDot(day.alcoholFree, if (roomy) 12 else 8)
+                }
+            }
         }
-        if (day.food != null || day.alcoholFree != null) {
-            Row(Modifier.padding(top = 2.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                HabitDot(day.food)
-                HabitDot(day.alcoholFree)
+        if (tight) {
+            Column(Modifier.align(Alignment.TopEnd).padding(3.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                HabitDot(day.food, 6)
+                HabitDot(day.alcoholFree, 6)
             }
         }
     }
@@ -253,8 +245,8 @@ private fun DayCell(data: AppData, date: LocalDate, isToday: Boolean, onClick: (
 
 /** Filled when good, a ring when not, and an empty slot when unanswered. */
 @Composable
-private fun HabitDot(value: Boolean?) {
-    val base = Modifier.size(8.dp)
+private fun HabitDot(value: Boolean?, size: Int = 8) {
+    val base = Modifier.size(size.dp)
     Box(
         when (value) {
             true -> base.background(GOOD, CircleShape).border(1.dp, Color.White, CircleShape)

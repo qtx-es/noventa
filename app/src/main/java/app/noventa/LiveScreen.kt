@@ -3,7 +3,9 @@ package app.noventa
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -25,6 +27,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -48,9 +51,10 @@ fun LiveScreen(model: TrackViewModel, date: LocalDate, workout: Workout, onClose
     fun go(page: Int) = scope.launch { pager.animateScrollToPage(page) }
     BackHandler(onBack = onClose)
 
+    val short = isShort()
     Column(Modifier.fillMaxSize().imePadding().padding(horizontal = 12.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            TextButton(onClick = onClose) { Text("‹ " + context.workoutName(workout.id)) }
+            TextButton(onClick = onClose, modifier = if (short) Modifier.height(36.dp) else Modifier) { Text("‹ " + context.workoutName(workout.id)) }
             Box(Modifier.weight(1f))
             Text("${pager.currentPage + 1} / ${steps.size}", style = MaterialTheme.typography.titleMedium)
         }
@@ -61,42 +65,74 @@ fun LiveScreen(model: TrackViewModel, date: LocalDate, workout: Workout, onClose
             trackColor = MaterialTheme.colorScheme.surfaceVariant,
             drawStopIndicator = {},
         )
-        HorizontalPager(pager, Modifier.weight(1f)) { page ->
-            val (exercise, round) = steps[page]
-            Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(4.dp)) {
-                if (hasFigure(exercise.name)) Card(Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
-                    val size = Modifier.fillMaxWidth().height(300.dp)
+        val beside = isLandscape()
+        @Composable
+        fun Buttons(modifier: Modifier) {
+            Row(modifier.padding(vertical = if (short) 4.dp else 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedButton(
+                    onClick = { go(pager.currentPage - 1) },
+                    enabled = pager.currentPage > 0,
+                    modifier = Modifier.weight(1f).height(if (short) 44.dp else 56.dp),
+                ) { Text(stringResource(R.string.previous), maxLines = 1) }
+                Button(
+                    onClick = {
+                        if (pager.currentPage < steps.lastIndex) {
+                            go(pager.currentPage + 1)
+                        } else {
+                            model.update { all -> all.withDay(date) { it.copy(done = it.done + workout.id) } }
+                            onClose()
+                        }
+                    },
+                    modifier = Modifier.weight(2f).height(if (short) 44.dp else 56.dp),
+                ) { Text(stringResource(if (pager.currentPage < steps.lastIndex) R.string.next else R.string.finish), maxLines = 1) }
+            }
+        }
+
+        BoxWithConstraints(Modifier.weight(1f)) {
+            // A tablet has height to spare for the figure; a phone leaves it for the numbers.
+            val tall = if (LocalConfiguration.current.smallestScreenWidthDp >= 600) maxHeight * 0.6f else 300.dp
+            HorizontalPager(pager, Modifier.fillMaxSize()) { page ->
+                val (exercise, round) = steps[page]
+
+                @Composable
+                fun Figure(modifier: Modifier) = Card(modifier) {
+                    val size = if (beside) Modifier.fillMaxSize() else Modifier.fillMaxWidth().height(tall)
                     if (exercise.name in SCENES) ExerciseFigure3D(exercise.name, color, size)
                     else ExerciseFigure(exercise.name, color, size)
                 }
-                Text(context.exerciseName(exercise.name), style = MaterialTheme.typography.headlineMedium)
-                val notes = listOfNotNull(
-                    if (workout.rounds(exercise) > 1) "R${round + 1}" else null,
-                    if (exercise.optional) stringResource(R.string.optional) else null,
-                )
-                if (notes.isNotEmpty()) {
-                    Text(notes.joinToString(" · "), style = MaterialTheme.typography.titleMedium, color = color)
-                }
-                SetRow(model, date, setKey(workout, exercise, round), exercise)
-            }
-        }
-        Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedButton(
-                onClick = { go(pager.currentPage - 1) },
-                enabled = pager.currentPage > 0,
-                modifier = Modifier.weight(1f).height(56.dp),
-            ) { Text(stringResource(R.string.previous)) }
-            Button(
-                onClick = {
-                    if (pager.currentPage < steps.lastIndex) {
-                        go(pager.currentPage + 1)
-                    } else {
-                        model.update { all -> all.withDay(date) { it.copy(done = it.done + workout.id) } }
-                        onClose()
+
+                @Composable
+                fun Numbers() {
+                    val title = MaterialTheme.typography.run { if (short) titleLarge else headlineMedium }
+                    Text(context.exerciseName(exercise.name), style = title)
+                    val notes = listOfNotNull(
+                        if (workout.rounds(exercise) > 1) "R${round + 1}" else null,
+                        if (exercise.optional) stringResource(R.string.optional) else null,
+                    )
+                    if (notes.isNotEmpty()) {
+                        Text(notes.joinToString(" · "), style = MaterialTheme.typography.titleMedium, color = color)
                     }
-                },
-                modifier = Modifier.weight(2f).height(56.dp),
-            ) { Text(stringResource(if (pager.currentPage < steps.lastIndex) R.string.next else R.string.finish)) }
+                    SetRow(model, date, setKey(workout, exercise, round), exercise)
+                }
+
+                if (beside) {
+                    Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(24.dp)) {
+                        if (hasFigure(exercise.name)) Figure(Modifier.weight(1.2f).fillMaxHeight().padding(vertical = 8.dp))
+                        Column(
+                            // Clear of the buttons, which stay put at the foot of this half.
+                            Modifier.weight(1f).fillMaxHeight().padding(bottom = if (short) 52.dp else 72.dp).verticalScroll(rememberScrollState()),
+                            verticalArrangement = Arrangement.Center,
+                        ) { Numbers() }
+                    }
+                } else {
+                    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(4.dp)) {
+                        if (hasFigure(exercise.name)) Figure(Modifier.fillMaxWidth().padding(vertical = 8.dp))
+                        Numbers()
+                    }
+                }
+            }
+            if (beside) Buttons(Modifier.align(Alignment.BottomEnd).fillMaxWidth(0.45f))
         }
+        if (!beside) Buttons(Modifier.fillMaxWidth())
     }
 }

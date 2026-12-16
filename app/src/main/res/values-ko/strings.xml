@@ -89,6 +89,7 @@
     <string name="last_time">지난번 (%1$s): %2$s · 눌러서 반복</string>
     <string name="lets_go">시작!</string>
     <string name="live_start">한 단계씩</string>
+    <string name="only_track">기록만 하기</string>
     <string name="locale_tag">ko</string>
     <string name="manage_account">웹에서 계정 관리</string>
     <string name="max_weight">최대 무게 (%1$s)</string>
@@ -103,6 +104,8 @@
     <string name="nav_calendar">달력</string>
     <string name="nav_plans">계획</string>
     <string name="nav_progress">진행</string>
+    <string name="nav_settings">설정</string>
+    <string name="units">단위</string>
     <string name="never_uploaded">아직 올린 것이 없습니다.</string>
     <string name="new_block">새로 만들기</string>
     <string name="new_entry">새 기록</string>
@@ -145,6 +148,8 @@
     <string name="reps">반복 횟수</string>
     <string name="reminders">알림</string>
     <string name="remove">제거</string>
+    <string name="remove_workout_q">%1$s 항목을 삭제할까요?</string>
+    <string name="remove_workout_text">기록한 내용은 남아 있습니다. 다시 추가하면 볼 수 있습니다.</string>
     <string name="remove_last">마지막 주 제거</string>
     <string name="replace_day">그날 기록이 이미 있습니다. 저장하면 덮어씁니다.</string>
     <string name="reset_data">데이터 초기화</string>
@@ -205,4 +210,18 @@
     <string name="wrong_code">코드가 올바르지 않습니다.</string>
     <string name="wrong_login">사용자 이름이나 비밀번호가 올바르지 않습니다.</string>
     <string name="wrong_password_reset">비밀번호가 틀렸습니다. 아무것도 삭제되지 않았습니다.</string>
+    <string name="height">키</string>
+    <string name="male">남성</string>
+    <string name="female">여성</string>
+    <string name="profile">키와 성별</string>
+    <string name="score_title">내 점수</string>
+    <string name="score_needs">점수를 받으려면 키와 성별을 입력하세요.</string>
+    <string name="score_no_data">점수를 보려면 체중이나 체성분을 기록하세요.</string>
+    <string name="score_note">일반 성인 기준에 따른 참고용이며 의학적 조언이 아닙니다.</string>
+    <string name="bmi">BMI</string>
+    <string name="level_low">낮음</string>
+    <string name="level_good">양호</string>
+    <string name="level_high">높음</string>
+    <string name="rename">이름 바꾸기</string>
+    <string name="streak_training">운동 연속 기록</string>
 </resources>

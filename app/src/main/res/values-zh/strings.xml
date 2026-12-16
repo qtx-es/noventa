@@ -89,6 +89,7 @@
     <string name="last_time">上次（%1$s）：%2$s · 点按沿用</string>
     <string name="lets_go">开练！</string>
     <string name="live_start">逐步训练</string>
+    <string name="only_track">仅记录</string>
     <string name="locale_tag">zh</string>
     <string name="manage_account">在网页上管理账户</string>
     <string name="max_weight">最大重量 (%1$s)</string>
@@ -103,6 +104,8 @@
     <string name="nav_calendar">日历</string>
     <string name="nav_plans">计划</string>
     <string name="nav_progress">进展</string>
+    <string name="nav_settings">设置</string>
+    <string name="units">单位</string>
     <string name="never_uploaded">尚未上传任何内容。</string>
     <string name="new_block">新建</string>
     <string name="new_entry">新记录</string>
@@ -145,6 +148,8 @@
     <string name="reps">次数</string>
     <string name="reminders">提醒</string>
     <string name="remove">移除</string>
+    <string name="remove_workout_q">移除 %1$s？</string>
+    <string name="remove_workout_text">已记录的内容会保留。重新添加即可查看。</string>
     <string name="remove_last">移除最后一周</string>
     <string name="replace_day">当天已有记录，保存后将覆盖。</string>
     <string name="reset_data">重置数据</string>
@@ -205,4 +210,18 @@
     <string name="wrong_code">验证码错误。</string>
     <string name="wrong_login">用户名或密码错误。</string>
     <string name="wrong_password_reset">密码错误，未删除任何内容。</string>
+    <string name="height">身高</string>
+    <string name="male">男</string>
+    <string name="female">女</string>
+    <string name="profile">身高和性别</string>
+    <string name="score_title">你的评分</string>
+    <string name="score_needs">填写身高和性别即可获得评分。</string>
+    <string name="score_no_data">记录体重或身体成分即可查看评分。</string>
+    <string name="score_note">根据成人通用参考范围，仅供参考，不构成医疗建议。</string>
+    <string name="bmi">BMI</string>
+    <string name="level_low">偏低</string>
+    <string name="level_good">良好</string>
+    <string name="level_high">偏高</string>
+    <string name="rename">重命名</string>
+    <string name="streak_training">连续训练</string>
 </resources>

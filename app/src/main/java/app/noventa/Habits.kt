@@ -1,5 +1,7 @@
 package app.noventa
 
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -27,7 +29,7 @@ val BAD = Color(0xFFD64541)
 fun HabitsCard(model: TrackViewModel, date: LocalDate) {
     val day = model.data.day(date)
     Card(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(horizontal = 14.dp, vertical = 8.dp)) {
+        Column(Modifier.padding(horizontal = 14.dp, vertical = if (isPhone()) 0.dp else 8.dp)) {
             Habit(stringResource(R.string.food), day.food, stringResource(R.string.ate_well), stringResource(R.string.ate_badly)) { value ->
                 model.update { all -> all.withDay(date) { it.copy(food = value) } }
             }
@@ -40,10 +42,24 @@ fun HabitsCard(model: TrackViewModel, date: LocalDate) {
 
 @Composable
 private fun Habit(label: String, value: Boolean?, yes: String, no: String, onChange: (Boolean?) -> Unit) {
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(label, Modifier.weight(0.8f), style = MaterialTheme.typography.titleMedium)
+    @Composable
+    fun RowScope.Answers() {
         Choice(yes, value == true, GOOD, Modifier.weight(1f)) { onChange(if (value == true) null else true) }
         Choice(no, value == false, BAD, Modifier.weight(1f)) { onChange(if (value == false) null else false) }
+    }
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val apart = Arrangement.spacedBy(8.dp)
+        if (maxWidth < 280.dp) {
+            Column {
+                Text(label, Modifier.padding(top = 4.dp), style = MaterialTheme.typography.titleMedium)
+                Row(horizontalArrangement = apart) { Answers() }
+            }
+        } else {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = apart) {
+                Text(label, Modifier.weight(0.8f), style = MaterialTheme.typography.titleMedium)
+                Answers()
+            }
+        }
     }
 }
 

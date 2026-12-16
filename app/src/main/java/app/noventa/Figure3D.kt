@@ -33,7 +33,7 @@ private class Orbit {
 }
 
 @Composable
-internal fun ExerciseFigure3D(exercise: String, color: Color, modifier: Modifier = Modifier) {
+internal fun ExerciseFigure3D(exercise: String, color: Color, modifier: Modifier = Modifier, turnable: Boolean = true) {
     val scene = SCENES[exercise] ?: return
     val orbit = remember(exercise) { Orbit() }
     // The figure stands on the colour of the screen, so the picture has no edges.
@@ -41,7 +41,7 @@ internal fun ExerciseFigure3D(exercise: String, color: Color, modifier: Modifier
     key(exercise, ground) {
         AndroidView(
             factory = { context -> TextureView(context).apply { surfaceTextureListener = Painter(this, scene, color, ground, orbit) } },
-            modifier = modifier.pointerInput(Unit) {
+            modifier = if (!turnable) modifier else modifier.pointerInput(Unit) {
                 detectHorizontalDragGestures { change, by ->
                     change.consume()
                     orbit.turned -= by / size.width * 2 * PI.toFloat()

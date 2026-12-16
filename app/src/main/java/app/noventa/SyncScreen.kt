@@ -1,5 +1,14 @@
 package app.noventa
 
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.Alignment
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Card
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.background
 import androidx.compose.ui.res.stringResource
 import android.content.SharedPreferences
 import androidx.compose.foundation.layout.Arrangement
@@ -16,12 +25,10 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -36,7 +43,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import java.text.DateFormat
 import java.util.Date
@@ -68,33 +74,69 @@ fun SyncScreen(model: TrackViewModel, onBack: () -> Unit) {
     // It is only needed to connect: it must not wait in the field for the next one.
     LaunchedEffect(connected) { if (connected) password = "" }
 
-    Column(
-        Modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState()).padding(12.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
+    Panes(spacing = 10, first = {
         TextButton(onClick = onBack) { Text(stringResource(R.string.back)) }
         Text(stringResource(R.string.server_title), style = MaterialTheme.typography.headlineSmall)
+        Card(Modifier.fillMaxWidth()) {
+            Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Box(
+                    Modifier.size(56.dp).background(
+                        if (active) GOOD.copy(alpha = 0.18f) else MaterialTheme.colorScheme.surfaceVariant,
+                        CircleShape,
+                    ),
+                    Alignment.Center,
+                ) {
+                    Icon(
+                        painterResource(R.drawable.ic_cloud),
+                        contentDescription = null,
+                        modifier = Modifier.size(30.dp),
+                        tint = if (active) GOOD else MaterialTheme.colorScheme.primary,
+                    )
+                }
+                if (!connected) {
+                    Text(stringResource(R.string.server_intro))
+                } else if (!active) {
+                    Text(
+                        stringResource(if (model.otherAccount) R.string.other_account else R.string.server_has_data),
+                        style = MaterialTheme.typography.titleMedium,
+                    )
+                } else {
+                    Text(stringResource(R.string.connected_to, settings.url), style = MaterialTheme.typography.titleMedium)
+                    if (settings.username.isNotEmpty()) Text(stringResource(R.string.signed_in_as, settings.username))
+                    Text(
+                        if (lastSync == 0L) stringResource(R.string.never_uploaded)
+                        else stringResource(
+                            R.string.last_copy,
+                            DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT, textLocale).format(Date(lastSync)),
+                        ),
+                    )
+                    Text(
+                        stringResource(R.string.auto_upload),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+        }
+    }, second = {
+        val big = Modifier.fillMaxWidth().height(54.dp)
         if (!connected) {
-            Text(stringResource(R.string.server_intro))
-            OutlinedTextField(
-                url, { url = it.trim() }, Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.address)) }, singleLine = true,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
+            TextBox(
+                url, { url = it.trim() }, stringResource(R.string.address), Modifier.fillMaxWidth(),
+                options = KeyboardOptions(keyboardType = KeyboardType.Uri),
             )
-            OutlinedTextField(
-                username, { username = it.trim() }, Modifier.fillMaxWidth(),
-                label = { Text(stringResource(R.string.username)) }, singleLine = true,
-                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.None, autoCorrectEnabled = false),
+            TextBox(
+                username, { username = it.trim() }, stringResource(R.string.username), Modifier.fillMaxWidth(),
+                options = KeyboardOptions(capitalization = KeyboardCapitalization.None, autoCorrectEnabled = false),
             )
-            OutlinedTextField(
-                password, { password = it }, Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.password)) },
-                singleLine = true, visualTransformation = PasswordVisualTransformation(),
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+            TextBox(
+                password, { password = it }, stringResource(R.string.password), Modifier.fillMaxWidth(),
+                options = KeyboardOptions(keyboardType = KeyboardType.Password), secret = true,
             )
             if (model.codeNeeded) {
-                OutlinedTextField(
-                    code, { code = it.trim() }, Modifier.fillMaxWidth(),
-                    label = { Text(stringResource(R.string.code_label)) }, singleLine = true,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Ascii, autoCorrectEnabled = false),
+                TextBox(
+                    code, { code = it.trim() }, stringResource(R.string.code_label), Modifier.fillMaxWidth(),
+                    options = KeyboardOptions(keyboardType = KeyboardType.Ascii, autoCorrectEnabled = false),
                 )
             }
             Button(
@@ -103,39 +145,21 @@ fun SyncScreen(model: TrackViewModel, onBack: () -> Unit) {
                     code = ""
                 },
                 enabled = !busy && username.isNotEmpty() && password.isNotEmpty() && url.startsWith("https://"),
-                modifier = Modifier.fillMaxWidth(),
-            ) { Text(stringResource(R.string.connect)) }
+                modifier = big,
+            ) { Text(stringResource(R.string.connect), style = MaterialTheme.typography.titleMedium) }
         } else if (!active) {
-            Text(
-                stringResource(if (model.otherAccount) R.string.other_account else R.string.server_has_data),
-                style = MaterialTheme.typography.titleMedium,
-            )
-            Button(onClick = { confirmDownload = true }, Modifier.fillMaxWidth(), enabled = !busy) {
+            Button(onClick = { confirmDownload = true }, big, enabled = !busy) {
                 Text(stringResource(R.string.bring_server))
             }
-            OutlinedButton(onClick = { model.useLocalData() }, Modifier.fillMaxWidth(), enabled = !busy) {
+            OutlinedButton(onClick = { model.useLocalData() }, big, enabled = !busy) {
                 Text(stringResource(R.string.upload_phone))
             }
             TextButton(onClick = { model.disconnect() }, enabled = !busy) { Text(stringResource(R.string.disconnect)) }
         } else {
-            Text(stringResource(R.string.connected_to, settings.url))
-            if (settings.username.isNotEmpty()) Text(stringResource(R.string.signed_in_as, settings.username))
-            Text(
-                if (lastSync == 0L) stringResource(R.string.never_uploaded)
-                else stringResource(
-                    R.string.last_copy,
-                    DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT, textLocale).format(Date(lastSync)),
-                ),
-            )
-            Text(
-                stringResource(R.string.auto_upload),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            Button(onClick = { confirmUpload = true }, Modifier.fillMaxWidth(), enabled = !busy) {
+            Button(onClick = { confirmUpload = true }, big, enabled = !busy) {
                 Text(stringResource(R.string.force_upload))
             }
-            OutlinedButton(onClick = { confirmDownload = true }, Modifier.fillMaxWidth(), enabled = !busy) {
+            OutlinedButton(onClick = { confirmDownload = true }, big, enabled = !busy) {
                 Text(stringResource(R.string.force_download))
             }
             TextButton(onClick = { browser.openUri(settings.url) }) { Text(stringResource(R.string.manage_account)) }
@@ -143,14 +167,14 @@ fun SyncScreen(model: TrackViewModel, onBack: () -> Unit) {
         }
         OutlinedButton(
             onClick = { confirmReset = true },
-            modifier = Modifier.fillMaxWidth().padding(top = 24.dp),
+            modifier = Modifier.padding(top = 24.dp).then(big),
             enabled = !busy,
             colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error),
         ) { Text(stringResource(R.string.reset_data)) }
         if (busy) CircularProgressIndicator()
         model.syncDone?.let { Text(it, color = GOOD) }
         (model.syncMessage ?: error)?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-    }
+    })
 
     if (confirmReset) {
         ResetDialog(connected, onDismiss = { confirmReset = false }) { model.reset(it) }
@@ -186,18 +210,12 @@ private fun ResetDialog(connected: Boolean, onDismiss: () -> Unit, onReset: (Str
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(stringResource(if (connected) R.string.reset_text_server else R.string.reset_text_phone))
                 Text(stringResource(R.string.cannot_undo), color = MaterialTheme.colorScheme.error)
-                OutlinedTextField(
-                    typed, { typed = it }, singleLine = true,
-                    label = {
-                        Text(
-                            if (connected) stringResource(R.string.server_password)
-                            else stringResource(R.string.type_to_confirm, word),
-                        )
-                    },
-                    visualTransformation = if (connected) PasswordVisualTransformation() else VisualTransformation.None,
-                    keyboardOptions = KeyboardOptions(
-                        keyboardType = if (connected) KeyboardType.Password else KeyboardType.Text,
-                    ),
+                TextBox(
+                    typed, { typed = it },
+                    if (connected) stringResource(R.string.server_password) else stringResource(R.string.type_to_confirm, word),
+                    Modifier.fillMaxWidth(),
+                    options = KeyboardOptions(keyboardType = if (connected) KeyboardType.Password else KeyboardType.Text),
+                    secret = connected,
                 )
             }
         },

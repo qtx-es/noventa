@@ -131,12 +131,12 @@ fun workoutColor(id: String): Color = when (id) {
 
 /** The coloured banner that heads a screen. */
 @Composable
-fun Hero(color: Color, content: @Composable ColumnScope.() -> Unit) {
+fun Hero(color: Color, low: Boolean = isShort(), content: @Composable ColumnScope.() -> Unit) {
     val deep = Color(color.red * 0.55f, color.green * 0.45f, color.blue * 0.6f)
     Column(
         Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp))
             .background(Brush.linearGradient(listOf(color, deep)))
-            .padding(18.dp),
+            .padding(horizontal = 18.dp, vertical = if (low) 10.dp else 18.dp),
     ) {
         androidx.compose.runtime.CompositionLocalProvider(
             androidx.compose.material3.LocalContentColor provides Color.White,

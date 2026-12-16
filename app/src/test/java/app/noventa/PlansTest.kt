@@ -85,4 +85,44 @@ class PlansTest {
         assertEquals("km", unitOf("run"))
         assertEquals("m", unitOf("row"))
     }
+
+    @Test
+    fun aSessionCanBeTakenOffADayAndPutBack() {
+        val monday = LocalDate.of(2026, 1, 5)
+        val data = AppData().addCycle("A", PROGRAMS.first().id, monday)
+        val planned = data.workoutsOn(monday)
+
+        val without = data.addWorkout(monday, "hiit").removeWorkout(monday, planned.first()).removeWorkout(monday, "hiit")
+        assertEquals(planned.drop(1), without.workoutsOn(monday))
+        assertEquals(planned.drop(1), without.scheduledOn(monday))
+        // The rest of the plan is untouched.
+        assertEquals(data.workoutsOn(monday.plusWeeks(1)), without.workoutsOn(monday.plusWeeks(1)))
+
+        assertEquals(planned, without.addWorkout(monday, planned.first()).workoutsOn(monday))
+    }
+
+    @Test
+    fun aBlockCanBeRenamed() {
+        val data = AppData().addCycle("A", PROGRAMS.first().id, LocalDate.of(2026, 1, 5))
+        val id = data.cycles.single().id
+        assertEquals("Summer", data.renameCycle(id, " Summer ").cycles.single().name)
+        assertEquals("A", data.renameCycle(id, "  ").cycles.single().name)
+    }
+
+    @Test
+    fun theTrainingStreakSurvivesRestAndAPendingToday() {
+        val monday = LocalDate.of(2026, 1, 5)
+        var data = AppData().addCycle("A", PROGRAMS.first().id, monday)
+        assertEquals(0, trainingStreak(data, monday))
+        // Two full weeks, rest days included.
+        for (i in 0L..13L) {
+            val date = monday.plusDays(i)
+            data = data.withDay(date) { it.copy(done = data.workoutsOn(date).toSet()) }
+        }
+        val trained = (0L..13L).count { data.workoutsOn(monday.plusDays(it)).isNotEmpty() }
+        assertEquals(trained, trainingStreak(data, monday.plusDays(13)))
+        assertEquals(trained, trainingStreak(data, monday.plusDays(14)))
+        // A missed session ends it.
+        assertEquals(0, trainingStreak(data, monday.plusDays(16)))
+    }
 }

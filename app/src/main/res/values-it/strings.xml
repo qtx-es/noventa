@@ -89,6 +89,7 @@
     <string name="last_time">Ultima (%1$s): %2$s · tocca per ripetere</string>
     <string name="lets_go">FORZA!</string>
     <string name="live_start">Passo dopo passo</string>
+    <string name="only_track">Solo registrare</string>
     <string name="locale_tag">it</string>
     <string name="manage_account">Gestisci l’account sul web</string>
     <string name="max_weight">Peso massimo (%1$s)</string>
@@ -103,6 +104,8 @@
     <string name="nav_calendar">Calendario</string>
     <string name="nav_plans">Programmi</string>
     <string name="nav_progress">Progressi</string>
+    <string name="nav_settings">Opzioni</string>
+    <string name="units">Unità</string>
     <string name="never_uploaded">Non è ancora stato caricato nulla.</string>
     <string name="new_block">Nuovo</string>
     <string name="new_entry">NUOVA VOCE</string>
@@ -145,6 +148,8 @@
     <string name="reps">Ripetizioni</string>
     <string name="reminders">Promemoria</string>
     <string name="remove">Rimuovi</string>
+    <string name="remove_workout_q">Rimuovere %1$s?</string>
+    <string name="remove_workout_text">Quello che hai registrato resta. Aggiungilo di nuovo per vederlo.</string>
     <string name="remove_last">Togli l’ultima</string>
     <string name="replace_day">Esiste già una voce per quel giorno; salvando verrà sostituita.</string>
     <string name="reset_data">Azzera dati</string>
@@ -205,4 +210,18 @@
     <string name="wrong_code">Codice errato.</string>
     <string name="wrong_login">Nome utente o password errati.</string>
     <string name="wrong_password_reset">Password errata. Non è stato cancellato nulla.</string>
+    <string name="height">Altezza</string>
+    <string name="male">Uomo</string>
+    <string name="female">Donna</string>
+    <string name="profile">Altezza e sesso</string>
+    <string name="score_title">Il tuo voto</string>
+    <string name="score_needs">Aggiungi altezza e sesso per avere un voto.</string>
+    <string name="score_no_data">Registra il peso o la composizione corporea per vedere il voto.</string>
+    <string name="score_note">Indicativo, da intervalli generali per adulti; non è un parere medico.</string>
+    <string name="bmi">IMC</string>
+    <string name="level_low">Basso</string>
+    <string name="level_good">Bene</string>
+    <string name="level_high">Alto</string>
+    <string name="rename">Rinomina</string>
+    <string name="streak_training">Serie di allenamenti</string>
 </resources>

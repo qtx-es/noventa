@@ -19,11 +19,9 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
-import androidx.compose.material3.Checkbox
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -147,18 +145,9 @@ fun PlanEditor(model: TrackViewModel, plan: Program, onChange: (Program) -> Unit
     val clash = model.data.planClash(plan, LocalDate.now())
     BackHandler { onClose() }
 
-    Column(
-        Modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState()).padding(12.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
+    Panes(spacing = 8, first = {
         TextButton(onClick = onClose) { Text("‹ " + stringResource(R.string.cancel)) }
-        OutlinedTextField(
-            value = plan.name,
-            onValueChange = { onChange(plan.copy(name = it.take(60))) },
-            label = { Text(stringResource(R.string.plan_name)) },
-            singleLine = true,
-            modifier = Modifier.fillMaxWidth(),
-        )
+        TextBox(plan.name, { onChange(plan.copy(name = it.take(60))) }, stringResource(R.string.plan_name), Modifier.fillMaxWidth())
 
         SectionTitle(stringResource(R.string.weeks_title))
         FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -195,6 +184,7 @@ fun PlanEditor(model: TrackViewModel, plan: Program, onChange: (Program) -> Unit
             }
         }
 
+    }, second = {
         SectionTitle(stringResource(R.string.schedule_title))
         plan.order.forEachIndexed { position, kind ->
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -228,7 +218,7 @@ fun PlanEditor(model: TrackViewModel, plan: Program, onChange: (Program) -> Unit
             enabled = plan.name.isNotBlank() && clash == null,
             modifier = Modifier.fillMaxWidth(),
         ) { Text(stringResource(R.string.save)) }
-    }
+    })
 
     editingDay?.let { day ->
         DayDialog(dayName(day), plan.weeks[week][day], onDismiss = { editingDay = null }) { ids ->
@@ -244,20 +234,14 @@ private fun dayName(index: Int) = DayOfWeek.of(index + 1).getDisplayName(TextSty
 @Composable
 private fun DayDialog(title: String, ids: List<String>, onDismiss: () -> Unit, onChange: (List<String>) -> Unit) {
     val context = LocalContext.current
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(title) },
-        text = {
-            Column(Modifier.verticalScroll(rememberScrollState())) {
-                WORKOUTS.keys.forEach { id ->
-                    fun toggle() = onChange(if (id in ids) ids - id else (ids + id).take(6))
-                    Row(Modifier.fillMaxWidth().clickable { toggle() }, verticalAlignment = Alignment.CenterVertically) {
-                        Checkbox(checked = id in ids, onCheckedChange = { toggle() })
-                        Text(context.workoutName(id))
-                    }
-                }
-            }
-        },
-        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.done)) } },
+    ChoiceSheet(
+        title,
+        WORKOUTS.keys.toList(),
+        context::workoutName,
+        { it in ids },
+        { onChange(if (it in ids) ids - it else (ids + it).take(6)) },
+        onDismiss,
+        color = ::workoutColor,
+        several = true,
     )
 }

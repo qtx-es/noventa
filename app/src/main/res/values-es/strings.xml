@@ -89,6 +89,7 @@
     <string name="last_time">Última (%1$s): %2$s · tocar para repetir</string>
     <string name="lets_go">¡A POR ELLO!</string>
     <string name="live_start">Paso a paso</string>
+    <string name="only_track">Solo apuntar</string>
     <string name="locale_tag">es</string>
     <string name="manage_account">Gestionar mi cuenta en la web</string>
     <string name="max_weight">Peso máximo (%1$s)</string>
@@ -103,6 +104,8 @@
     <string name="nav_calendar">Calendario</string>
     <string name="nav_plans">Entrenos</string>
     <string name="nav_progress">Progreso</string>
+    <string name="nav_settings">Ajustes</string>
+    <string name="units">Unidades</string>
     <string name="never_uploaded">Aún no se ha subido nada.</string>
     <string name="new_block">Nuevo</string>
     <string name="new_entry">NUEVA ENTRADA</string>
@@ -145,6 +148,8 @@
     <string name="reps">Repeticiones</string>
     <string name="reminders">Recordatorios</string>
     <string name="remove">Quitar</string>
+    <string name="remove_workout_q">¿Quitar %1$s?</string>
+    <string name="remove_workout_text">Lo que has apuntado se conserva. Vuelve a añadirlo para verlo.</string>
     <string name="remove_last">Quitar la última</string>
     <string name="replace_day">Ya hay una entrada ese día; al guardar se sustituye.</string>
     <string name="reset_data">Resetear datos</string>
@@ -205,4 +210,18 @@
     <string name="wrong_code">Código incorrecto.</string>
     <string name="wrong_login">Usuario o contraseña incorrectos.</string>
     <string name="wrong_password_reset">Contraseña incorrecta. No se ha borrado nada.</string>
+    <string name="height">Altura</string>
+    <string name="male">Hombre</string>
+    <string name="female">Mujer</string>
+    <string name="profile">Altura y sexo</string>
+    <string name="score_title">Tu nota</string>
+    <string name="score_needs">Añade tu altura y tu sexo para tener una nota.</string>
+    <string name="score_no_data">Apunta tu peso o tu composición corporal para ver tu nota.</string>
+    <string name="score_note">Orientativo, según rangos generales de adultos; no es consejo médico.</string>
+    <string name="bmi">IMC</string>
+    <string name="level_low">Bajo</string>
+    <string name="level_good">Bien</string>
+    <string name="level_high">Alto</string>
+    <string name="rename">Renombrar</string>
+    <string name="streak_training">Racha entrenando</string>
 </resources>

@@ -1,5 +1,7 @@
 package app.noventa
 
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.annotation.StringRes
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -32,6 +34,7 @@ private enum class Range(@StringRes val label: Int) {
     PLAN(R.string.range_plan), QUARTER(R.string.range_12w), YEAR(R.string.range_year), ALL(R.string.range_all)
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun ProgressScreen(model: TrackViewModel) {
     val context = LocalContext.current
@@ -63,71 +66,11 @@ fun ProgressScreen(model: TrackViewModel) {
     val count = maxOf(periods.size, otherPeriods?.size ?: 0)
     val selected = (picked ?: current).coerceIn(0, maxOf(count - 1, 0))
 
-    Column(
-        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(12.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp),
-    ) {
-        Text(stringResource(R.string.progress_title), style = MaterialTheme.typography.headlineSmall)
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Range.entries.forEach {
-                FilterChip(selected = range == it, onClick = { range = it }, label = { Text(stringResource(it.label)) })
-            }
-        }
-        if (range == Range.PLAN) {
-            if (cycle == null) {
-                Text(stringResource(R.string.no_blocks_range))
-                return@Column
-            }
-            Column {
-                Picker(cycle.name, data.cycles, { it.name }) { cycleId = it.id }
-                if (data.cycles.size > 1) {
-                    Picker(
-                        stringResource(R.string.compare_with, other?.name ?: stringResource(R.string.nothing)),
-                        listOf<Cycle?>(null) + data.cycles.filter { it.id != cycle.id },
-                        { it?.name ?: context.getString(R.string.nothing) },
-                    ) { otherId = it?.id }
-                }
-            }
-        }
+    val side = isLandscape()
+    val planless = range == Range.PLAN && cycle == null
 
-        Summary(data, values, today, units.weight)
-
-        @Composable
-        fun chart(title: String, bars: Boolean, of: (Stat) -> Number?) {
-            // Charts with nothing to show are left out.
-            if ((values + compared.orEmpty()).none { of(it) != null }) return
-            val series = listOfNotNull(
-                Series(cycle?.name.orEmpty(), values.map { of(it)?.toDouble() }),
-                compared?.let { list -> Series(other.name, list.map { of(it)?.toDouble() }) },
-            )
-            PeriodChart(title, periods, series, bars, selected) { picked = it }
-        }
-
-        SectionTitle(stringResource(R.string.sec_body))
-        chart(stringResource(R.string.avg_weight, units.weight.symbol), bars = false) { it.weight }
-        chart(stringResource(R.string.fat_pct), bars = false) { it.fat }
-        chart(stringResource(R.string.muscle_pct), bars = false) { it.muscle }
-        chart(stringResource(R.string.water_pct), bars = false) { it.water }
-
-        SectionTitle(stringResource(R.string.sec_habits))
-        chart(stringResource(R.string.days_ate_well), bars = true) { it.ateWell }
-        chart(stringResource(R.string.days_no_alcohol), bars = true) { it.dry }
-
-        SectionTitle(stringResource(R.string.sec_training))
-        chart(stringResource(R.string.sessions_done), bars = true) { it.done }
-        chart(stringResource(R.string.total_reps), bars = true) { it.reps }
-        chart(stringResource(R.string.cardio_minutes), bars = true) { it.minutes }
-        // Each activity on its own: metres rowed and kilometres cycled do not add up.
-        ACTIVITIES.forEach { activity ->
-            chart(
-                "${stringResource(R.string.distance)} · ${context.activityName(activity)} (${units.distance(activity).symbol})",
-                bars = true,
-            ) { it.distance[activity] }
-        }
-        ExerciseCharts(data, periods, otherPeriods, cycle?.name.orEmpty(), other?.name.orEmpty(), selected, units.weight) {
-            picked = it
-        }
-
+    @Composable
+    fun Figures() {
         SectionTitle(stringResource(R.string.sec_figures))
         Table(
             header = listOf("", stringResource(R.string.weight), stringResource(R.string.sessions), stringResource(R.string.food), stringResource(R.string.th_dry)),
@@ -143,6 +86,74 @@ fun ProgressScreen(model: TrackViewModel) {
             selected = selected,
         ) { picked = it }
     }
+
+    Panes(spacing = 14, first = {
+        Text(stringResource(R.string.progress_title), style = MaterialTheme.typography.headlineSmall)
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Range.entries.forEach {
+                FilterChip(selected = range == it, onClick = { range = it }, label = { Text(stringResource(it.label)) })
+            }
+        }
+        if (planless) {
+            Text(stringResource(R.string.no_blocks_range))
+        } else {
+            if (range == Range.PLAN && cycle != null) {
+                Column {
+                    Picker(cycle.name, data.cycles, { it.name }) { cycleId = it.id }
+                    if (data.cycles.size > 1) {
+                        Picker(
+                            stringResource(R.string.compare_with, other?.name ?: stringResource(R.string.nothing)),
+                            listOf<Cycle?>(null) + data.cycles.filter { it.id != cycle.id },
+                            { it?.name ?: context.getString(R.string.nothing) },
+                        ) { otherId = it?.id }
+                    }
+                }
+            }
+            Summary(data, values, today, units.weight)
+            // Lying down, the table stays beside the charts it spells out.
+            if (side) Figures()
+        }
+    }, second = {
+        if (!planless) {
+            @Composable
+            fun chart(title: String, bars: Boolean, of: (Stat) -> Number?) {
+                // Charts with nothing to show are left out.
+                if ((values + compared.orEmpty()).none { of(it) != null }) return
+                val series = listOfNotNull(
+                    Series(cycle?.name.orEmpty(), values.map { of(it)?.toDouble() }),
+                    compared?.let { list -> Series(other.name, list.map { of(it)?.toDouble() }) },
+                )
+                PeriodChart(title, periods, series, bars, selected) { picked = it }
+            }
+
+            SectionTitle(stringResource(R.string.sec_body))
+            chart(stringResource(R.string.avg_weight, units.weight.symbol), bars = false) { it.weight }
+            chart(stringResource(R.string.fat_pct), bars = false) { it.fat }
+            chart(stringResource(R.string.muscle_pct), bars = false) { it.muscle }
+            chart(stringResource(R.string.water_pct), bars = false) { it.water }
+
+            SectionTitle(stringResource(R.string.sec_habits))
+            chart(stringResource(R.string.days_ate_well), bars = true) { it.ateWell }
+            chart(stringResource(R.string.days_no_alcohol), bars = true) { it.dry }
+
+            SectionTitle(stringResource(R.string.sec_training))
+            chart(stringResource(R.string.sessions_done), bars = true) { it.done }
+            chart(stringResource(R.string.total_reps), bars = true) { it.reps }
+            chart(stringResource(R.string.cardio_minutes), bars = true) { it.minutes }
+            // Each activity on its own: metres rowed and kilometres cycled do not add up.
+            ACTIVITIES.forEach { activity ->
+                chart(
+                    "${stringResource(R.string.distance)} · ${context.activityName(activity)} (${units.distance(activity).symbol})",
+                    bars = true,
+                ) { it.distance[activity] }
+            }
+            ExerciseCharts(data, periods, otherPeriods, cycle?.name.orEmpty(), other?.name.orEmpty(), selected, units.weight) {
+                picked = it
+            }
+
+            if (!side) Figures()
+        }
+    })
 }
 
 private fun percent(part: Int, whole: Int) = if (whole == 0) "—" else "${part * 100 / whole} %"

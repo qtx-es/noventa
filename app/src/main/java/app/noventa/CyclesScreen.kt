@@ -1,5 +1,9 @@
 package app.noventa
 
+import androidx.compose.ui.Alignment
+import androidx.compose.material3.RadioButton
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.runtime.rememberCoroutineScope
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.launch
@@ -10,7 +14,6 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -23,13 +26,9 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SelectableDates
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -47,23 +46,16 @@ import java.time.LocalDate
 
 private fun LocalDate.pretty() = show("yMMMd")
 
-/** A button that opens a list to choose from. */
+/** A field that opens a list to choose from. */
 @Composable
 fun <T> Picker(current: String, options: List<T>, label: (T) -> String, onPick: (T) -> Unit) {
     var open by remember { mutableStateOf(false) }
-    Box {
-        OutlinedButton(onClick = { open = true }, Modifier.fillMaxWidth()) { Text("$current  ▾") }
-        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
-            options.forEach { option ->
-                DropdownMenuItem(
-                    text = { Text(label(option)) },
-                    onClick = {
-                        open = false
-                        onPick(option)
-                    },
-                )
-            }
-        }
+    SelectField(current, { open = true })
+    if (open) {
+        ChoiceSheet(current, options, label, { label(it) == current }, {
+            open = false
+            onPick(it)
+        }, { open = false })
     }
 }
 
@@ -78,6 +70,7 @@ fun CyclesScreen(model: TrackViewModel) {
     var startText by rememberSaveable { mutableStateOf(comingMonday(LocalDate.now()).toString()) }
     var picking by rememberSaveable { mutableStateOf(false) }
     var deleting by rememberSaveable { mutableStateOf<Int?>(null) }
+    var renaming by rememberSaveable { mutableStateOf<Int?>(null) }
     val start = LocalDate.parse(startText)
     val program = data.programs.firstOrNull { it.id == programId } ?: PROGRAMS.first()
     val clash = data.overlapping(program.id, start)
@@ -87,23 +80,27 @@ fun CyclesScreen(model: TrackViewModel) {
         return
     }
 
-    Column(
-        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(12.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
+    Panes(spacing = 8, first = {
         Text(stringResource(R.string.plans_title), style = MaterialTheme.typography.headlineSmall)
         SectionTitle(stringResource(R.string.new_block))
-        OutlinedTextField(
-            value = name,
-            onValueChange = { name = it.take(40) },
-            label = { Text(stringResource(R.string.name_optional)) },
-            singleLine = true,
-            modifier = Modifier.fillMaxWidth(),
-        )
-        Picker(context.programName(program), data.programs, context::programName) { programId = it.id }
-        OutlinedButton(onClick = { picking = true }, Modifier.fillMaxWidth()) {
-            Text(stringResource(R.string.starts_monday, start.pretty()))
+        TextBox(name, { name = it.take(40) }, stringResource(R.string.name_optional), Modifier.fillMaxWidth())
+        // Each plan is a card, with the colours of its first week.
+        data.programs.forEach {
+            val on = it.id == program.id
+            Card(
+                Modifier.fillMaxWidth().selectable(selected = on) { programId = it.id },
+                border = if (on) BorderStroke(2.dp, MaterialTheme.colorScheme.primary) else null,
+            ) {
+                Column(Modifier.padding(horizontal = 14.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(context.programName(it), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+                        RadioButton(selected = on, onClick = null)
+                    }
+                    WeekStrip(it.weeks[it.order.first()])
+                }
+            }
         }
+        SelectField(stringResource(R.string.starts_monday, start.pretty()), { picking = true }, icon = R.drawable.ic_calendar)
         if (clash != null) {
             Text(stringResource(R.string.overlaps, clash.name), color = MaterialTheme.colorScheme.error)
         }
@@ -115,9 +112,10 @@ fun CyclesScreen(model: TrackViewModel) {
                 name = ""
             },
             enabled = clash == null,
-            modifier = Modifier.fillMaxWidth(),
-        ) { Text(stringResource(R.string.create)) }
+            modifier = Modifier.fillMaxWidth().height(54.dp),
+        ) { Text(stringResource(R.string.create), style = MaterialTheme.typography.titleMedium) }
 
+    }, second = {
         if (data.cycles.isNotEmpty()) SectionTitle(stringResource(R.string.my_blocks))
         val today = LocalDate.now()
         data.cycles.asReversed().forEach { cycle ->
@@ -135,19 +133,42 @@ fun CyclesScreen(model: TrackViewModel) {
                         modifier = Modifier.fillMaxWidth().padding(top = 8.dp).height(6.dp),
                         drawStopIndicator = {},
                     )
-                    TextButton(onClick = { deleting = cycle.id }) { Text(stringResource(R.string.delete)) }
+                    Row {
+                        TextButton(onClick = { renaming = cycle.id }) { Text(stringResource(R.string.rename)) }
+                        TextButton(onClick = { deleting = cycle.id }) { Text(stringResource(R.string.delete)) }
+                    }
                 }
             }
         }
 
         MyPlans(model) { draft = it.toJson() }
-    }
+    })
 
     if (picking) {
         MondayPicker(start, onDismiss = { picking = false }) {
             startText = it.toString()
             picking = false
         }
+    }
+    data.cycles.firstOrNull { it.id == renaming }?.let { cycle ->
+        var typed by rememberSaveable(cycle.id) { mutableStateOf(cycle.name) }
+        AlertDialog(
+            onDismissRequest = { renaming = null },
+            title = { Text(stringResource(R.string.rename)) },
+            text = {
+                TextBox(typed, { typed = it.take(40) }, stringResource(R.string.name_optional).substringBefore(" ("))
+            },
+            confirmButton = {
+                TextButton(
+                    enabled = typed.isNotBlank(),
+                    onClick = {
+                        model.update { it.renameCycle(cycle.id, typed) }
+                        renaming = null
+                    },
+                ) { Text(stringResource(R.string.save)) }
+            },
+            dismissButton = { TextButton(onClick = { renaming = null }) { Text(stringResource(R.string.cancel)) } },
+        )
     }
     data.cycles.firstOrNull { it.id == deleting }?.let { cycle ->
         AlertDialog(
@@ -185,5 +206,5 @@ private fun MondayPicker(initial: LocalDate, onDismiss: () -> Unit, onPick: (Loc
             }) { Text(stringResource(R.string.ok)) }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
-    ) { DatePicker(state) }
+    ) { DatePicker(state, Modifier.verticalScroll(rememberScrollState())) }
 }

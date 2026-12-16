@@ -89,6 +89,7 @@
     <string name="last_time">पिछली बार (%1$s): %2$s · दोहराने के लिए टैप करें</string>
     <string name="lets_go">चलो शुरू करें!</string>
     <string name="live_start">एक-एक करके</string>
+    <string name="only_track">सिर्फ़ दर्ज करें</string>
     <string name="locale_tag">hi</string>
     <string name="manage_account">वेब पर खाता संभालें</string>
     <string name="max_weight">अधिकतम वज़न (%1$s)</string>
@@ -103,6 +104,8 @@
     <string name="nav_calendar">कैलेंडर</string>
     <string name="nav_plans">योजनाएँ</string>
     <string name="nav_progress">प्रगति</string>
+    <string name="nav_settings">सेटिंग</string>
+    <string name="units">इकाइयाँ</string>
     <string name="never_uploaded">अभी कुछ अपलोड नहीं हुआ।</string>
     <string name="new_block">नया</string>
     <string name="new_entry">नई प्रविष्टि</string>
@@ -145,6 +148,8 @@
     <string name="reps">दोहराव</string>
     <string name="reminders">रिमाइंडर</string>
     <string name="remove">निकालें</string>
+    <string name="remove_workout_q">%1$s हटाएँ?</string>
+    <string name="remove_workout_text">आपका दर्ज किया हुआ बना रहेगा। उसे देखने के लिए इसे दोबारा जोड़ें।</string>
     <string name="remove_last">आख़िरी हटाएँ</string>
     <string name="replace_day">उस दिन की प्रविष्टि पहले से है; सहेजने पर बदल जाएगी।</string>
     <string name="reset_data">डेटा रीसेट करें</string>
@@ -205,4 +210,18 @@
     <string name="wrong_code">गलत कोड।</string>
     <string name="wrong_login">गलत उपयोगकर्ता नाम या पासवर्ड।</string>
     <string name="wrong_password_reset">गलत पासवर्ड। कुछ नहीं हटाया गया।</string>
+    <string name="height">ऊँचाई</string>
+    <string name="male">पुरुष</string>
+    <string name="female">महिला</string>
+    <string name="profile">ऊँचाई और लिंग</string>
+    <string name="score_title">आपका स्कोर</string>
+    <string name="score_needs">स्कोर पाने के लिए अपनी ऊँचाई और लिंग जोड़ें।</string>
+    <string name="score_no_data">स्कोर देखने के लिए अपना वज़न या शरीर की बनावट दर्ज करें।</string>
+    <string name="score_note">वयस्कों की सामान्य सीमाओं पर आधारित अनुमान, चिकित्सा सलाह नहीं।</string>
+    <string name="bmi">BMI</string>
+    <string name="level_low">कम</string>
+    <string name="level_good">ठीक</string>
+    <string name="level_high">अधिक</string>
+    <string name="rename">नाम बदलें</string>
+    <string name="streak_training">ट्रेनिंग का सिलसिला</string>
 </resources>

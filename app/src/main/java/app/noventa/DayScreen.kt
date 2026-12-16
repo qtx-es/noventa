@@ -1,5 +1,11 @@
 package app.noventa
 
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.material3.AlertDialog
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.clickable
@@ -19,8 +25,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CheckboxDefaults
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -60,46 +64,64 @@ fun DayScreen(model: TrackViewModel, date: LocalDate, onBack: () -> Unit) {
         LiveScreen(model, date, it) { live = null }
         return
     }
+    var track by rememberSaveable(date.toString(), "track") { mutableStateOf<String?>(null) }
+    WORKOUTS[track]?.let {
+        TrackScreen(model, date, it) { track = null }
+        return
+    }
 
-    LazyColumn(
-        Modifier.fillMaxSize().imePadding(),
-        contentPadding = PaddingValues(8.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        item {
-            TextButton(onClick = onBack) { Text("‹ " + stringResource(R.string.nav_calendar)) }
-            Hero(mainWorkout(ids)?.let(::workoutColor) ?: MaterialTheme.colorScheme.primary) {
-                Text(
-                    date.show("EEEEdMMMM").capitalized(),
-                    style = MaterialTheme.typography.headlineMedium,
-                )
-                data.cycleOn(date)?.let {
-                    Text(stringResource(R.string.block_week, it.name, it.dayIndex(date)!! / 7 + 1, it.weeks))
+    val side = isLandscape()
+    fun LazyListScope.add() = item {
+        AddWorkout(exclude = ids) { workout ->
+            model.update { it.addWorkout(date, workout.id) }
+        }
+    }
+    // A tablet always keeps room under the sessions to show what they are made of;
+    // a phone shows it only where the page leaves a gap.
+    val tablet = !isPhone()
+    Column(Modifier.fillMaxSize()) {
+        Box(if (tablet) Modifier.weight(1f) else Modifier) {
+        LazyPanes(firstWeight = if (isShort()) 0.72f else 0.5f, wrap = !tablet, first = {
+            item {
+                TextButton(onClick = onBack, if (isPhone()) Modifier.height(36.dp) else Modifier) { Text("‹ " + stringResource(R.string.nav_calendar)) }
+                Hero(mainWorkout(ids)?.let(::workoutColor) ?: MaterialTheme.colorScheme.primary, isPhone()) {
+                    Text(
+                        date.show("EEEEdMMMM").capitalized(),
+                        style = MaterialTheme.typography.run { if (isPhone()) titleLarge else headlineMedium },
+                    )
+                    data.cycleOn(date)?.let {
+                        Text(stringResource(R.string.block_week, it.name, it.dayIndex(date)!! / 7 + 1, it.weeks))
+                    }
+                    Text(
+                        if (ids.isEmpty()) stringResource(R.string.day_rest)
+                        else stringResource(R.string.day_done, ids.count { it in data.day(date).done }, ids.size),
+                    )
                 }
-                Text(
-                    if (ids.isEmpty()) stringResource(R.string.day_rest)
-                    else stringResource(R.string.day_done, ids.count { it in data.day(date).done }, ids.size),
-                )
             }
+            item { HabitsCard(model, date) }
+            if (side) add()
+        }, second = {
+            items(ids, key = { it }) { id ->
+                WORKOUTS[id]?.let { WorkoutCard(model, date, it, onLive = { live = id }, onTrack = { track = id }) }
+            }
+            if (!side) add()
+        })
         }
-        item { HabitsCard(model, date) }
-        items(ids, key = { it }) { id ->
-            WORKOUTS[id]?.let { WorkoutCard(model, date, it) { live = id } }
-        }
-        item {
-            AddWorkout(exclude = ids) { workout ->
-                model.update { all -> all.withDay(date) { it.copy(extra = it.extra + workout.id) } }
+        if (tablet) {
+            ExerciseCarousel(ids)
+        } else {
+            BoxWithConstraints(Modifier.weight(1f).fillMaxWidth(), Alignment.BottomCenter) {
+                if (maxHeight >= 150.dp) ExerciseCarousel(ids, minOf(maxHeight, 320.dp))
             }
         }
     }
 }
 
 @Composable
-private fun WorkoutCard(model: TrackViewModel, date: LocalDate, workout: Workout, onLive: () -> Unit) {
+private fun WorkoutCard(model: TrackViewModel, date: LocalDate, workout: Workout, onLive: () -> Unit, onTrack: () -> Unit) {
     val context = LocalContext.current
     val data = model.data
     val done = workout.id in data.day(date).done
-    var expanded by rememberSaveable(date.toString(), workout.id) { mutableStateOf(false) }
 
     val color = workoutColor(workout.id)
     fun isFilled(step: Step) =
@@ -112,18 +134,11 @@ private fun WorkoutCard(model: TrackViewModel, date: LocalDate, workout: Workout
         // A stripe of the session colour down the left side.
         Column(
             Modifier.drawBehind { drawRect(color, size = Size(6.dp.toPx(), size.height)) }
-                .padding(start = 14.dp, end = 10.dp, top = 6.dp, bottom = 6.dp),
+                .padding(start = 14.dp, end = 10.dp, top = if (isPhone()) 4.dp else 6.dp, bottom = if (isPhone()) 2.dp else 6.dp),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Column(
-                    Modifier.weight(1f)
-                        .clickable(enabled = workout.exercises.isNotEmpty()) { expanded = !expanded }
-                        .padding(vertical = 8.dp),
-                ) {
-                    Text(
-                        context.workoutName(workout.id) + if (workout.exercises.isEmpty()) "" else if (expanded) "  ▴" else "  ▾",
-                        style = MaterialTheme.typography.titleLarge,
-                    )
+                Column(Modifier.weight(1f).padding(vertical = if (isPhone()) 2.dp else 8.dp)) {
+                    Text(context.workoutName(workout.id), style = MaterialTheme.typography.titleLarge)
                     if (total > 0) {
                         Text(
                             stringResource(R.string.sets_filled, filled, total),
@@ -131,6 +146,28 @@ private fun WorkoutCard(model: TrackViewModel, date: LocalDate, workout: Workout
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
+                }
+                val remove = stringResource(R.string.remove)
+                var asking by rememberSaveable(date.toString(), workout.id) { mutableStateOf(false) }
+                TextButton(
+                    onClick = { asking = true },
+                    modifier = Modifier.semantics { contentDescription = remove },
+                ) {
+                    Text("✕", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                if (asking) {
+                    AlertDialog(
+                        onDismissRequest = { asking = false },
+                        title = { Text(stringResource(R.string.remove_workout_q, context.workoutName(workout.id))) },
+                        text = { Text(stringResource(R.string.remove_workout_text)) },
+                        confirmButton = {
+                            TextButton(onClick = {
+                                asking = false
+                                model.update { it.removeWorkout(date, workout.id) }
+                            }) { Text(remove) }
+                        },
+                        dismissButton = { TextButton(onClick = { asking = false }) { Text(stringResource(R.string.cancel)) } },
+                    )
                 }
                 Checkbox(
                     checked = done,
@@ -153,34 +190,14 @@ private fun WorkoutCard(model: TrackViewModel, date: LocalDate, workout: Workout
                     drawStopIndicator = {},
                 )
             }
-            if (workout.steps.isNotEmpty() && workout.id !in CARDIO) {
-                Button(onClick = onLive, Modifier.fillMaxWidth().padding(top = 10.dp)) {
-                    Text("▶  " + stringResource(R.string.live_start))
+            if (workout.exercises.isNotEmpty()) {
+                OutlinedButton(onClick = onTrack, Modifier.fillMaxWidth().padding(top = if (isPhone()) 4.dp else 10.dp)) {
+                    Text(stringResource(R.string.only_track))
                 }
             }
-            if (expanded && workout.id in CARDIO) {
-                CardioRows(model, date, workout)
-            } else if (expanded) {
-                workout.steps.forEachIndexed { index, step ->
-                    val (exercise, round) = step
-                    if (exercise.optional && workout.steps.getOrNull(index - 1)?.exercise?.optional != true) {
-                        Text(
-                            stringResource(R.string.optional),
-                            Modifier.padding(top = 20.dp),
-                            style = MaterialTheme.typography.titleLarge,
-                            color = color,
-                        )
-                    }
-                    Row(Modifier.padding(top = 16.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Text("${index + 1}", color = color, style = MaterialTheme.typography.headlineSmall)
-                        Text(
-                            context.exerciseName(exercise.name) +
-                                if (workout.rounds(exercise) > 1) " · R${round + 1}" else "",
-                            Modifier.padding(start = 10.dp),
-                            style = MaterialTheme.typography.titleMedium,
-                        )
-                    }
-                    SetRow(model, date, setKey(workout, exercise, round), exercise)
+            if (workout.steps.isNotEmpty() && workout.id !in CARDIO) {
+                Button(onClick = onLive, Modifier.fillMaxWidth()) {
+                    Text("▶  " + stringResource(R.string.live_start))
                 }
             }
         }
@@ -235,18 +252,19 @@ fun SetRow(model: TrackViewModel, date: LocalDate, key: String, exercise: Exerci
 private fun AddWorkout(exclude: List<String>, onAdd: (Workout) -> Unit) {
     val context = LocalContext.current
     var open by remember { mutableStateOf(false) }
-    Box {
-        OutlinedButton(onClick = { open = true }, Modifier.fillMaxWidth()) { Text(stringResource(R.string.add_workout)) }
-        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
-            WORKOUTS.values.filter { it.id !in exclude }.forEach { workout ->
-                DropdownMenuItem(
-                    text = { Text(context.workoutName(workout.id)) },
-                    onClick = {
-                        open = false
-                        onAdd(workout)
-                    },
-                )
-            }
-        }
+    OutlinedButton(onClick = { open = true }, Modifier.fillMaxWidth()) { Text(stringResource(R.string.add_workout)) }
+    if (open) {
+        ChoiceSheet(
+            stringResource(R.string.add_workout),
+            WORKOUTS.values.filter { it.id !in exclude },
+            { context.workoutName(it.id) },
+            { false },
+            {
+                open = false
+                onAdd(it)
+            },
+            { open = false },
+            color = { workoutColor(it.id) },
+        )
     }
 }

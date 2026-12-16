@@ -99,7 +99,7 @@ const doneNames = (log) => log.done.map((w) => {
   const activity = CARDIO.has(w) && ACTIVITIES.find(([id]) => id === log.activities?.[w]);
   return activity ? `${workoutName(w)} (${activity[2]()})` : workoutName(w);
 }).join(', ');
-const scheduledOn = (date) => { const c = cycleOn(date); return c ? c.program.days[c.index] : []; };
+const scheduledOn = (date) => { const c = cycleOn(date); const removed = dayLog(iso(date)).removed ?? []; return c ? c.program.days[c.index].filter((w) => !removed.includes(w)) : []; };
 
 function firstDate() {
   const keys = [...Object.keys(data.days ?? {}), ...Object.keys(data.measures ?? {}), ...(data.cycles ?? []).map((c) => c.start)].sort();

@@ -102,9 +102,9 @@ fun stats(data: AppData, periods: List<Period>, today: LocalDate): List<Stat> = 
     Stat(
         period = period,
         done = if (past.isEmpty()) null else logs.sumOf { it.done.size },
-        scheduled = past.sumOf { data.cycleOn(it)?.scheduled(it)?.size ?: 0 },
+        scheduled = past.sumOf { data.scheduledOn(it).size },
         scheduledDone = past.sumOf { date ->
-            data.cycleOn(date)?.scheduled(date)?.count { it in data.day(date).done } ?: 0
+            data.scheduledOn(date).count { it in data.day(date).done }
         },
         reps = sets.filter { it.key.substringBefore('/') !in CARDIO && !isTimed(it.key) }
             .flatMap { it.value.counts() }.sumOrNull(),
@@ -130,6 +130,27 @@ fun streak(data: AppData, today: LocalDate, habit: (DayLog) -> Boolean?): Int {
     var count = 0
     while (habit(data.day(date)) == true) {
         count++
+        date = date.minusDays(1)
+    }
+    return count
+}
+
+/**
+ * Training days in a row, up to [today], with every session done. Rest days of
+ * a plan neither count nor break it, and today only breaks it once it is past.
+ */
+fun trainingStreak(data: AppData, today: LocalDate): Int {
+    val first = (data.days.keys + data.cycles.map { it.start }).minOrNull()?.let(LocalDate::parse) ?: return 0
+    var count = 0
+    var date = today
+    while (date >= first) {
+        val ids = data.workoutsOn(date)
+        when {
+            ids.isNotEmpty() && data.day(date).done.containsAll(ids) -> count++
+            date == today -> {}
+            // Outside any plan, a day with nothing done ends the run.
+            ids.isNotEmpty() || data.cycleOn(date) == null -> break
+        }
         date = date.minusDays(1)
     }
     return count

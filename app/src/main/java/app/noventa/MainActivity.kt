@@ -1,5 +1,14 @@
 package app.noventa
 
+import androidx.compose.material3.NavigationRailItem
+import androidx.compose.material3.NavigationRail
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.Row
 import androidx.annotation.StringRes
 import androidx.compose.ui.res.stringResource
 import android.graphics.Color
@@ -60,6 +69,7 @@ private enum class Tab(@StringRes val label: Int, val icon: Int) {
     MEASURES(R.string.nav_body, R.drawable.ic_scale),
     PROGRESS(R.string.nav_progress, R.drawable.ic_progress),
     CYCLES(R.string.nav_plans, R.drawable.ic_dumbbell),
+    SETTINGS(R.string.nav_settings, R.drawable.ic_settings),
 }
 
 @Composable
@@ -69,36 +79,59 @@ private fun NoventaApp(model: TrackViewModel) {
     val date = open?.let(LocalDate::parse)
     var server by rememberSaveable { mutableStateOf(false) }
 
-    Scaffold(
-        bottomBar = {
-            if (date == null && !server) {
-                NavigationBar {
-                    Tab.entries.forEach {
-                        NavigationBarItem(
-                            selected = tab == it,
-                            onClick = { tab = it },
-                            icon = { Icon(painterResource(it.icon), contentDescription = null) },
-                            label = { Text(stringResource(it.label), maxLines = 1) },
-                        )
+    // Upright the tabs go along the bottom; lying down, along the side, where height is not wasted.
+    val tabs = date == null && !server
+    val side = isLandscape()
+    Row(Modifier.fillMaxSize()) {
+        if (tabs && side) {
+            NavigationRail(windowInsets = WindowInsets.safeDrawing.only(WindowInsetsSides.Start + WindowInsetsSides.Vertical)) {
+                Spacer(Modifier.weight(1f))
+                Tab.entries.forEach {
+                    NavigationRailItem(
+                        selected = tab == it,
+                        onClick = { tab = it },
+                        icon = { Icon(painterResource(it.icon), contentDescription = null) },
+                        label = { Text(stringResource(it.label), maxLines = 1) },
+                    )
+                }
+                Spacer(Modifier.weight(1f))
+            }
+        }
+        Scaffold(
+            modifier = Modifier.weight(1f)
+                .then(if (tabs && side) Modifier.consumeWindowInsets(WindowInsets.safeDrawing.only(WindowInsetsSides.Start)) else Modifier),
+            contentWindowInsets = WindowInsets.safeDrawing,
+            bottomBar = {
+                if (tabs && !side) {
+                    NavigationBar {
+                        Tab.entries.forEach {
+                            NavigationBarItem(
+                                selected = tab == it,
+                                onClick = { tab = it },
+                                icon = { Icon(painterResource(it.icon), contentDescription = null) },
+                                label = { Text(stringResource(it.label), maxLines = 1) },
+                            )
+                        }
                     }
                 }
-            }
-        },
-    ) { padding ->
-        Box(Modifier.padding(padding).consumeWindowInsets(padding)) {
-            if (server) {
-                BackHandler { server = false }
-                SyncScreen(model) { server = false }
-            } else if (date != null) {
-                BackHandler { open = null }
-                DayScreen(model, date, onBack = { open = null })
-            } else {
-                BackHandler(enabled = tab != Tab.CALENDAR) { tab = Tab.CALENDAR }
-                when (tab) {
-                    Tab.CALENDAR -> CalendarScreen(model, { open = it.toString() }, { tab = Tab.CYCLES }) { server = true }
-                    Tab.MEASURES -> MeasuresScreen(model)
-                    Tab.PROGRESS -> ProgressScreen(model)
-                    Tab.CYCLES -> CyclesScreen(model)
+            },
+        ) { padding ->
+            Box(Modifier.padding(padding).consumeWindowInsets(padding)) {
+                if (server) {
+                    BackHandler { server = false }
+                    SyncScreen(model) { server = false }
+                } else if (date != null) {
+                    BackHandler { open = null }
+                    DayScreen(model, date, onBack = { open = null })
+                } else {
+                    BackHandler(enabled = tab != Tab.CALENDAR) { tab = Tab.CALENDAR }
+                    when (tab) {
+                        Tab.CALENDAR -> CalendarScreen(model, { open = it.toString() }, { tab = Tab.CYCLES })
+                        Tab.MEASURES -> MeasuresScreen(model)
+                        Tab.PROGRESS -> ProgressScreen(model)
+                        Tab.CYCLES -> CyclesScreen(model)
+                        Tab.SETTINGS -> SettingsScreen(model) { server = true }
+                    }
                 }
             }
         }

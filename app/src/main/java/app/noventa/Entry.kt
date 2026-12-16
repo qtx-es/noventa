@@ -1,5 +1,14 @@
 package app.noventa
 
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -77,6 +86,29 @@ private val KEEP_SWIPES = object : NestedScrollConnection {
     override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource) = Offset(available.x, 0f)
 }
 
+/** Fades out each end of a strip that goes on past it. */
+internal fun Modifier.fadeWhereThereIsMore(strip: LazyListState) =
+    // Drawn apart, so that the fade erases the strip and not what is behind it.
+    graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }.drawWithContent {
+        drawContent()
+        val wide = 48.dp.toPx()
+        val rtl = layoutDirection == LayoutDirection.Rtl
+        val left = if (rtl) strip.canScrollForward else strip.canScrollBackward
+        val right = if (rtl) strip.canScrollBackward else strip.canScrollForward
+        if (left) {
+            drawRect(Brush.horizontalGradient(listOf(Color.Transparent, Color.Black), 0f, wide), size = Size(wide, size.height), blendMode = BlendMode.DstIn)
+        }
+        if (right) {
+            val from = size.width - wide
+            drawRect(
+                Brush.horizontalGradient(listOf(Color.Black, Color.Transparent), from, size.width),
+                topLeft = Offset(from, 0f),
+                size = Size(wide, size.height),
+                blendMode = BlendMode.DstIn,
+            )
+        }
+    }
+
 /**
  * One figure to fill in: a tap on the strip writes it, a tap on the big number
  * types any other. [value] and [last] are written in [unit]; [last], what was done
@@ -108,7 +140,8 @@ fun ValuePicker(
         }
     }
 
-    Column(Modifier.fillMaxWidth().padding(top = 8.dp)) {
+    val short = isShort()
+    Column(Modifier.fillMaxWidth().padding(top = if (short) 0.dp else 8.dp)) {
         Row(
             Modifier.fillMaxWidth().clickable { typing = true },
             verticalAlignment = Alignment.Bottom,
@@ -117,12 +150,12 @@ fun ValuePicker(
             Text(label, style = MaterialTheme.typography.titleMedium)
             Text(
                 if (value.isBlank()) "—" else value + (unit?.let { " $it" } ?: ""),
-                style = MaterialTheme.typography.headlineMedium,
+                style = MaterialTheme.typography.run { if (short) titleLarge else headlineMedium },
                 color = if (value.isBlank()) colors.onSurfaceVariant else colors.primary,
             )
         }
         LazyRow(
-            Modifier.fillMaxWidth().nestedScroll(KEEP_SWIPES),
+            Modifier.fillMaxWidth().fadeWhereThereIsMore(strip).nestedScroll(KEEP_SWIPES),
             state = strip,
             horizontalArrangement = Arrangement.spacedBy(6.dp),
             contentPadding = PaddingValues(vertical = 4.dp),
@@ -132,7 +165,7 @@ fun ValuePicker(
                 val chosen = figure == now
                 Surface(
                     onClick = { onPick(plain(figure)) },
-                    modifier = Modifier.width(64.dp).height(56.dp),
+                    modifier = Modifier.width(64.dp).height(if (short) 44.dp else 56.dp),
                     shape = RoundedCornerShape(16.dp),
                     color = if (chosen) colors.primary else colors.surfaceVariant,
                     contentColor = if (chosen) colors.onPrimary else colors.onSurfaceVariant,
@@ -140,7 +173,7 @@ fun ValuePicker(
                 ) {
                     Text(
                         plain(figure),
-                        Modifier.padding(top = 14.dp),
+                        Modifier.padding(top = if (short) 8.dp else 14.dp),
                         fontSize = 22.sp,
                         textAlign = TextAlign.Center,
                         maxLines = 1,

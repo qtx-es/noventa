@@ -22,6 +22,8 @@ data class SetEntry(
 data class DayLog(
     val done: Set<String> = emptySet(),
     val extra: List<String> = emptyList(),
+    /** Sessions of the plan taken out of this day by hand. */
+    val removed: Set<String> = emptySet(),
     val sets: Map<String, SetEntry> = emptyMap(),
     /** Ate well that day; null when not answered. */
     val food: Boolean? = null,
@@ -87,6 +89,9 @@ data class AppData(
     val theme: String = "SYSTEM",
     /** Name of a [Units]; empty until one is chosen. */
     val units: String = "",
+    /** In centimetres; empty until given. */
+    val height: String = "",
+    val sex: Sex? = null,
     // Single program of version 0.1, only read to turn it into a cycle.
     val programId: String? = null,
     val start: String? = null,
@@ -103,7 +108,24 @@ data class AppData(
 
     /** Scheduled workout ids followed by the ones added by hand. */
     fun workoutsOn(date: LocalDate): List<String> =
-        (cycleOn(date)?.scheduled(date).orEmpty() + day(date).extra).distinct()
+        (scheduledOn(date) + day(date).extra).distinct()
+
+    /** What the plan asks for on [date], less what was taken out. */
+    fun scheduledOn(date: LocalDate): List<String> =
+        cycleOn(date)?.scheduled(date).orEmpty() - day(date).removed
+
+    fun addWorkout(date: LocalDate, id: String): AppData {
+        val planned = id in cycleOn(date)?.scheduled(date).orEmpty()
+        return withDay(date) { it.copy(removed = it.removed - id, extra = if (planned) it.extra else it.extra + id) }
+    }
+
+    /** Takes a session off [date]. What was written down stays, in case it comes back. */
+    fun removeWorkout(date: LocalDate, id: String): AppData {
+        val planned = id in cycleOn(date)?.scheduled(date).orEmpty()
+        return withDay(date) {
+            it.copy(removed = if (planned) it.removed + id else it.removed, extra = it.extra - id, done = it.done - id)
+        }
+    }
 
     val programs: List<Program> get() = PROGRAMS + plans
 
@@ -156,6 +178,10 @@ data class AppData(
     fun removePlan(id: String): AppData = copy(plans = plans.filter { it.id != id })
 
     /** Removes the block only: what was logged on its days stays. */
+    /** Unchanged if [name] is blank. */
+    fun renameCycle(id: Int, name: String): AppData =
+        if (name.isBlank()) this else copy(cycles = cycles.map { if (it.id == id) it.copy(name = name.trim()) else it })
+
     fun removeCycle(id: Int): AppData = copy(cycles = cycles.filter { it.id != id })
 
     fun entry(date: LocalDate, key: String): SetEntry = day(date).sets[key] ?: SetEntry()

@@ -89,6 +89,7 @@
     <string name="last_time">Zuletzt (%1$s): %2$s · zum Übernehmen tippen</string>
     <string name="lets_go">LOS GEHT’S!</string>
     <string name="live_start">Schritt für Schritt</string>
+    <string name="only_track">Nur eintragen</string>
     <string name="locale_tag">de</string>
     <string name="manage_account">Konto im Web verwalten</string>
     <string name="max_weight">Höchstgewicht (%1$s)</string>
@@ -103,6 +104,8 @@
     <string name="nav_calendar">Kalender</string>
     <string name="nav_plans">Pläne</string>
     <string name="nav_progress">Fortschritt</string>
+    <string name="nav_settings">Optionen</string>
+    <string name="units">Einheiten</string>
     <string name="never_uploaded">Noch nichts hochgeladen.</string>
     <string name="new_block">Neu</string>
     <string name="new_entry">NEUER EINTRAG</string>
@@ -145,6 +148,8 @@
     <string name="reps">Wiederholungen</string>
     <string name="reminders">Erinnerungen</string>
     <string name="remove">Entfernen</string>
+    <string name="remove_workout_q">%1$s entfernen?</string>
+    <string name="remove_workout_text">Deine Einträge bleiben erhalten. Füge es wieder hinzu, um sie zu sehen.</string>
     <string name="remove_last">Letzte entfernen</string>
     <string name="replace_day">Für diesen Tag gibt es schon einen Eintrag; beim Speichern wird er ersetzt.</string>
     <string name="reset_data">Daten zurücksetzen</string>
@@ -205,4 +210,18 @@
     <string name="wrong_code">Falscher Code.</string>
     <string name="wrong_login">Benutzername oder Passwort falsch.</string>
     <string name="wrong_password_reset">Falsches Passwort. Es wurde nichts gelöscht.</string>
+    <string name="height">Größe</string>
+    <string name="male">Mann</string>
+    <string name="female">Frau</string>
+    <string name="profile">Größe und Geschlecht</string>
+    <string name="score_title">Deine Note</string>
+    <string name="score_needs">Gib Größe und Geschlecht an, um eine Note zu bekommen.</string>
+    <string name="score_no_data">Trage Gewicht oder Körperzusammensetzung ein, um deine Note zu sehen.</string>
+    <string name="score_note">Grobe Orientierung nach allgemeinen Werten für Erwachsene, kein medizinischer Rat.</string>
+    <string name="bmi">BMI</string>
+    <string name="level_low">Niedrig</string>
+    <string name="level_good">Gut</string>
+    <string name="level_high">Hoch</string>
+    <string name="rename">Umbenennen</string>
+    <string name="streak_training">Trainingsserie</string>
 </resources>

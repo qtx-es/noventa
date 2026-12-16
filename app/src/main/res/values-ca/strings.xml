@@ -89,6 +89,7 @@
     <string name="last_time">Última (%1$s): %2$s · toca per repetir</string>
     <string name="lets_go">SOM-HI!</string>
     <string name="live_start">Pas a pas</string>
+    <string name="only_track">Només apuntar</string>
     <string name="locale_tag">ca</string>
     <string name="manage_account">Gestiona el compte al web</string>
     <string name="max_weight">Pes màxim (%1$s)</string>
@@ -103,6 +104,8 @@
     <string name="nav_calendar">Calendari</string>
     <string name="nav_plans">Plans</string>
     <string name="nav_progress">Progrés</string>
+    <string name="nav_settings">Ajustos</string>
+    <string name="units">Unitats</string>
     <string name="never_uploaded">Encara no s’ha pujat res.</string>
     <string name="new_block">Nou</string>
     <string name="new_entry">NOVA ENTRADA</string>
@@ -145,6 +148,8 @@
     <string name="reps">Repeticions</string>
     <string name="reminders">Recordatoris</string>
     <string name="remove">Treu</string>
+    <string name="remove_workout_q">Vols treure %1$s?</string>
+    <string name="remove_workout_text">El que has apuntat es conserva. Torna\'l a afegir per veure-ho.</string>
     <string name="remove_last">Treu l’última</string>
     <string name="replace_day">Ja hi ha una entrada aquell dia; en desar se substituirà.</string>
     <string name="reset_data">Reinicia les dades</string>
@@ -205,4 +210,18 @@
     <string name="wrong_code">Codi incorrecte.</string>
     <string name="wrong_login">Usuari o contrasenya incorrectes.</string>
     <string name="wrong_password_reset">Contrasenya incorrecta. No s’ha esborrat res.</string>
+    <string name="height">Alçada</string>
+    <string name="male">Home</string>
+    <string name="female">Dona</string>
+    <string name="profile">Alçada i sexe</string>
+    <string name="score_title">La teva nota</string>
+    <string name="score_needs">Afegeix la teva alçada i el teu sexe per tenir una nota.</string>
+    <string name="score_no_data">Apunta el pes o la composició corporal per veure la nota.</string>
+    <string name="score_note">Orientatiu, segons rangs generals d’adults; no és consell mèdic.</string>
+    <string name="bmi">IMC</string>
+    <string name="level_low">Baix</string>
+    <string name="level_good">Bé</string>
+    <string name="level_high">Alt</string>
+    <string name="rename">Canvia el nom</string>
+    <string name="streak_training">Ratxa d’entrenament</string>
 </resources>

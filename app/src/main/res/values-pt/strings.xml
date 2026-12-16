@@ -89,6 +89,7 @@
     <string name="last_time">Última (%1$s): %2$s · toque para repetir</string>
     <string name="lets_go">VAMOS LÁ!</string>
     <string name="live_start">Passo a passo</string>
+    <string name="only_track">Só anotar</string>
     <string name="locale_tag">pt</string>
     <string name="manage_account">Gerir a conta na web</string>
     <string name="max_weight">Peso máximo (%1$s)</string>
@@ -103,6 +104,8 @@
     <string name="nav_calendar">Calendário</string>
     <string name="nav_plans">Planos</string>
     <string name="nav_progress">Progresso</string>
+    <string name="nav_settings">Ajustes</string>
+    <string name="units">Unidades</string>
     <string name="never_uploaded">Ainda não foi enviado nada.</string>
     <string name="new_block">Novo</string>
     <string name="new_entry">NOVO REGISTO</string>
@@ -145,6 +148,8 @@
     <string name="reps">Repetições</string>
     <string name="reminders">Lembretes</string>
     <string name="remove">Remover</string>
+    <string name="remove_workout_q">Remover %1$s?</string>
+    <string name="remove_workout_text">O que você anotou é mantido. Adicione de novo para ver.</string>
     <string name="remove_last">Remover a última</string>
     <string name="replace_day">Já existe um registo nesse dia; ao guardar será substituído.</string>
     <string name="reset_data">Repor dados</string>
@@ -205,4 +210,18 @@
     <string name="wrong_code">Código incorreto.</string>
     <string name="wrong_login">Nome de utilizador ou palavra-passe incorretos.</string>
     <string name="wrong_password_reset">Palavra-passe errada. Nada foi apagado.</string>
+    <string name="height">Altura</string>
+    <string name="male">Homem</string>
+    <string name="female">Mulher</string>
+    <string name="profile">Altura e sexo</string>
+    <string name="score_title">Sua nota</string>
+    <string name="score_needs">Adicione sua altura e seu sexo para ter uma nota.</string>
+    <string name="score_no_data">Anote o peso ou a composição corporal para ver sua nota.</string>
+    <string name="score_note">Orientativo, com base em faixas gerais para adultos; não é conselho médico.</string>
+    <string name="bmi">IMC</string>
+    <string name="level_low">Baixo</string>
+    <string name="level_good">Bom</string>
+    <string name="level_high">Alto</string>
+    <string name="rename">Renomear</string>
+    <string name="streak_training">Sequência de treinos</string>
 </resources>
