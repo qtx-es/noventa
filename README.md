@@ -250,6 +250,10 @@ A release APK is signed if `~/.config/noventa/signing.properties` gives
 `storeFile`, `storePassword` and `keyAlias`. Without `-Pserver=`, the build takes
 the app's default server from `SERVER` in `deploy.env`, if there is one.
 
+## 🤖 Use of AI
+
+Noventa has been developed with the help of AI.
+
 ## ⚖️ Licence
 
 [MIT](LICENSE-MIT) or [Apache-2.0](LICENSE-APACHE), whichever suits you. The web
