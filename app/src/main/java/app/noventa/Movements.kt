@@ -326,7 +326,7 @@ private val pedals = listOf(pedal(out, drawn), pedal(under, over), pedal(drawn, 
 
 // --- All of them, by the name of the exercise ---
 
-internal val FIGURES: Map<String, Figure> by lazy { chest + back + shoulders + triceps + biceps + legsAndCalves + abs + core + x2Core + x2TotalBody }
+internal val FIGURES: Map<String, Figure> by lazy { chest + back + shoulders + triceps + biceps + legsAndCalves + abs + core + x2Core + x2TotalBody + x2ShouldersArms }
 
 private val chest get() = mapOf(
     "Standard Push-Ups" to pushUp(1f),
@@ -1010,4 +1010,15 @@ private val x2TotalBody get() = mapOf(
     "Swimmer's Curl Press in Half Chair" to shoulders.getValue("Deep Swimmer's Presses"),
     "Balance Kickback on Stability Ball" to triceps.getValue("Two-Arm Tricep Kickbacks"),
     "Rocket Launcher Preacher Curl" to biceps.getValue("Crouching Cohen Curls"),
+)
+
+/** X2 Shoulders + Arms drawn from the nearest figures that already exist, until each has its own. */
+private val x2ShouldersArms get() = mapOf(
+    "Balance Curl" to biceps.getValue("Standing Bicep Curls"),
+    "Arnold Press" to shoulders.getValue("Alternating Shoulder Presses"),
+    "Overhead Tricep Pull" to triceps.getValue("Overhead Tricep Extensions"),
+    "Six Direction Shoulder Fly" to shoulders.getValue("Two-Angle Shoulder Flys"),
+    "Crazy Eight" to shoulders.getValue("Weighted Circles"),
+    "Y-T Fly" to shoulders.getValue("Y-Presses"),
+    "Rocket Launcher Tricep Kickback" to triceps.getValue("Two-Arm Tricep Kickbacks"),
 )
