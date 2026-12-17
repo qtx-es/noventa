@@ -84,9 +84,6 @@ private const val ARM_GROUP = 2 // and 3
 private const val DISC = 4
 /** A box: the middle of it in a, and half of each of its sides in b. */
 internal const val SLAB = 7
-
-/** A solid block, drawn as an opaque box: [add]'s two points are its centre and half sizes. */
-internal const val SOLID = 8
 private const val LEG_GROUP = 5 // and 6
 
 internal const val BONE = 0.31f

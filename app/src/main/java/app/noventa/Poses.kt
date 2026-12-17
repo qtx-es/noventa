@@ -163,12 +163,12 @@ internal fun Parts.chair(x: Float = 0f, z: Float = 0f, back: Float = -1f, seat: 
     val near = z - back * 0.18f
     val far = z + back * 0.18f
     // A flat seat, not two rails: a slab 4 cm thick whose top is at [seat].
-    add(V(x, seat - 0.02f, z), V(w, 0.02f, 0.19f), 0f, 0f, IRON, SOLID)
+    add(V(x, seat - 0.02f, z), V(w, 0.02f, 0.19f), 0f, 0f, IRON, SLAB)
     listOf(x - w + 0.02f, x + w - 0.02f).forEach {
         add(V(it, seat - 0.04f, near), V(it, 0f, near), 0.022f, 0.022f, IRON)
         add(V(it, if (backrest) seat + 0.42f else seat - 0.04f, far), V(it, 0f, far), 0.022f, 0.022f, IRON)
     }
-    if (backrest) add(V(x, seat + 0.3f, far), V(w, 0.1f, 0.012f), 0f, 0f, IRON, SOLID)
+    if (backrest) add(V(x, seat + 0.3f, far), V(w, 0.1f, 0.012f), 0f, 0f, IRON, SLAB)
 }
 
 /** A wall behind the figure, its face at [z]. */

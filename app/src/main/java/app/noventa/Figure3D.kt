@@ -206,11 +206,6 @@ const vec3 INK = vec3(0.07, 0.08, 0.11);
 const float LINE = 0.011;
 
 float part(vec3 p, int i) {
-    if (paint[i].w == 8.0) {
-        // A solid block: its centre and half sizes.
-        vec3 q = abs(p - a[i].xyz) - b[i].xyz;
-        return length(max(q, 0.0)) + min(max(q.x, max(q.y, q.z)), 0.0);
-    }
     vec3 pa = p - a[i].xyz, ba = b[i].xyz - a[i].xyz;
     if (paint[i].w == 4.0) {
         // A disc: flat at both ends.
