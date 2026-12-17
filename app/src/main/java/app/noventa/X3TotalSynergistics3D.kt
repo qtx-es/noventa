@@ -333,16 +333,16 @@ private val sideRisePunch = run {
     val up = sideRise(1f, 0f)
     val punch = sideRise(1f, 1f)
     val steps = 8
-    val spread = 0.13f
+    val spread = 0.07f
     // One side: out of the rolled-up pose, up and punching, and back down.
-    val first = listOf(0f to onTheSide, 0.015f to onTheSide, 0.045f to flat, 0.07f to flat, 0.15f to up, 0.2f to punch, 0.25f to up, 0.32f to flat, 0.35f to onTheSide, 0.37f to onTheSide)
+    val first = listOf(0f to onTheSide, 0.015f to onTheSide, 0.05f to flat, 0.08f to flat, 0.17f to up, 0.23f to punch, 0.29f to up, 0.37f to flat, 0.405f to onTheSide, 0.43f to onTheSide)
     val other = mirrored(onTheSide)
     val mirror = java.util.IdentityHashMap<Body, Body>().also { it[onTheSide] = other }
     val second = first.map { 0.5f + it.first to mirror.getOrPut(it.second) { mirrored(it.second) } }
     // Between the sides the whole body rolls over, as one piece, the same way going and coming back.
-    val over = (1 until steps).map { 0.37f + spread * it / steps to rolled(onTheSide, PI_F * it / steps) }
-    val back = (1 until steps).map { 0.87f + spread * it / steps to rolled(onTheSide, PI_F * (steps - it) / steps) }
-    x3Floor(X3_CORE + Muscle.SHOULDERS, 10f, first + over + second + back, start = 0.8f, flow = true, straight = true)
+    val over = (1 until steps).map { 0.43f + spread * it / steps to rolled(onTheSide, PI_F * it / steps) }
+    val back = (1 until steps).map { 0.93f + spread * it / steps to rolled(onTheSide, PI_F * (steps - it) / steps) }
+    x3Floor(X3_CORE + Muscle.SHOULDERS, 8f, first + over + second + back, start = 0.8f, flow = true, straight = true)
 }
 
 /** A wide squat with the arms out, then onto the left leg with the other lifted sideways and the body tipped over it. */
