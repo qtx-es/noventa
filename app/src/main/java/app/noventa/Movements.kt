@@ -326,7 +326,7 @@ private val pedals = listOf(pedal(out, drawn), pedal(under, over), pedal(drawn, 
 
 // --- All of them, by the name of the exercise ---
 
-internal val FIGURES: Map<String, Figure> by lazy { chest + back + shoulders + triceps + biceps + legsAndCalves + abs + core + x2Core + x2TotalBody + x2ShouldersArms + x2BaseBack + x2ChestShouldersTris }
+internal val FIGURES: Map<String, Figure> by lazy { chest + back + shoulders + triceps + biceps + legsAndCalves + abs + core + x2Core + x2TotalBody + x2ShouldersArms + x2BaseBack + x2ChestShouldersTris + x2BalancePower }
 
 private val chest get() = mapOf(
     "Standard Push-Ups" to pushUp(1f),
@@ -1052,3 +1052,30 @@ private val x2ChestShouldersTris get() = mapOf(
     "X2 Circle Fly" to shoulders.getValue("Two-Angle Shoulder Flys"),
     "3-Ball Dip" to triceps.getValue("Chair Dips"),
 )
+
+/** X2 Balance + Power drawn from the nearest figures that already exist, until each has its own. */
+private val x2BalancePower get() = (chest + back + shoulders + triceps + biceps + legsAndCalves + abs + core + x2Core + x2TotalBody).let { known ->
+    mapOf(
+        "Sphinx to Plank Plyo Bounce" to known.getValue("Sphinx Push-Ups"),
+        "1-Leg Plyo Squat Reach" to known.getValue("Super Skaters"),
+        "Russian Twist" to known.getValue("Mason Twist"),
+        "Sphinx to Plank Roll Up" to known.getValue("Sphinx Push-Ups"),
+        "4-Direction 1-Leg Squat Hop" to known.getValue("Low Lateral Skaters"),
+        "Forearm Alt Side Plank" to known.getValue("Half Angel"),
+        "Decline Sphinx Plank Press" to known.getValue("Sphinx Push-Ups"),
+        "Weighted Katherine" to known.getValue("Balanced Lunges"),
+        "Plank X Crunch" to known.getValue("Sphinx Plank Crunch"),
+        "Renegade Row Half Lolasana" to known.getValue("Lawnmowers"),
+        "Glute Bridge Roll Out" to known.getValue("Hip Rock 'n Raise"),
+        "Over/Under Boat" to known.getValue("Roller Boat"),
+        "Warrior Row Press" to known.getValue("Warrior 3 Curl"),
+        "Split Lunge" to known.getValue("Step Back Lunges"),
+        "Crawly Crab Press" to known.getValue("Lying Tricep Extensions"),
+        "Lateral Plyo Push-Up" to known.getValue("Side-to-Side Push-Ups"),
+        "Lunge Kneel Knee Raise" to known.getValue("Lunge & Reach"),
+        "X Plank Spider Twist" to known.getValue("Slo-Mo Balance Climber"),
+        "Dumbbell Row to Side Plank" to known.getValue("Reverse Grip Bent-Over Rows"),
+        "Dumbbell Super Burpee" to known.getValue("Mule Kick Burpee"),
+        "Plank Ball Crunch" to known.getValue("Leg Climbs"),
+    )
+}
