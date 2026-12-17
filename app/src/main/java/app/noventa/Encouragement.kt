@@ -49,7 +49,9 @@ private const val WORD_COUNT = 7
 // A breath between BEST and AND.
 private const val PAUSE = 0.45f
 private fun startOf(word: Int) = WORDS + word * EACH + if (word >= 3) PAUSE else 0f
-private const val END_AFTER = 0.2f
+// REST stays on a second longer than the others before it goes.
+private const val LAST_HOLD = 1f
+private const val END_AFTER = 0.2f + LAST_HOLD
 private val END = startOf(WORD_COUNT) + END_AFTER
 
 private fun easeOut(u: Float) = 1f - (1f - u.coerceIn(0f, 1f)).pow(2)
@@ -145,7 +147,7 @@ internal fun Encouragement(color: Color, onDone: () -> Unit) {
                 if (u < 0f) return@forEachIndexed
                 // In from the distance with a bounce, then on through the camera as the next one comes.
                 val arrive = (u / 0.34f).coerceIn(0f, 1f)
-                val leave = ((t - startOf(i + 1)) / 0.35f).coerceIn(0f, 1f)
+                val leave = ((t - startOf(i + 1) - if (i == words.lastIndex) LAST_HOLD else 0f) / 0.35f).coerceIn(0f, 1f)
                 if (leave >= 1f) return@forEachIndexed
                 val size = (0.03f + 0.97f * easeOutBack(arrive)) * (1f + 2.2f * leave * leave)
                 Slab(
