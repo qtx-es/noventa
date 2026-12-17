@@ -15,7 +15,8 @@ class Movements3DTest {
     fun everyScene() {
         val sunk = mutableMapOf<String, String>()
         SCENES.forEach { (name, scene) ->
-            assertTrue("$name has no flat figure", hasFigure(name))
+            // The opening message has a figure of its own, with no exercise behind it.
+            assertTrue("$name has no flat figure", name == ENCOURAGEMENT || hasFigure(name))
             for (i in 0..200) {
                 val parts = scene.at(i * scene.period / 200)
                 for (n in 0 until parts.count) for (end in listOf(parts.a, parts.b)) {
