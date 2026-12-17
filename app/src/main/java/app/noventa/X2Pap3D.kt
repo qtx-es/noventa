@@ -1,5 +1,7 @@
 package app.noventa
 
+import androidx.compose.ui.graphics.Color
+
 /* P90X2 P.A.P. Lower and Upper: plyometric, agility and power stations. The figure looks towards +z; side +1 is its left. */
 
 private val PAP_LEGS = setOf(Muscle.LEGS, Muscle.CALVES)
@@ -25,7 +27,10 @@ private fun stepUpKeys(arms: (Float, V) -> Arm, top: (Float, V) -> Arm = arms): 
     return listOf(0f to floor, 0.2f to leading, 0.45f to up, 0.6f to up, 0.8f to leading, 0.95f to floor)
 }
 
-private fun Parts.box() = chair(0f, BOX_Z, back = 1f, seat = BOX, backrest = false)
+private val BOX_RED = Color(0xFFC23B32)
+
+/** A plyometric box, solid and red, standing in front of the figure. */
+private fun Parts.box() = add(V(0f, BOX / 2f, BOX_Z), V(0.26f, BOX / 2f, 0.26f), 0f, 0f, BOX_RED, SLAB)
 
 private val stepUpConvict = x3Stand(PAP_LEGS, 3.5f, x3BothSides(stepUpKeys(X3_DB)), start = 0.7f, swing = 0.9f) { _, _ -> box() }
 
@@ -43,15 +48,33 @@ private val oneLegLineHop = run {
     x3Stand(PAP_LEGS, 1.6f, evenly(on(-0.3f, false), on(0f, true), on(0.3f, false), on(0f, true)), start = 0.6f, swing = 0.8f)
 }
 
-/** Lying on the side, the top leg drawn through a triangle: up and out, forward, and back to rest. */
+/**
+ * Sitting up on one side, the weight on the straight lower arm and the lower leg bent for balance; the other
+ * hand rests on the hip. [leg] is where the ankle of the upper leg is, from the hip.
+ */
+private fun propped(leg: V): Body {
+    val hip = V(0f, 0.2f, 0f)
+    val up = V(0f, 0.8f, 0.6f)
+    val neck = hip + up * TORSO
+    return Body(
+        neck, hip, V(1f, 0f, 0f), neck + up * 0.2f,
+        arms = { s, sh ->
+            if (s < 0) Arm(V(0.12f, PALM, sh.z + 0.05f), V(0.6f, 0.2f, -0.3f), Grip.FLOOR, V(1f, 0f, 0.2f))
+            else Arm(hip + V(0.08f, 0.2f, 0.12f), V(0.3f, 1f, -0.6f), Grip.FIST, V(1f, 0f, 0f))
+        },
+        legs = { s, _ ->
+            if (s > 0) Leg(hip + leg, V(1f, 0.3f, 0.2f), V(0.09f, 0f, 0f))
+            else Leg(V(0.12f, 0.09f, -0.5f), V(1f, 0.1f, 0.6f), V(0.09f, 0f, 0f))
+        },
+    )
+}
+
+/** Propped up on one side, the upper leg kept straight and moved through a triangle: up behind, forward, and back down. */
 private val tonysTriangle = run {
-    fun at(ankle: V): Body = onSide(0f).withLegs { s, _ ->
-        if (s > 0) Leg(ankle, V(1f, 0.4f, 0.3f), V(0.09f, 0f, 0f)) else Leg(V(0f, 0.1f, -0.8f), V(1f, 0f, 0f), V(0.09f, 0f, 0f))
-    }
-    val rest = at(V(0.02f, 0.27f, -0.75f))
-    val up = at(V(0.05f, 0.62f, -0.62f))
-    val front = at(V(0.5f, 0.45f, -0.45f))
-    x3Floor(PAP_LEGS, 4f, x3BothSides(listOf(0f to rest, 0.2f to up, 0.5f to front, 0.75f to rest)), start = 1.2f)
+    val low = propped(V(0.04f, 0.04f, -0.8f))
+    val high = propped(V(0.1f, 0.6f, -0.55f))
+    val front = propped(V(0.55f, 0.28f, -0.5f))
+    x3Floor(PAP_LEGS, 4f, x3BothSides(listOf(0f to low, 0.2f to high, 0.4f to high, 0.6f to front, 0.8f to low, 0.95f to low)), start = 1.2f)
 }
 
 /** A squat that turns to take the ball down to the outside of the opposite foot. */
@@ -64,27 +87,34 @@ private val squatCrossReach = run {
     x3Stand(PAP_LEGS, 4f, x3BothSides(listOf(0f to at(0f, 0f), 0.25f to at(1f, 0f), 0.5f to at(1f, 35f), 0.75f to at(0f, 0f))), start = 0.7f)
 }
 
-/** A split squat, jumped to the other leg in the air. */
+/** A split squat jumped from one leg to the other, the arms swinging as in running. */
 private val splitSquatJump = run {
-    fun low(front: Float): Body = x3Lunge(front, 1f, X3_BACK)
-    val air = upright(V(0f, 1.15f, 0f), arms = X3_OVERHEAD, legs = { s, _ -> if (s > 0) x3Dangle(0.1f, 0.5f, 0.3f, V(0f, 0.6f, 1f)) else x3Dangle(-0.1f, 0.45f, -0.35f, V(0f, 0f, 1f)) })
+    val forwardArm = arms(V(0.05f, -0.5f, 0.85f), V(0.02f, 0.5f, 0.85f), grip = Grip.FIST)
+    val backArm = arms(V(0.05f, -0.6f, -0.8f), V(0.02f, -0.9f, -0.4f), grip = Grip.FIST)
+    fun low(front: Float): Body = x3Lunge(front, 1f, if (front > 0) each(backArm, forwardArm) else each(forwardArm, backArm))
+    val air = upright(
+        V(0f, 1.15f, 0f), arms = arms(V(0.3f, 0.9f, 0.2f), V(0.05f, 1f, 0.1f), V(1f, 0f, 0f), V(1f, 0f, 0f), Grip.FIST),
+        legs = { s, _ -> if (s > 0) x3Dangle(0.1f, 0.5f, 0.3f, V(0f, 0.6f, 1f)) else x3Dangle(-0.1f, 0.45f, -0.35f, V(0f, 0f, 1f)) },
+    )
     x3Stand(PAP_LEGS, 2.4f, evenly(low(1f), air, low(-1f), air), start = 0.6f)
 }
 
-/** Low and quick from side to side with a hand touching the floor at each end. */
+/** Small, quick hops side to side on the balls of the feet, knees soft and the arms bent as in running. */
 private val monsterSlalom = run {
-    fun at(x: Float, touch: Boolean): Body = upright(
-        V(x, 0.52f, -0.22f), lean = 45f,
-        arms = if (touch) arms(V(0.2f, -0.9f, 0.3f), V(0.1f, -1f, 0.2f), grip = Grip.FIST) else X3_FORWARD,
-        legs = { s, _ -> foot(x + s * 0.24f, 0f, 0.4f) },
+    fun at(x: Float, lift: Float, swing: Boolean): Body = upright(
+        V(x, 0.8f + 0.1f * lift, 0f), lean = 15f,
+        arms = if (swing) each(arms(V(0.05f, -0.5f, 0.85f), V(0.02f, 0.5f, 0.85f), grip = Grip.FIST), arms(V(0.05f, -0.6f, -0.8f), V(0.02f, -0.9f, -0.4f), grip = Grip.FIST))
+        else each(arms(V(0.05f, -0.6f, -0.8f), V(0.02f, -0.9f, -0.4f), grip = Grip.FIST), arms(V(0.05f, -0.5f, 0.85f), V(0.02f, 0.5f, 0.85f), grip = Grip.FIST)),
+        legs = { s, _ -> tiptoe(x + s * 0.08f, 0f, 0.05f + 0.12f * lift, 0.1f) },
     )
-    x3Stand(PAP_LEGS, 3f, evenly(at(-0.4f, true), at(0f, false), at(0.4f, true), at(0f, false)), start = 0.6f, swing = 0.8f)
+    x3Stand(PAP_LEGS, 1.2f, evenly(at(-0.3f, 0f, true), at(-0.15f, 1f, true), at(0.3f, 0f, false), at(0.15f, 1f, false)), start = 0.6f, swing = 0.8f)
 }
 
-/** On one hand and the side of the foot, the top leg lifted high and lowered. */
+/** On one straight arm and the side of the feet, the free hand on the hip, the upper leg lifted and lowered. */
 private val sideBridgeLegLift = run {
-    fun at(up: Float): Body = sidePlank(1f, V(0.03f, 0.6f, 0f), 0.55f).let { b ->
-        b.withLegs { s, j -> val l = b.legs(s, j); if (s > 0) Leg(l.ankle + V(0f, 0.3f * up, 0f), l.pole, l.toe) else l }
+    fun at(up: Float): Body = sidePlank(1f, V(0.12f, 0.02f, -0.05f), 0.6f).let { b ->
+        val lifted = b.hip + V(0f, 0.82f * 0.64f, -0.82f * 0.77f)
+        b.withLegs { s, j -> val l = b.legs(s, j); if (s > 0) Leg(mix(l.ankle, lifted, up), l.pole, l.toe) else l }
     }
     x3Floor(PAP_LEGS + X3_CORE, 4f, x3BothSides(listOf(0f to at(0f), 0.15f to at(1f), 0.3f to at(0f), 0.45f to at(1f), 0.6f to at(0f), 0.75f to at(1f), 0.9f to at(0f))), start = 1.4f)
 }
@@ -119,14 +149,24 @@ private val medBallPike = run {
     x3Floor(X3_CORE, 3f, listOf(0f to at(0f), 0.15f to at(0f), 0.45f to at(1f), 0.55f to at(1f), 0.9f to at(0f)), start = 1.0f)
 }
 
-/** Lying along a foam roller, the arms swept along the floor from the hips to overhead, like a snow angel. */
+private val ROLLER = Color(0xFF3A3F4B)
+
+/**
+ * Lying along a foam roller with the knees bent and the feet flat: the arms slide over the floor in a half circle
+ * around the shoulders, from beside the hips out to the sides and up overhead, like a snow angel.
+ */
 private val rollerAngel = run {
     fun at(t: Float): Body = x3Supine(
-        hipUp = 0.1f,
-        arms = { s, _ -> Arm(V(s * mix(0.3f, 0.25f, t) + s * 0.4f * kotlin.math.sin(t * PI_F), 0.2f, mix(-0.1f, -1.05f, t)), V(0f, 1f, 0f), Grip.FIST, V(0f, 0f, -1f)) },
-        legs = { s, _ -> Leg(V(s * 0.12f, 0.12f, 0.5f), V(0f, 1f, 1f), V(0f, -0.03f, 0.13f)) },
+        hipUp = 0.07f,
+        arms = { s, sh ->
+            val angle = rad(mix(20f, 170f, t))
+            Arm(V(s * (0.2f + 0.5f * kotlin.math.sin(angle)), 0.06f, sh.z + 0.5f * kotlin.math.cos(angle)), V(0f, 1f, 0f), Grip.FIST, V(0f, 0f, 1f))
+        },
+        legs = { s, _ -> Leg(V(s * 0.12f, 0.09f, 0.5f), V(0f, 1f, 0.6f), V(0f, -0.03f, 0.13f)) },
     )
-    x3Floor(setOf(Muscle.BACK, Muscle.SHOULDERS), 6f, listOf(0f to at(0f), 0.4f to at(1f), 0.55f to at(1f), 0.95f to at(0f)), start = 1.2f)
+    x3Floor(setOf(Muscle.BACK, Muscle.SHOULDERS), 6f, listOf(0f to at(0f), 0.4f to at(1f), 0.5f to at(1f), 0.9f to at(0f)), start = 1.2f) { _, _ ->
+        add(V(0f, 0.075f, -0.95f), V(0f, 0.075f, 0.0f), 0.075f, 0.075f, ROLLER)
+    }
 }
 
 internal val x2PapScenes: Map<String, Scene> = mapOf(
