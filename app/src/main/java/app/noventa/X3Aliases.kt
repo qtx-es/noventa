@@ -25,4 +25,17 @@ private val X3_SAME_AS = mapOf(
 )
 
 internal fun x3Aliased(base: Map<String, Scene>): Map<String, Scene> =
-    X3_SAME_AS.filter { it.key !in base }.mapValues { base.getValue(it.value) }
+    X3_SAME_AS.filter { it.key !in base && it.value in base && it.key in x3Used }.mapValues { base.getValue(it.value) }
+
+/**
+ * The P90X3 figures, all drawn, but only those of exercises some session has are used: the P90X3 sessions themselves
+ * are kept out of the app until 3.0, and the P.A.P. sessions of P90X2 borrow a few of them.
+ */
+internal val x3Used: Set<String> by lazy { WORKOUTS.values.flatMap { it.exercises }.map { it.name }.toSet() }
+
+internal val x3Scenes: Map<String, Scene> by lazy {
+    val all = x3TotalSynergisticsScenes + x3AgilityScenes + x3ChallengeScenes + x3CvxScenes + x3WarriorScenes + x3IsometrixScenes +
+        x3DynamixScenes + x3AcceleratorScenes + x3PilatesScenes + x3EccentricUpperScenes + x3TriometricsScenes +
+        x3EccentricLowerScenes + x3MmxScenes + x3IncineratorScenes + x3DeceleratorScenes
+    x3Used.mapNotNull { name -> (all[name] ?: all[X3_SAME_AS[name]])?.let { name to it } }.toMap()
+}

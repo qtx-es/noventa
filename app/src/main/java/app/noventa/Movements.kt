@@ -1113,7 +1113,8 @@ private val x2ChestBackBalance get() = (chest + back + shoulders + triceps + bic
 }
 
 private val x3 get() = (chest + back + shoulders + triceps + biceps + legsAndCalves + abs + core + x2Core + x2TotalBody).let { known ->
-    X3_PROXY.mapValues { known.getValue(it.value) }
+    // Only for the exercises some session has: P90X3's own are kept out of the app until 3.0.
+    X3_PROXY.filterKeys { it in x3Used }.mapValues { known.getValue(it.value) }
 }
 
 /** X2 Ab Ripper drawn from the nearest figures of the first one, until each has its own. */

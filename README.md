@@ -17,6 +17,13 @@ your own.</p>
 
 <p align="center"><sub>Independent project, not affiliated with, sponsored or endorsed by BODi (Beachbody). Screenshots use made-up data.</sub></p>
 
+## ✨ New in 2.2
+
+- **X2 P.A.P. Lower and P.A.P. Upper** are now logged set by set from the videos and drawn in 3D: the step-ups onto
+  a box, Tony's Triangle, the side bridge leg lift, the split squat jump, the plank on the ball, the towel
+  pull-up, the Roller Angel and the rest. Only Plyocide, Recovery + Mobility and Yoga are left to tick off.
+- **Chairs and boxes** are drawn with a flat seat and a plain box instead of rails.
+
 ## ✨ New in 2.1
 
 - **X2 Ab Ripper**, with its eleven exercises logged by reps and drawn in 3D: Scissor Twist, Row Your Boat,
