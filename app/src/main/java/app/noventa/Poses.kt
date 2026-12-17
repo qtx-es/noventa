@@ -62,6 +62,7 @@ internal fun keyed(
     zoom: Float = 4f,
     start: Float = 0.6f,
     swing: Float? = null,
+    flow: Boolean = false,
     props: Parts.(x: Float, body: Body) -> Unit = { _, _ -> },
 ) = Scene(muscles, period, target, height, zoom, start, swing) { x, parts ->
     var i = keys.indexOfLast { it.first <= x }
@@ -69,7 +70,18 @@ internal fun keyed(
     val from = keys[i]
     val to = keys[(i + 1) % keys.size]
     val span = (to.first - from.first).mod(1f).let { if (it == 0f) 1f else it }
-    val body = between(from.second, to.second, ease((x - from.first).mod(1f) / span))
+    val t = ((x - from.first).mod(1f) / span).coerceIn(0f, 1f)
+    val body = if (!flow) between(from.second, to.second, ease(t)) else {
+        // Flowing: the body only slows down at a rest, a key given twice running (the very same body), and keeps its pace through the others.
+        val rest = from.second === keys[(i - 1 + keys.size) % keys.size].second
+        val stops = to.second === keys[(i + 2) % keys.size].second
+        between(from.second, to.second, when {
+            rest && stops -> ease(t)
+            rest -> t * t
+            stops -> 1f - (1f - t) * (1f - t)
+            else -> t
+        })
+    }
     parts(body).apply { props(x, body) }
 }
 

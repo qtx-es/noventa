@@ -259,11 +259,13 @@ private val flyingWarrior = run {
         return upright(hip, lean = 88f * tip, arms = reach, legs = legs(foot(0.09f, 0f, 0.05f), free))
     }
     val both = upright(V(0f, 0.89f, 0f), arms = arms(V(0.05f, -1f, 0.1f), V(0.05f, -1f, 0.1f), grip = Grip.FIST), legs = legs(foot(0.09f, 0f, 0.05f), foot(-0.09f, 0f, 0.05f)))
+    val stand = at(0f, 0f, null)
+    val wings = at(1f, 1f, -85f)
     val keys = listOf(
-        0f to both, 0.06f to at(0f, 0f, null), 0.12f to at(0f, 0f, null), 0.18f to at(0.1f, 0f, -4f), 0.28f to at(0.5f, 0f, -40f), 0.38f to at(1f, 0f, -85f),
-        0.47f to at(1f, 1f, -85f), 0.6f to at(1f, 1f, -85f), 0.68f to at(1f, 0f, -85f), 0.76f to at(0.5f, 0f, -40f), 0.84f to at(0.1f, 0f, -4f), 0.9f to at(0f, 0f, null), 0.96f to both,
+        0f to both, 0.06f to stand, 0.12f to stand, 0.18f to at(0.1f, 0f, -4f), 0.28f to at(0.5f, 0f, -40f), 0.38f to at(1f, 0f, -85f),
+        0.47f to wings, 0.6f to wings, 0.68f to at(1f, 0f, -85f), 0.76f to at(0.5f, 0f, -40f), 0.84f to at(0.1f, 0f, -4f), 0.9f to stand, 0.96f to both,
     )
-    x3Stand(X3_LEGS + Muscle.BACK, 8f, x3BothSides(keys), start = 1.2f, swing = 0.9f)
+    x3Stand(X3_LEGS + Muscle.BACK, 8f, x3BothSides(keys), start = 1.2f, swing = 0.9f, flow = true)
 }
 
 /** Down into a squat, then a jump with the arms thrown up, again and again. */

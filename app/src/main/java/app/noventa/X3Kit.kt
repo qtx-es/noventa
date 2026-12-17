@@ -21,15 +21,18 @@ internal val X3_BACK = arms(V(0.15f, -0.5f, -0.85f), V(0.1f, -0.6f, -0.8f), grip
 /** Dumbbells curled up to the shoulders, held as hammers. */
 internal val X3_HAMMER = arms(V(0.05f, -0.99f, 0.1f), V(0.05f, 0.4f, 0.9f))
 
-internal fun x3Floor(muscles: Set<Muscle>, period: Float, keys: List<Pair<Float, Body>>, zoom: Float = 5f, start: Float = 1f, props: Parts.(Float, Body) -> Unit = { _, _ -> }) =
-    keyed(muscles, period, keys, target = V(0f, 0.32f, 0f), height = 1.2f, zoom = zoom, start = start, props = props)
+internal fun x3Floor(muscles: Set<Muscle>, period: Float, keys: List<Pair<Float, Body>>, zoom: Float = 5f, start: Float = 1f, flow: Boolean = false, props: Parts.(Float, Body) -> Unit = { _, _ -> }) =
+    keyed(muscles, period, keys, target = V(0f, 0.32f, 0f), height = 1.2f, zoom = zoom, start = start, props = props, flow = flow)
 
-internal fun x3Stand(muscles: Set<Muscle>, period: Float, keys: List<Pair<Float, Body>>, start: Float = 0.6f, zoom: Float = 3.9f, swing: Float? = null, props: Parts.(Float, Body) -> Unit = { _, _ -> }) =
-    keyed(muscles, period, keys, target = V(0f, 0.8f, 0f), height = 0.75f, zoom = zoom, start = start, swing = swing, props = props)
+internal fun x3Stand(muscles: Set<Muscle>, period: Float, keys: List<Pair<Float, Body>>, start: Float = 0.6f, zoom: Float = 3.9f, swing: Float? = null, flow: Boolean = false, props: Parts.(Float, Body) -> Unit = { _, _ -> }) =
+    keyed(muscles, period, keys, target = V(0f, 0.8f, 0f), height = 0.75f, zoom = zoom, start = start, swing = swing, props = props, flow = flow)
 
 /** The first half done on the left and the second on the right. */
-internal fun x3BothSides(bodies: List<Pair<Float, Body>>) =
-    bodies.map { it.first * 0.5f to it.second } + bodies.map { 0.5f + it.first * 0.5f to mirrored(it.second) }
+internal fun x3BothSides(bodies: List<Pair<Float, Body>>): List<Pair<Float, Body>> {
+    // A body given twice stays the same body when mirrored, so that a rest is still a rest.
+    val flipped = java.util.IdentityHashMap<Body, Body>()
+    return bodies.map { it.first * 0.5f to it.second } + bodies.map { 0.5f + it.first * 0.5f to flipped.getOrPut(it.second) { mirrored(it.second) } }
+}
 
 internal fun Body.withLegs(legs: (Float, V) -> Leg) = Body(neck, hip, front, head, arms, legs, hips, resting)
 internal fun Body.withArms(arms: (Float, V) -> Arm) = Body(neck, hip, front, head, arms, legs, hips, resting)
