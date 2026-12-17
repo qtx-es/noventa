@@ -380,9 +380,13 @@ private val rollVHold = run {
                 val h = mix(a.hand, b.hand, t)
                 Arm(V(side * h.x, h.y, h.z), V(side, 0.2f, 0f), Grip.FIST, V(0f, 0f, 1f))
             },
-            legs = { side, _ ->
+            legs = { side, joint ->
                 val k = mix(a.ankle, b.ankle, t)
-                bent(V(side * k.x, k.y, k.z))
+                val at = V(side * k.x, k.y, k.z)
+                // Flat on the floor while sat with the knees up; square to the leg, the toes towards the head, once off it.
+                val along = (at - joint).unit()
+                val flat = (1f - (k.y - 0.2f) / 0.25f).coerceIn(0f, 1f)
+                Leg(at, V(0f, 1f, 0f), mix(V(0f, along.z, -along.y) * 0.09f, V(0f, -0.02f, 0.09f), flat))
             },
         )
     }
@@ -415,7 +419,12 @@ private val gateBridgeLift = scene(5f, zoom = 4.8f, start = 0.9f) { x ->
         arms = { side, _ -> atSides(side) },
         legs = { side, joint ->
             val long = straight(side, joint, mix(12f, 89f, lift)).ankle
-            bent(mix(long, V(side * 0.12f, 0.09f, 0.45f), flat.coerceIn(0f, 1f)))
+            val bendBy = flat.coerceIn(0f, 1f)
+            val at = mix(long, V(side * 0.12f, 0.09f, 0.45f), bendBy)
+            // The foot is square to the leg, the toes towards the head, until the foot is flat on the floor.
+            val along = (at - joint).unit()
+            val square = V(0f, along.z, -along.y) * 0.09f
+            Leg(at, V(0f, 1f, 0f), mix(square, V(0f, -0.02f, 0.09f), bendBy))
         },
     )
 }
