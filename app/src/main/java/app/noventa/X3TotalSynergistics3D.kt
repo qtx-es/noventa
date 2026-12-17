@@ -275,23 +275,29 @@ private val squatRockers = run {
 }
 
 /**
- * Lying on the side with the legs straight on the floor, the lower hand pushes the trunk up (the hips stay down) while the
- * upper arm punches ahead; then it comes back down. [rise] is how far the trunk is up, [punch] how far the upper arm is out.
+ * Propped on the straight lower arm, the hips on the floor and the trunk up, the lower leg straight and the upper one
+ * stepped forward on the floor. The upper hand holds a dumbbell: [out] 0 has it at the hip, with the elbow back,
+ * 0.5 at the chest, and 1 has the arm stretched out ahead, towards the head.
  */
-private fun sideRise(rise: Float, punch: Float): Body {
-    val a = rad(mix(14f, 52f, rise))
+private fun propped(out: Float): Body {
+    val a = rad(52f)
     val up = V(0f, sin(a), cos(a))
-    val right = V(0f, cos(a), -sin(a))
-    val hip = V(0f, mix(0.28f, 0.2f, rise), 0f)
+    val hip = V(0f, 0.2f, 0f)
     val neck = hip + up * TORSO
     return Body(
         neck, hip, V(1f, 0f, 0f), neck + up * 0.2f,
         arms = { side, sh ->
-            if (side < 0) Arm(V(mix(0.55f, 0.42f, rise), PALM, sh.z + 0.05f), V(-1f, 0.2f, -0.3f), Grip.FLOOR, V(1f, 0f, 0.3f))
-            else Arm(sh + mix(V(0.17f, -0.03f, 0.1f), V(0.58f, 0.04f, 0.14f), punch), V(0.3f, -0.7f, -0.5f), Grip.FIST, V(1f, 0f, 0f))
+            if (side < 0) Arm(V(0.42f, PALM, sh.z + 0.05f), V(-1f, 0.2f, -0.3f), Grip.FLOOR, V(1f, 0f, 0.3f))
+            else {
+                val hipSide = V(0.14f, 0.4f, 0.1f)
+                val chest = sh + V(0.2f, -0.2f, 0.1f)
+                val ahead = sh + V(0.25f, 0f, 0.55f)
+                val hand = if (out < 0.5f) mix(hipSide, chest, out * 2f) else mix(chest, ahead, (out - 0.5f) * 2f)
+                Arm(hand, mix(V(-0.3f, -0.4f, -0.8f), V(0.2f, -1f, -0.2f), out), Grip.DUMBBELL, V(0f, 1f, 0.2f))
+            }
         },
         legs = { side, _ ->
-            if (side > 0) Leg(V(0f, 0.33f, -0.83f), V(1f, 0.1f, 0.1f), V(0.09f, -0.03f, 0f))
+            if (side > 0) Leg(V(0.3f, 0.06f, -0.66f), V(1f, 0.4f, 0.3f), V(0.09f, -0.03f, 0.03f))
             else Leg(V(0f, 0.1f, -0.83f), V(1f, 0f, 0.1f), V(0.09f, -0.02f, 0f))
         },
     )
@@ -324,25 +330,26 @@ private fun rolled(body: Body, phi: Float): Body {
 /** Lying on the left side, flat on the floor, the arms folded on the chest and the legs one on the other: the pose to roll over in. */
 private val onTheSide = Body(
     V(0f, ROLL_AXIS, TORSO), V(0f, ROLL_AXIS, 0f), V(1f, 0f, 0f), V(0f, ROLL_AXIS, TORSO + 0.2f),
-    arms = { side, _ -> Arm(V(0.14f, ROLL_AXIS, 0.36f), V(0.8f, if (side > 0) -0.6f else 0.6f, -0.2f), Grip.FIST, V(0f, 0f, 1f)) },
+    arms = { side, _ -> Arm(V(0.14f, ROLL_AXIS, 0.36f), V(0.8f, if (side > 0) -0.6f else 0.6f, -0.2f), if (side > 0) Grip.DUMBBELL else Grip.FIST, V(0f, 1f, 0.2f)) },
     legs = { side, _ -> Leg(V(0f, ROLL_AXIS + side * 0.11f, -0.83f), V(1f, 0f, 0.1f), V(0.09f, -0.02f, 0f)) },
 )
 
 private val sideRisePunch = run {
-    val flat = sideRise(0f, 0f)
-    val up = sideRise(1f, 0f)
-    val punch = sideRise(1f, 1f)
+    val low = propped(0f)
+    val chest = propped(0.5f)
+    val far = propped(1f)
     val steps = 8
-    val spread = 0.07f
-    // One side: out of the rolled-up pose, up and punching, and back down.
-    val first = listOf(0f to onTheSide, 0.015f to onTheSide, 0.05f to flat, 0.08f to flat, 0.17f to up, 0.23f to punch, 0.29f to up, 0.37f to flat, 0.405f to onTheSide, 0.43f to onTheSide)
+    val spread = 0.06f
+    fun hold(at: Float, body: Body) = listOf(at to body, at + 0.015f to body)
+    // One side: up on the hand, the dumbbell from the hip out ahead and back twice, and down again.
+    val first = hold(0f, onTheSide) + hold(0.08f, low) + hold(0.16f, far) + (0.205f to chest) + hold(0.24f, low) + hold(0.32f, far) + (0.365f to chest) + hold(0.39f, low) + hold(0.425f, onTheSide)
     val other = mirrored(onTheSide)
     val mirror = java.util.IdentityHashMap<Body, Body>().also { it[onTheSide] = other }
     val second = first.map { 0.5f + it.first to mirror.getOrPut(it.second) { mirrored(it.second) } }
     // Between the sides the whole body rolls over, as one piece, the same way going and coming back.
-    val over = (1 until steps).map { 0.43f + spread * it / steps to rolled(onTheSide, PI_F * it / steps) }
-    val back = (1 until steps).map { 0.93f + spread * it / steps to rolled(onTheSide, PI_F * (steps - it) / steps) }
-    x3Floor(X3_CORE + Muscle.SHOULDERS, 8f, first + over + second + back, start = 0.8f, flow = true, straight = true)
+    val over = (1 until steps).map { 0.44f + spread * it / steps to rolled(onTheSide, PI_F * it / steps) }
+    val back = (1 until steps).map { 0.94f + spread * it / steps to rolled(onTheSide, PI_F * (steps - it) / steps) }
+    x3Floor(X3_CORE + Muscle.SHOULDERS, 12f, first + over + second + back, start = 0.8f, flow = true, straight = true)
 }
 
 /** A wide squat with the arms out, then onto the left leg with the other lifted sideways and the body tipped over it. */
