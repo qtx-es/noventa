@@ -150,7 +150,7 @@ private val rocketLauncherTricepKickback = run {
             else arms(V(0.1f, -0.35f, -0.93f), fore, behind = V(0f, 1f, 0f))(side, shoulder)
         },
         legs = legs(
-            Leg(V(0.13f, 0.48f, 0.5f), V(0f, 1f, 0.2f), V(0f, -0.09f, 0.05f)),
+            Leg(V(0.13f, 0.5f, 0.5f), V(0f, 1f, 0.2f), V(0f, -0.09f, 0.05f)),
             tiptoe(-0.13f, -0.7f, 0.1f, 0.05f).let { Leg(it.ankle, V(0f, -0.6f, 1f), it.toe) },
         ),
     )
@@ -161,7 +161,7 @@ private val rocketLauncherTricepKickback = run {
         listOf(0f to bent, 0.08f to kicked, 0.18f to bent, 0.26f to kicked, 0.36f to bent, 0.5f to bent, 0.58f to kicked, 0.68f to bent, 0.76f to kicked, 0.86f to bent),
         target = V(0f, 0.55f, 0f), height = 0.5f, zoom = 3.5f, start = 1.2f, swing = 0.8f,
     ) { _, _ ->
-        add(V(0.13f, 0.2f, 0.5f), V(0.25f, 0.2f, 0.22f), 0f, 0f, SA_BOX_COLOR, SLAB)
+        add(V(0.13f, 0.17f, 0.5f), V(0.25f, 0.17f, 0.22f), 0f, 0f, SA_BOX_COLOR, SLAB)
     }
 }
 
