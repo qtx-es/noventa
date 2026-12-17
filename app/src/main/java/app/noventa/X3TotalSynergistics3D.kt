@@ -253,7 +253,7 @@ private val flyingWarrior = run {
         } else {
             val a = rad(swing)
             val k = (-swing / 70f).coerceIn(0f, 1f)
-            Leg(V(-0.09f, maxOf(hip.y - 0.8f * cos(a), 0.13f), 0.8f * sin(a)), V(0f, 0.3f, 1f), V(0f, mix(-0.09f, -0.1f, k), mix(0.05f, -0.03f, k)))
+            Leg(V(-0.09f, maxOf(hip.y - 0.8f * cos(a), 0.13f), 0.8f * sin(a)), V(0f, sin(a), cos(a)), V(0f, mix(-0.09f, -0.1f, k), mix(0.05f, -0.03f, k)))
         }
         val reach: (Float, V) -> Arm = if (fly > 0.5f) arms(V(1f, -0.15f, 0.1f), V(1f, -0.1f, 0.05f), grip = Grip.FIST) else arms(V(0.05f, -1f, 0.1f), V(0.05f, -1f, 0.1f), grip = Grip.FIST)
         return upright(hip, lean = 88f * tip, arms = reach, legs = legs(foot(0.09f, 0f, 0.05f), free))
