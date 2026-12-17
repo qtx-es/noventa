@@ -107,7 +107,7 @@ private val warrior3 = run {
 }
 
 /** On hands and knees. */
-private fun quadruped(armLift: Float = 0f, legLift: Float = 0f, side: Float = 1f): Body {
+internal fun quadruped(armLift: Float = 0f, legLift: Float = 0f, side: Float = 1f): Body {
     val hip = V(0f, 0.52f, -0.2f)
     val neck = hip + V(0f, 0.02f, TORSO)
     return Body(

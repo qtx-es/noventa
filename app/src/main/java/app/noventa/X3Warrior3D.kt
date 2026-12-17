@@ -3,7 +3,7 @@ package app.noventa
 /* P90X3 The Warrior in three dimensions. The figure looks towards +z; side +1 is its left. */
 
 /** A plank near the floor, the legs bent upwards at the knee if they have to. */
-private fun lowPlank() = plank(0.34f).withLegs { side, _ -> Leg(V(side * 0.09f, 0.13f, TOES), V(0f, 1f, 0f), V(0f, -0.09f, 0.03f)) }
+internal fun lowPlank() = plank(0.34f).withLegs { side, _ -> Leg(V(side * 0.09f, 0.13f, TOES), V(0f, 1f, 0f), V(0f, -0.09f, 0.03f)) }
 
 private val WARRIOR_PUSH = X3_PUSH + X3_CORE
 
