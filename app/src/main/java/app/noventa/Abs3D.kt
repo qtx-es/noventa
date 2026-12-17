@@ -273,3 +273,233 @@ internal val abRipper: Map<String, Scene> = mapOf(
     "Leg Climbs" to legClimbs,
     "Mason Twist" to masonTwist,
 )
+
+// --- X2 Ab Ripper ---
+
+/** On the back, the trunk a little off the floor and turned, the legs up and crossing like scissors. */
+private val scissorTwist = scene(2.4f, zoom = 4.8f) { x ->
+    val s = sin(x * 2 * PI.toFloat())
+    supine(
+        24f,
+        twist = 0.5f * s,
+        arms = { side, _ -> hand(V(side * 0.5f, 0.04f, -0.08f), V(side, 0.1f, 0f), V(side * 0.3f, 0f, 1f)) },
+        legs = { side, joint -> straight(side, joint, 74f + 12f * s * side, -6f) },
+    )
+}
+
+/** Sat with the knees held, then the legs out and the arms pulled back like oars. */
+private val rowYourBoat = scene(3.4f, zoom = 4.8f, start = 0.9f) { x ->
+    val out = there(x)
+    supine(
+        mix(80f, 52f, out),
+        arms = { side, _ ->
+            Arm(mix(V(side * 0.14f, 0.33f, 0.42f), V(side * 0.24f, 0.3f, -0.04f), out), V(side, 0.2f, -0.6f * out), Grip.FIST, V(0f, 0f, 1f))
+        },
+        legs = { side, joint ->
+            val long = straight(side, joint, 18f).ankle
+            bent(mix(V(side * 0.1f, 0.2f, 0.42f), V(side * 0.09f, long.y, long.z), out))
+        },
+    )
+}
+
+/** Face down, arms and legs lifted, apart like an X, together, then bent to one side like a banana and to the other. */
+private val supermanBananaX = run {
+    fun held(lift: Float, wide: Float, bend: Float = 0f): Body {
+        val hip = V(0f, 0.13f, 0f)
+        val up = V(0f, 0.2f * lift, 1f).unit()
+        val neck = hip + up * TORSO + V(0.1f * bend, 0.01f, 0f)
+        return Body(
+            neck, hip, V(0f, -up.z, up.y), neck + V(0f, 0.05f + 0.07f * lift, 0.19f),
+            arms = { side, shoulder ->
+                Arm(shoulder + V(side * (0.08f + 0.4f * wide) + 0.34f * bend, mix(-0.08f, 0.2f, lift), 0.64f - 0.12f * wide - 0.08f * abs(bend)), V(side, 0.2f, 0f), Grip.FIST, V(0f, 0f, 1f))
+            },
+            legs = { side, _ ->
+                Leg(V(side * (0.14f + 0.3f * wide) + 0.36f * bend, mix(0.08f, 0.36f, lift), -0.83f + 0.06f * wide + 0.1f * abs(bend)), V(0f, -1f, 0f), V(0f, -0.01f, -0.11f))
+            },
+        )
+    }
+    keyed(
+        setOf(Muscle.ABS, Muscle.BACK), 8f,
+        listOf(
+            0f to held(0f, 0f), 0.06f to held(0f, 0f), 0.18f to held(1f, 0f), 0.3f to held(1f, 1f), 0.42f to held(1f, 0f),
+            0.54f to held(1f, 0f, 1f), 0.7f to held(1f, 0f, -1f), 0.82f to held(1f, 0f), 0.94f to held(0f, 0f),
+        ),
+        target = V(0f, 0.25f, 0.05f), height = 1.3f, zoom = 4.2f, start = 1.2f,
+    )
+}
+
+/** On one side, the legs stacked and the hand behind the head, the elbow and the knees coming together. */
+private fun sideCrunch(rise: Float): Body {
+    val angle = rad(mix(0f, 40f, rise))
+    val elevation = rad(mix(0f, 26f, rise))
+    val hip = V(0f, 0.2f, 0f)
+    val up = V(0f, sin(angle), -cos(angle))
+    val front = V(1f, 0f, 0f)
+    val neck = hip + V(0f, 0.1f * (1f - rise), 0f) + up * TORSO
+    return Body(
+        neck, hip, front, neck + up * 0.2f,
+        arms = { side, _ ->
+            if (side > 0) hand(V(0.5f, 0.04f, -0.34f), V(0.2f, -0.2f, -1f), V(1f, 0f, 0f))
+            else hand(neck + up * 0.2f + V(-0.15f, 0.08f, 0f), mix(V(0f, 0.3f, -1f), V(0.3f, 1f, 0f), rise), -up)
+        },
+        legs = { _, joint ->
+            val way = V(0f, sin(elevation), cos(elevation))
+            val long = joint + way * (THIGH + SHIN - 0.01f)
+            Leg(V(long.x, maxOf(long.y, 0.09f), long.z), front, way * 0.09f)
+        },
+    )
+}
+
+/** Rolled onto one side and crunched, then rolled back and over to the other side. */
+private val obliqueRollCrunch = scene(5f, start = 1.9f) { x ->
+    val body = sideCrunch(there((x * 2f) % 1f))
+    if (x < 0.5f) body else mirrored(body)
+}
+
+private class Tuck(val angle: Float, val ankle: V, val hand: V)
+
+/** Rolling back with the knees held, and up again into a V with the legs out and the arms along them. */
+private val rollVHold = run {
+    val tucked = Tuck(78f, V(0.1f, 0.2f, 0.42f), V(0.15f, 0.34f, 0.42f))
+    val back = Tuck(10f, V(0.1f, 0.5f, 0.22f), V(0.15f, 0.42f, 0.3f))
+    val vee = Tuck(54f, V(0.1f, 0.74f, 0.55f), V(0.12f, 0.52f, 0.35f))
+    fun pose(x: Float): Triple<Tuck, Tuck, Float> = when {
+        x < 0.1f -> Triple(tucked, tucked, 0f)
+        x < 0.3f -> Triple(tucked, back, ease((x - 0.1f) / 0.2f))
+        x < 0.38f -> Triple(back, back, 0f)
+        x < 0.58f -> Triple(back, vee, ease((x - 0.38f) / 0.2f))
+        x < 0.82f -> Triple(vee, vee, 0f)
+        x < 0.95f -> Triple(vee, tucked, ease((x - 0.82f) / 0.13f))
+        else -> Triple(tucked, tucked, 0f)
+    }
+    scene(6f, zoom = 4.8f, start = 0.9f) { x ->
+        val (a, b, t) = pose(x)
+        supine(
+            mix(a.angle, b.angle, t),
+            arms = { side, _ ->
+                val h = mix(a.hand, b.hand, t)
+                Arm(V(side * h.x, h.y, h.z), V(side, 0.2f, 0f), Grip.FIST, V(0f, 0f, 1f))
+            },
+            legs = { side, _ ->
+                val k = mix(a.ankle, b.ankle, t)
+                bent(V(side * k.x, k.y, k.z))
+            },
+        )
+    }
+}
+
+/** On the back with the arms out, the legs straight up and lowered together to one side, then the other. */
+private val abrinome = scene(5f, zoom = 4.8f, start = 0.8f) { x ->
+    val s = sin(x * 2 * PI.toFloat())
+    val lean = rad(66f * abs(s))
+    val dir = if (s < 0f) -1f else 1f
+    supine(
+        0f,
+        twist = 0f,
+        arms = { side, _ -> hand(V(side * 0.62f, 0.04f, -0.12f), V(side, 0.1f, 0f), V(side * 0.3f, 0f, 1f)) },
+        legs = { side, joint ->
+            val way = V(dir * sin(lean), cos(lean), 0f)
+            Leg(joint + way * (THIGH + SHIN - 0.01f), V(0f, 0f, 1f), V(0f, 0f, -0.09f) + way * 0.02f)
+        },
+    )
+}
+
+/** On the back, the knees bent, the legs out low and up, the hips lifted at the top and down again. */
+private val gateBridgeLift = scene(5f, zoom = 4.8f, start = 0.9f) { x ->
+    val flat = (1f - ease((x - 0.1f) / 0.18f)) + ease((x - 0.8f) / 0.14f)
+    val lift = ease((x - 0.3f) / 0.2f) - ease((x - 0.62f) / 0.18f)
+    val hips = ease((x - 0.5f) / 0.1f) - ease((x - 0.62f) / 0.12f)
+    val (angle, hip) = raisedHips(mix(LOW, 0.3f, hips))
+    supine(
+        angle, hip,
+        arms = { side, _ -> atSides(side) },
+        legs = { side, joint ->
+            val long = straight(side, joint, mix(12f, 89f, lift)).ankle
+            bent(mix(long, V(side * 0.12f, 0.09f, 0.45f), flat.coerceIn(0f, 1f)))
+        },
+    )
+}
+
+/** Sat back with the arms crossed over the chest, turning the shoulders from side to side. */
+private val phelonTwist = scene(3f, zoom = 4.8f, start = 0.7f) { x ->
+    val twist = 0.95f * sin(x * 2 * PI.toFloat())
+    val a = rad(50f)
+    val up = V(0f, sin(a), -cos(a))
+    val front = V(0f, cos(a), sin(a)) * cos(twist) + V(sin(twist), 0f, 0f)
+    val right = up.cross(front)
+    supine(
+        50f,
+        twist = twist,
+        arms = { side, shoulder ->
+            Arm(shoulder + front * 0.14f - right * (side * 0.13f) - up * 0.1f, V(side * 0.3f, 0.2f, 0.4f) + front * 0.3f, Grip.FIST, right * (-side))
+        },
+        legs = { side, joint -> straight(side, joint, 8f) },
+    )
+}
+
+/** Leaning back with the legs scissoring, the hands clapping against the shin of the one that is up. */
+private val scissorClapper = scene(2f, zoom = 4.8f, start = 0.9f) { x ->
+    val s = sin(x * 2 * PI.toFloat())
+    val hip = V(0f, LOW, 0f)
+    fun mid(elevation: Float) = hip + towardsFeet(elevation) * 0.55f
+    val clap = 0.04f + 0.04f * abs(cos(x * 4 * PI.toFloat()))
+    supine(
+        50f,
+        arms = { side, _ ->
+            val at = mix(mid(40f - 22f * s), mid(40f + 22f * s), (s + 1f) / 2f)
+            Arm(V(side * clap, at.y + 0.03f, at.z), V(side, 0.2f, 0.2f), Grip.FIST, V(0f, 0f, 1f))
+        },
+        legs = { side, joint -> straight(side, joint, 40f + 22f * s * side) },
+    )
+}
+
+/** On the back with the knees over the hips, swinging both legs from one side to the other like a tornado. */
+private val tornado = scene(4f, zoom = 4.8f, start = 0.8f) { x ->
+    val swing = 0.85f * sin(x * 2 * PI.toFloat())
+    supine(
+        6f,
+        arms = { side, _ -> atSides(side) },
+        legs = { side, _ ->
+            val rel = V(side * 0.1f, 0.42f, 0.38f)
+            fun turn(v: V) = V(v.x * cos(swing) - v.y * sin(swing), v.x * sin(swing) + v.y * cos(swing), v.z)
+            val at = turn(rel)
+            bent(V(at.x, LOW + at.y, at.z), V(-sin(swing), cos(swing), 0f))
+        },
+    )
+}
+
+/** Balanced on the tailbone with the hands behind the head, a knee driven to the opposite elbow, switching. */
+private val balanceBikeCrunch = scene(2.6f, zoom = 4.8f, start = 0.9f) { x ->
+    val turn = x * 2 * PI.toFloat()
+    val twist = 0.55f * sin(turn)
+    val a = rad(52f)
+    val up = V(0f, sin(a), -cos(a))
+    val face = V(0f, cos(a), sin(a))
+    val front = face * cos(twist) + V(sin(twist), 0f, 0f)
+    val right = up.cross(front)
+    supine(
+        52f,
+        twist = twist,
+        arms = { side, shoulder ->
+            Arm(shoulder + up * 0.17f + right * (side * 0.09f) - front * 0.03f, right * side + V(0f, 0.1f, -0.2f), Grip.FIST, V(0f, 0f, 1f))
+        },
+        legs = { side, _ ->
+            val phase = turn + if (side < 0) 0f else PI.toFloat()
+            bent(V(side * 0.1f, 0.38f + 0.18f * sin(phase), 0.5f + 0.22f * cos(phase)))
+        },
+    )
+}
+
+internal val x2AbRipperScenes: Map<String, Scene> = mapOf(
+    "Scissor Twist" to scissorTwist,
+    "Row Your Boat" to rowYourBoat,
+    "Superman Banana X" to supermanBananaX,
+    "Oblique Roll Crunch" to obliqueRollCrunch,
+    "Roll V Hold" to rollVHold,
+    "Abrinome" to abrinome,
+    "Gate Bridge Lift" to gateBridgeLift,
+    "Phelon Twist" to phelonTwist,
+    "Scissor Clapper" to scissorClapper,
+    "Tornado" to tornado,
+    "Balance Bike Crunch" to balanceBikeCrunch,
+)

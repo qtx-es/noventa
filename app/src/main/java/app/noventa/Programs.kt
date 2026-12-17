@@ -102,7 +102,7 @@ private val coreSynergistics = listOf(
 )
 
 // The P90X2 sessions follow its worksheets. The bands of V Sculpt are not logged, and the three
-// sessions without a worksheet (the two P.A.P. ones and the Ab Ripper) are only ticked for now.
+// sessions without a worksheet (the two P.A.P. ones) are only ticked for now. The Ab Ripper follows its video.
 
 private val x2Core = listOf(
     r("Sphinx Plank Crunch"), sided("Warrior 3 Cross Crunch"), sided("Single Leg Walk Out to Sphinx"),
@@ -163,6 +163,11 @@ private val x2ChestShouldersTris = listOf(
     weighted("Iron Man Kickback"), r("Push-Up Side Arm Balance"), r("X2 Circle Fly"), r("3-Ball Dip"),
 ).let { round -> round + round.map { if (it.name == "Callahan Press, Left Leg") weighted("Callahan Press, Right Leg") else it } }
 
+private val x2AbRipper = reps(
+    "Scissor Twist", "Row Your Boat", "Superman Banana X", "Oblique Roll Crunch", "Roll V Hold", "Abrinome",
+    "Gate Bridge Lift", "Phelon Twist", "Scissor Clapper", "Tornado", "Balance Bike Crunch",
+)
+
 private val x2VSculpt = listOf(
     r("Around the World Pull-Up"), weighted("Alt Hammer Curl"), weighted("Med Ball Renegade Row"),
     r("Band Bicep Curl"), r("Pull-Up X"), weighted("Med Ball Renegade Curl"), r("Wide Leg Row Twist"),
@@ -188,7 +193,7 @@ private val X2_WORKOUTS = listOf(
     Workout("x2vs", "X2 V Sculpt", "V Sculpt", x2VSculpt),
     Workout("x2pl", "X2 P.A.P. Lower", "PAP L"),
     Workout("x2pu", "X2 P.A.P. Upper", "PAP U"),
-    Workout("x2ar", "X2 Ab Ripper", "X2 ARX"),
+    Workout("x2ar", "X2 Ab Ripper", "X2 ARX", x2AbRipper),
 )
 
 /** Sessions logged set by set whose exercises are not drawn yet; each leaves the list when it is. */

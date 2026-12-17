@@ -326,7 +326,7 @@ private val pedals = listOf(pedal(out, drawn), pedal(under, over), pedal(drawn, 
 
 // --- All of them, by the name of the exercise ---
 
-internal val FIGURES: Map<String, Figure> by lazy { chest + back + shoulders + triceps + biceps + legsAndCalves + abs + core + x2Core + x2TotalBody + x2ShouldersArms + x2BaseBack + x2ChestShouldersTris + x2BalancePower + x2ChestBackBalance + x2VSculpt }
+internal val FIGURES: Map<String, Figure> by lazy { chest + back + shoulders + triceps + biceps + legsAndCalves + abs + core + x2Core + x2TotalBody + x2ShouldersArms + x2BaseBack + x2ChestShouldersTris + x2BalancePower + x2ChestBackBalance + x2VSculpt + x2AbRipper }
 
 private val chest get() = mapOf(
     "Standard Push-Ups" to pushUp(1f),
@@ -1109,6 +1109,23 @@ private val x2ChestBackBalance get() = (chest + back + shoulders + triceps + bic
         "Chattarocker" to known.getValue("Standard Push-Ups"),
         "Towel Pull-Up" to known.getValue("Towel Pull-Ups"),
         "Med Ball Plyo Push-Up" to known.getValue("Clap or Plyo Push-Ups"),
+    )
+}
+
+/** X2 Ab Ripper drawn from the nearest figures of the first one, until each has its own. */
+private val x2AbRipper get() = (abs + back).let { known ->
+    mapOf(
+        "Scissor Twist" to known.getValue("Fifer Scissors"),
+        "Row Your Boat" to known.getValue("In & Outs"),
+        "Superman Banana X" to known.getValue("Superman"),
+        "Oblique Roll Crunch" to known.getValue("Oblique V-Ups"),
+        "Roll V Hold" to known.getValue("V-Up / Roll-Up"),
+        "Abrinome" to known.getValue("Fifer Scissors"),
+        "Gate Bridge Lift" to known.getValue("Pulse Ups"),
+        "Phelon Twist" to known.getValue("Mason Twist"),
+        "Scissor Clapper" to known.getValue("Fifer Scissors"),
+        "Tornado" to known.getValue("Bicycles"),
+        "Balance Bike Crunch" to known.getValue("Bicycles"),
     )
 }
 
