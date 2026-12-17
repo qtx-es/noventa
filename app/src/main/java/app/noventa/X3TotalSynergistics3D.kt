@@ -297,12 +297,52 @@ private fun sideRise(rise: Float, punch: Float): Body {
     )
 }
 
+/** The height of the line the body turns about when it rolls over: the spine, on the floor. */
+private const val ROLL_AXIS = 0.28f
+
+private fun turned(v: V, phi: Float): V {
+    val c = cos(phi)
+    val s = sin(phi)
+    val y = v.y - ROLL_AXIS
+    return V(v.x * c - y * s, ROLL_AXIS + v.x * s + y * c, v.z)
+}
+
+/** A direction, not a point: it turns about the origin. */
+private fun turnedAway(v: V, phi: Float): V = V(v.x * cos(phi) - v.y * sin(phi), v.x * sin(phi) + v.y * cos(phi), v.z)
+
+/** The whole [body] turned rigidly by [phi] about the line along the floor under its spine: every limb goes round with it. */
+private fun rolled(body: Body, phi: Float): Body {
+    fun dir(v: V) = turnedAway(v, phi)
+    fun back(v: V) = turned(v, -phi)
+    return Body(
+        turned(body.neck, phi), turned(body.hip, phi), dir(body.front), turned(body.head, phi),
+        arms = { side, shoulder -> body.arms(side, back(shoulder)).let { Arm(turned(it.hand, phi), dir(it.pole), it.grip, dir(it.line)) } },
+        legs = { side, joint -> body.legs(side, back(joint)).let { Leg(turned(it.ankle, phi), dir(it.pole), dir(it.toe)) } },
+    )
+}
+
+/** Lying on the left side, flat on the floor, the arms folded on the chest and the legs one on the other: the pose to roll over in. */
+private val onTheSide = Body(
+    V(0f, ROLL_AXIS, TORSO), V(0f, ROLL_AXIS, 0f), V(1f, 0f, 0f), V(0f, ROLL_AXIS, TORSO + 0.2f),
+    arms = { side, _ -> Arm(V(0.14f, ROLL_AXIS, 0.36f), V(0.8f, if (side > 0) -0.6f else 0.6f, -0.2f), Grip.FIST, V(0f, 0f, 1f)) },
+    legs = { side, _ -> Leg(V(0f, ROLL_AXIS + side * 0.11f, -0.83f), V(1f, 0f, 0.1f), V(0.09f, -0.02f, 0f)) },
+)
+
 private val sideRisePunch = run {
-    val keys = listOf(0f to sideRise(0f, 0f), 0.1f to sideRise(0f, 0f), 0.38f to sideRise(1f, 0f), 0.48f to sideRise(1f, 1f), 0.6f to sideRise(1f, 0f), 0.86f to sideRise(0f, 0f))
-    // Between the sides it rolls over the back, the same way both times.
-    val both = listOf(0f to onBack) + keys.map { 0.07f + it.first * 0.4f to it.second } + (0.53f to onBack) +
-        keys.map { 0.6f + it.first * 0.4f to mirrored(it.second) }
-    x3Floor(X3_CORE + Muscle.SHOULDERS, 8f, both, start = 0.8f, straight = true)
+    val flat = sideRise(0f, 0f)
+    val up = sideRise(1f, 0f)
+    val punch = sideRise(1f, 1f)
+    val steps = 8
+    val spread = 0.13f
+    // One side: out of the rolled-up pose, up and punching, and back down.
+    val first = listOf(0f to onTheSide, 0.015f to onTheSide, 0.045f to flat, 0.07f to flat, 0.15f to up, 0.2f to punch, 0.25f to up, 0.32f to flat, 0.35f to onTheSide, 0.37f to onTheSide)
+    val other = mirrored(onTheSide)
+    val mirror = java.util.IdentityHashMap<Body, Body>().also { it[onTheSide] = other }
+    val second = first.map { 0.5f + it.first to mirror.getOrPut(it.second) { mirrored(it.second) } }
+    // Between the sides the whole body rolls over, as one piece, the same way going and coming back.
+    val over = (1 until steps).map { 0.37f + spread * it / steps to rolled(onTheSide, PI_F * it / steps) }
+    val back = (1 until steps).map { 0.87f + spread * it / steps to rolled(onTheSide, PI_F * (steps - it) / steps) }
+    x3Floor(X3_CORE + Muscle.SHOULDERS, 10f, first + over + second + back, start = 0.8f, flow = true, straight = true)
 }
 
 /** A wide squat with the arms out, then onto the left leg with the other lifted sideways and the body tipped over it. */
