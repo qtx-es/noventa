@@ -42,7 +42,7 @@ import kotlin.math.sin
 internal const val ENCOURAGEMENT = "Do your best"
 
 // The timeline, in seconds: the camera closes in on the figure, and as the fists cross the first word lands.
-private const val SLAM = 2.6f
+private const val SLAM = 1.7f
 private const val WORDS = SLAM
 private const val EACH = 0.5f
 private const val WORD_COUNT = 7
@@ -80,9 +80,9 @@ private fun shotAt(t: Float): Shot {
     val roam = ((t - SLAM) / (END - SLAM)).coerceIn(0f, 1f)
     val angle = if (t < SLAM) 0.35f - 0.15f * closing else 0.2f - 0.55f * roam
     return Shot(
-        V(shake, 0.85f + 0.12f * closing, 0f),
-        height = 0.1f + 0.3f * closing,
-        zoom = 1.7f + 2.6f * closing,
+        V(shake, 0.85f + 0.4f * closing, 0f),
+        height = 0.1f + 0.25f * closing,
+        zoom = 1.7f + 4.3f * closing,
         angle = angle,
     )
 }
