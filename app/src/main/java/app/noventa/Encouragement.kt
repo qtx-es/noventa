@@ -90,7 +90,7 @@ private fun shotAt(t: Float): Shot {
     return Shot(
         V(shake, 0.85f + 0.45f * closing, 0f),
         height = 0.1f + 0.25f * closing,
-        zoom = 1.7f + 6.3f * closing,
+        zoom = 3.6f + 4.4f * closing,
         angle = angle,
     )
 }
