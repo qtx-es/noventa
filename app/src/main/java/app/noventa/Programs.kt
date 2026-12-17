@@ -196,6 +196,26 @@ private val X2_WORKOUTS = listOf(
     Workout("x2ar", "X2 Ab Ripper", "X2 ARX", x2AbRipper),
 )
 
+// P90X3: sixteen sessions of about thirty minutes. There are no worksheets for them, so they are only ticked for now.
+private val X3_WORKOUTS = listOf(
+    Workout("x3ts", "X3 Total Synergistics", "Synerg"),
+    Workout("x3agility", "X3 Agility X", "Agility"),
+    Workout("x3yoga", "X3 Yoga", "X3 Yoga"),
+    Workout("x3challenge", "X3 The Challenge", "Chall"),
+    Workout("x3cvx", "X3 CVX", "CVX"),
+    Workout("x3warrior", "X3 The Warrior", "Warrior"),
+    Workout("x3iso", "X3 Isometrix", "Isom"),
+    Workout("x3dynamix", "X3 Dynamix", "Dynamix"),
+    Workout("x3accel", "X3 Accelerator", "Accel"),
+    Workout("x3pilates", "X3 Pilates X", "Pilates"),
+    Workout("x3eu", "X3 Eccentric Upper", "Ecc Up"),
+    Workout("x3trio", "X3 Triometrics", "Trio"),
+    Workout("x3el", "X3 Eccentric Lower", "Ecc Low"),
+    Workout("x3inc", "X3 Incinerator", "Incin"),
+    Workout("x3mmx", "X3 MMX", "MMX"),
+    Workout("x3decel", "X3 Decelerator", "Decel"),
+)
+
 /** Sessions logged set by set whose exercises are not drawn yet; each leaves the list when it is. */
 val UNDRAWN = emptySet<String>()
 
@@ -245,7 +265,7 @@ val WORKOUTS: Map<String, Workout> = (listOf(
     Workout("stretch", "X Stretch", "Stretch"),
     Workout("hiit", "Cardio HIIT (20-25 min)", "HIIT", reps("Minutes", "Meters")),
     Workout("liss", "Easy cardio (30 min)", "Easy", reps("Minutes", "Meters")),
-) + X2_WORKOUTS).associateBy { it.id }
+) + X2_WORKOUTS + X3_WORKOUTS).associateBy { it.id }
 
 private fun week(vararg days: String) = days.map { day -> day.split('+').filter { it.isNotBlank() } }
 
@@ -277,6 +297,14 @@ private val x2Strength = week("x2cbb+x2ar", "plyocide", "x2rec", "x2sa+x2ar", "x
 private val x2Performance = week("x2pl", "x2pu", "x2yoga", "x2rec", "x2pl", "x2pu", "")
 private val x2Recovery = week("x2rec", "x2yoga", "x2rec", "x2yoga", "x2rec", "x2yoga", "")
 
+// P90X3 Classic: three blocks of four weeks. The fourth week of the first two, and the last one, is the same.
+// Day 7 is rest or Dynamix.
+private val x3Block1 = week("x3ts", "x3agility", "x3yoga", "x3challenge", "x3cvx", "x3warrior", "")
+private val x3Break = week("x3iso", "x3dynamix", "x3accel", "x3pilates", "x3cvx", "x3yoga", "")
+private val x3Block2 = week("x3eu", "x3trio", "x3yoga", "x3el", "x3inc", "x3mmx", "")
+private val x3Block3a = week("x3decel", "x3agility", "x3challenge", "x3yoga", "x3trio", "x3ts", "")
+private val x3Block3b = week("x3decel", "x3mmx", "x3eu", "x3trio", "x3pilates", "x3el", "")
+
 /** The plans that come with the app; anyone's own ones are stored with their data. */
 val PROGRAMS: List<Program> = listOf(
     Program(
@@ -298,6 +326,11 @@ val PROGRAMS: List<Program> = listOf(
         "x2", "P90X2 (13 weeks)",
         listOf(x2Foundation, x2Strength, x2Performance, x2Recovery),
         listOf(0, 0, 0, 3, 1, 1, 1, 3, 2, 2, 2, 2, 3),
+    ),
+    Program(
+        "x3", "P90X3 Classic (13 weeks)",
+        listOf(x3Block1, x3Break, x3Block2, x3Block3a, x3Block3b),
+        listOf(0, 0, 0, 1, 2, 2, 2, 1, 3, 4, 3, 4, 1),
     ),
 )
 

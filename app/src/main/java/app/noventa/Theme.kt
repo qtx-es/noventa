@@ -132,6 +132,13 @@ fun workoutColor(id: String): Color = when (id) {
     "x2sa" -> Color(0xFFD9368B)
     "x2total" -> Color(0xFF1F9D55)
     "plyocide" -> Color(0xFF2274D6)
+    "x3ts" -> Color(0xFF1F9D55)
+    "x3agility", "x3accel", "x3decel" -> Color(0xFF2274D6)
+    "x3challenge", "x3eu", "x3el" -> Color(0xFFE5431C)
+    "x3cvx", "x3inc", "x3mmx" -> Color(0xFF0E94A8)
+    "x3warrior", "x3trio" -> Color(0xFFD9368B)
+    "x3iso" -> Color(0xFF7B52D9)
+    "x3pilates", "x3dynamix" -> Color(0xFFC98500)
     else -> Color(0xFF5B6CCF)
 }
 
