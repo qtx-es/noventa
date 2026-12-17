@@ -21,8 +21,8 @@ internal val X3_BACK = arms(V(0.15f, -0.5f, -0.85f), V(0.1f, -0.6f, -0.8f), grip
 /** Dumbbells curled up to the shoulders, held as hammers. */
 internal val X3_HAMMER = arms(V(0.05f, -0.99f, 0.1f), V(0.05f, 0.4f, 0.9f))
 
-internal fun x3Floor(muscles: Set<Muscle>, period: Float, keys: List<Pair<Float, Body>>, zoom: Float = 5f, start: Float = 1f, flow: Boolean = false, props: Parts.(Float, Body) -> Unit = { _, _ -> }) =
-    keyed(muscles, period, keys, target = V(0f, 0.32f, 0f), height = 1.2f, zoom = zoom, start = start, props = props, flow = flow)
+internal fun x3Floor(muscles: Set<Muscle>, period: Float, keys: List<Pair<Float, Body>>, zoom: Float = 5f, start: Float = 1f, swing: Float? = null, flow: Boolean = false, straight: Boolean = false, props: Parts.(Float, Body) -> Unit = { _, _ -> }) =
+    keyed(muscles, period, keys, target = V(0f, 0.32f, 0f), height = 1.2f, zoom = zoom, start = start, swing = swing, props = props, flow = flow, straight = straight)
 
 internal fun x3Stand(muscles: Set<Muscle>, period: Float, keys: List<Pair<Float, Body>>, start: Float = 0.6f, zoom: Float = 3.9f, swing: Float? = null, flow: Boolean = false, props: Parts.(Float, Body) -> Unit = { _, _ -> }) =
     keyed(muscles, period, keys, target = V(0f, 0.8f, 0f), height = 0.75f, zoom = zoom, start = start, swing = swing, props = props, flow = flow)

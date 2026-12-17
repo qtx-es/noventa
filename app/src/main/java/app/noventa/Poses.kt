@@ -16,10 +16,23 @@ internal fun rad(degrees: Float) = degrees * PI_F / 180f
 private fun between(a: Arm, b: Arm, t: Float) =
     Arm(mix(a.hand, b.hand, t), mix(a.pole, b.pole, t), if (t < 0.5f) a.grip else b.grip, mix(a.line, b.line, t))
 
-private fun between(a: Leg, b: Leg, t: Float) = Leg(mix(a.ankle, b.ankle, t), mix(a.pole, b.pole, t), mix(a.toe, b.toe, t))
+/**
+ * A leg [t] of the way from [a] to [b]. When the leg is straight at both ends it stays straight on the way, instead of
+ * folding at the knee because the hip has moved while the foot went in a straight line.
+ */
+private fun between(a: Leg, b: Leg, t: Float, joint: V, straight: Boolean): Leg {
+    var ankle = mix(a.ankle, b.ankle, t)
+    val from = (a.ankle - joint).length()
+    val to = (b.ankle - joint).length()
+    if (straight && minOf(from, to) >= 0.76f) {
+        val way = ankle - joint
+        if (way.length() > 1e-4f) ankle = joint + way.unit() * minOf(mix(from, to, t), 0.82f)
+    }
+    return Leg(ankle, mix(a.pole, b.pole, t), mix(a.toe, b.toe, t))
+}
 
 /** The body [t] of the way from [a] to [b], with the trunk and neck as long as ever. */
-internal fun between(a: Body, b: Body, t: Float): Body {
+internal fun between(a: Body, b: Body, t: Float, straight: Boolean = false): Body {
     if (t <= 0f) return a
     if (t >= 1f) return b
     val hip = mix(a.hip, b.hip, t)
@@ -30,7 +43,7 @@ internal fun between(a: Body, b: Body, t: Float): Body {
     return Body(
         neck, hip, mix(a.front, b.front, t), neck + crown.unit() * mix((a.head - a.neck).length(), (b.head - b.neck).length(), t),
         arms = { side, shoulder -> between(a.arms(side, shoulder), b.arms(side, shoulder), t) },
-        legs = { side, joint -> between(a.legs(side, joint), b.legs(side, joint), t) },
+        legs = { side, joint -> between(a.legs(side, joint), b.legs(side, joint), t, joint, straight) },
         hips = hips,
         resting = a.resting,
     )
@@ -63,6 +76,7 @@ internal fun keyed(
     start: Float = 0.6f,
     swing: Float? = null,
     flow: Boolean = false,
+    straight: Boolean = false,
     props: Parts.(x: Float, body: Body) -> Unit = { _, _ -> },
 ) = Scene(muscles, period, target, height, zoom, start, swing) { x, parts ->
     var i = keys.indexOfLast { it.first <= x }
@@ -71,7 +85,7 @@ internal fun keyed(
     val to = keys[(i + 1) % keys.size]
     val span = (to.first - from.first).mod(1f).let { if (it == 0f) 1f else it }
     val t = ((x - from.first).mod(1f) / span).coerceIn(0f, 1f)
-    val body = if (!flow) between(from.second, to.second, ease(t)) else {
+    val body = if (!flow) between(from.second, to.second, ease(t), straight) else {
         // Flowing: the body only slows down at a rest, a key given twice running (the very same body), and keeps its pace through the others.
         val rest = from.second === keys[(i - 1 + keys.size) % keys.size].second
         val stops = to.second === keys[(i + 2) % keys.size].second
@@ -80,7 +94,7 @@ internal fun keyed(
             rest -> t * t
             stops -> 1f - (1f - t) * (1f - t)
             else -> t
-        })
+        }, straight)
     }
     parts(body).apply { props(x, body) }
 }

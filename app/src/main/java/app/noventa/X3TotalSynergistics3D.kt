@@ -287,12 +287,12 @@ private fun sideRise(rise: Float, punch: Float): Body {
     return Body(
         neck, hip, V(1f, 0f, 0f), neck + up * 0.2f,
         arms = { side, sh ->
-            if (side < 0) Arm(V(0.42f, PALM, sh.z + 0.05f), mix(V(-0.6f, 1f, -0.3f), V(-1f, 0.35f, -0.2f), rise), Grip.FLOOR, V(1f, 0f, 0.3f))
-            else Arm(sh + mix(V(0.17f, -0.03f, 0.1f), V(0.58f, 0.04f, 0.14f), punch), V(-0.2f, -0.3f, -1f), Grip.FIST, V(1f, 0f, 0f))
+            if (side < 0) Arm(V(mix(0.55f, 0.42f, rise), PALM, sh.z + 0.05f), V(-1f, 0.2f, -0.3f), Grip.FLOOR, V(1f, 0f, 0.3f))
+            else Arm(sh + mix(V(0.17f, -0.03f, 0.1f), V(0.58f, 0.04f, 0.14f), punch), V(0.3f, -0.7f, -0.5f), Grip.FIST, V(1f, 0f, 0f))
         },
         legs = { side, _ ->
-            if (side > 0) Leg(V(0f, 0.33f, -0.8f), V(1f, 0.1f, 0.1f), V(0.09f, -0.03f, 0f))
-            else Leg(V(0f, 0.1f, -0.8f), V(1f, 0f, 0.1f), V(0.09f, -0.02f, 0f))
+            if (side > 0) Leg(V(0f, 0.33f, -0.83f), V(1f, 0.1f, 0.1f), V(0.09f, -0.03f, 0f))
+            else Leg(V(0f, 0.1f, -0.83f), V(1f, 0f, 0.1f), V(0.09f, -0.02f, 0f))
         },
     )
 }
@@ -302,7 +302,7 @@ private val sideRisePunch = run {
     // Between the sides it rolls over the back, the same way both times.
     val both = listOf(0f to onBack) + keys.map { 0.07f + it.first * 0.4f to it.second } + (0.53f to onBack) +
         keys.map { 0.6f + it.first * 0.4f to mirrored(it.second) }
-    x3Floor(X3_CORE + Muscle.SHOULDERS, 8f, both, start = 1.4f)
+    x3Floor(X3_CORE + Muscle.SHOULDERS, 8f, both, start = 0.8f, straight = true)
 }
 
 /** A wide squat with the arms out, then onto the left leg with the other lifted sideways and the body tipped over it. */
