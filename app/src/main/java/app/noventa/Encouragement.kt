@@ -46,8 +46,7 @@ private const val SLAM = 2.6f
 private const val WORDS = SLAM
 private const val EACH = 0.5f
 private const val WORD_COUNT = 7
-private const val WHOLE = WORDS + WORD_COUNT * EACH + 0.25f
-private const val END = WHOLE + 2.2f
+private const val END = WORDS + WORD_COUNT * EACH + 0.2f
 
 private fun easeOut(u: Float) = 1f - (1f - u.coerceIn(0f, 1f)).pow(2)
 
@@ -83,7 +82,7 @@ private fun shotAt(t: Float): Shot {
     return Shot(
         V(shake, 0.85f + 0.12f * closing, 0f),
         height = 0.1f + 0.3f * closing,
-        zoom = 1.7f + 1.9f * closing,
+        zoom = 1.7f + 2.6f * closing,
         angle = angle,
     )
 }
@@ -136,13 +135,12 @@ internal fun Encouragement(color: Color, onDone: () -> Unit) {
     Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).clickable(onClick = onDone)) {
         ExerciseFigure3D(ENCOURAGEMENT, color, Modifier.fillMaxSize(), turnable = false)
 
-        if (t < WHOLE) {
-            words.forEachIndexed { i, word ->
+        words.forEachIndexed { i, word ->
                 val u = t - (WORDS + i * EACH)
                 if (u < 0f) return@forEachIndexed
                 // In from the distance with a bounce, then on through the camera as the next one comes.
                 val arrive = (u / 0.34f).coerceIn(0f, 1f)
-                val leave = ((u - EACH) / 0.35f).coerceIn(0f, 1f).let { if (i == words.lastIndex && t < WHOLE - 0.35f) 0f else it }
+                val leave = ((u - EACH) / 0.35f).coerceIn(0f, 1f)
                 if (leave >= 1f) return@forEachIndexed
                 val size = (0.03f + 0.97f * easeOutBack(arrive)) * (1f + 2.2f * leave * leave)
                 Slab(
@@ -158,22 +156,6 @@ internal fun Encouragement(color: Color, onDone: () -> Unit) {
                     },
                 )
             }
-        } else {
-            // The whole message at once, dropped over the figure.
-            val u = ((t - WHOLE) / 0.5f).coerceIn(0f, 1f)
-            val size = 0.5f + 0.5f * easeOutBack(u)
-            Slab(
-                words.take(3).joinToString(" ") + "\n" + words.drop(3).take(2).joinToString(" ") + "\n" + words.drop(5).joinToString(" "), 44.sp,
-                Modifier.align(Alignment.Center).graphicsLayer {
-                    scaleX = size
-                    scaleY = size
-                    alpha = u
-                    translationY = -130f * density
-                    cameraDistance = 14f * density
-                    rotationX = (1f - u) * 40f
-                },
-            )
-        }
         TextButton(onClick = onDone, Modifier.align(Alignment.TopEnd).padding(top = 32.dp, end = 8.dp)) { Text(stringResource(R.string.live_skip)) }
     }
 }
