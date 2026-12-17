@@ -122,12 +122,17 @@ private class Painter(val view: TextureView, val scene: Scene, val work: Color, 
                 val began = SystemClock.elapsedRealtime()
                 val seconds = (began - start) / 1000f
                 val parts = scene.at(seconds)
+                scene.shot?.invoke(seconds)?.let {
+                    GLES30.glUniform3f(at("target"), it.target.x, it.target.y, it.target.z)
+                    GLES30.glUniform1f(at("height"), it.height)
+                    GLES30.glUniform1f(at("zoom"), it.zoom)
+                }
                 GLES30.glViewport(0, 0, width, height)
                 GLES30.glUniform2f(size, width.toFloat(), height.toFloat())
                 // 14 s to go round, or to swing there and back.
                 val turn = seconds * (2 * PI.toFloat() / 14f)
                 val own = scene.swing?.let { it * sin(turn) } ?: turn
-                GLES30.glUniform1f(angle, scene.start + own + orbit.turned)
+                GLES30.glUniform1f(angle, scene.shot?.invoke(seconds)?.angle ?: (scene.start + own + orbit.turned))
                 GLES30.glUniform1i(count, parts.count)
                 GLES30.glUniform4fv(a, parts.count, parts.a, 0)
                 GLES30.glUniform4fv(b, parts.count, parts.b, 0)
