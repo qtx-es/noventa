@@ -105,16 +105,23 @@ private val sphinxToPlankRollUp = onBallScene(
 
 /** On one leg down into a squat with the hands to the floor, then a jump with the other knee and the arms driving up. */
 private val oneLegPlyoSquatReach = run {
-    val reach: (Float, V) -> Arm = { side, _ -> Arm(V(0.1f + side * 0.09f, 0.04f, 0.3f), V(side * 0.4f, 0.2f, -1f), Grip.FLOOR, V(0f, 0f, 1f)) }
+    // One hand reaches to the floor beside the standing foot while the other arm trails behind.
+    val reach = each(
+        { _, _ -> Arm(V(0.2f, 0.2f, 0.12f), V(0.6f, 0.2f, -1f), Grip.FIST, V(0f, 0f, 1f)) },
+        arms(V(-0.2f, -0.5f, -0.85f), V(-0.1f, -0.6f, -0.8f), V(0f, 0f, 1f), V(0f, 0f, -1f), Grip.FIST),
+    )
     val drive = arms(V(0.2f, 0.98f, 0.04f), V(-0.06f, 1f, 0.02f), V(1f, 0f, 0f), V(1f, 0f, 0f), Grip.FIST)
     fun free(y: Float, z: Float, bent: Float) = Leg(V(-0.1f, y, z), V(0f, 1f, bent), V(0f, -0.08f, 0.06f))
     val stand = upright(V(0f, 0.89f, 0f), arms = BP_FISTS, legs = legs(foot(0.1f, 0f, 0.05f), free(0.2f, -0.35f, 0.3f)))
-    val squat = upright(V(0f, 0.5f, -0.22f), lean = 50f, arms = reach, legs = legs(foot(0.1f, 0f, 0.05f), free(0.35f, -0.45f, 0.3f)))
+    val squat = upright(
+        V(0f, 0.62f, -0.3f), lean = 60f, arms = reach,
+        legs = legs(foot(0.1f, 0f, 0.05f), Leg(V(-0.1f, 0.5f, -0.78f), V(0f, -1f, 0f), V(0f, -0.08f, 0.06f))),
+    )
     val jump = upright(
         V(0f, 1.15f, 0f), arms = drive,
         legs = legs(Leg(V(0.1f, 0.32f, 0f), V(0f, 0.3f, 1f), V(0f, -0.11f, 0.07f)), free(0.62f, 0.3f, 0.8f)),
     )
-    val one = listOf(0f to stand, 0.1f to squat, 0.22f to squat, 0.34f to jump, 0.44f to stand)
+    val one = listOf(0f to stand, 0.12f to squat, 0.2f to squat, 0.34f to jump, 0.44f to stand)
     val keys = one.map { it.first * 0.5f to it.second } + one.map { 0.5f + it.first * 0.5f to mirrored(it.second) }
     keyed(
         BP_LEGS, 4f, keys,
