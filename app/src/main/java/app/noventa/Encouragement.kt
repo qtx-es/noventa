@@ -122,12 +122,13 @@ private fun lerpColor(a: Color, b: Color, t: Float) = Color(
 internal fun Encouragement(color: Color, onDone: () -> Unit) {
     val words = stringResource(R.string.live_cheer).uppercase().split(" ")
     var t by remember { mutableFloatStateOf(0f) }
+    remember { introStart = 0L }
     LaunchedEffect(Unit) {
-        var first = 0L
         while (t < END) {
-            val now = withFrameNanos { it }
-            if (first == 0L) first = now
-            t = (now - first) / 1e9f
+            withFrameNanos { }
+            // The clock is the picture's own, which starts a moment after this does.
+            val began = introStart
+            t = if (began == 0L) 0f else (android.os.SystemClock.elapsedRealtime() - began) / 1000f
         }
         onDone()
     }
