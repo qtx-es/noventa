@@ -28,18 +28,32 @@ private val legLift = run { x3Floor(MOBILITY, 4f, x3BothSides(listOf(0f to onSid
 private val adductorLift = run { x3Floor(MOBILITY, 4f, x3BothSides(listOf(0f to onSide(0f), 0.35f to onSide(0f, 1f), 0.55f to onSide(0f, 1f), 0.9f to onSide(0f))), start = 1.2f) }
 private val gluteLift = run { x3Floor(MOBILITY, 4.5f, x3BothSides(listOf(0f to onSide(0f, 0f, 1f), 0.35f to onSide(0.6f, 0f, 1f), 0.6f to onSide(0.6f, 0f, 1f), 0.9f to onSide(0f, 0f, 1f))), start = 1.2f) }
 
-/** On hands and knees, one knee lifted out to the side like a dog at a post. */
+/**
+ * Lying on the side propped on the straight lower arm, the top hand on the belly. The top leg lifts straight, draws the knee
+ * up in front of the chest, steps the foot down on the floor in front of the lower leg and slides back.
+ */
 private val horseStep = run {
-    fun at(t: Float): Body {
-        val hip = V(0f, 0.52f, -0.2f)
-        val neck = hip + V(0f, 0.02f, TORSO)
+    fun at(ankle: V, pole: V): Body {
+        val hip = V(0f, 0.24f, 0f)
+        val neck = hip + V(0f, 0.3f, 0.4f)
         return Body(
-            neck, hip, V(0f, -1f, 0f), neck + V(0f, 0.04f, 0.19f),
-            arms = { s, _ -> Arm(V(s * 0.18f, PALM, 0.32f), V(s * 0.8f, 0.25f, -0.7f), Grip.FLOOR, V(s * 0.1f, 0f, 1f)) },
-            legs = { s, _ -> if (s > 0) Leg(mix(V(0.1f, 0.09f, -0.62f), V(0.58f, 0.58f, -0.4f), t), V(0f, 0.2f, -1f), V(0f, -0.05f, -0.08f)) else Leg(V(-0.1f, 0.09f, -0.62f), V(0f, -0.05f, 1f), V(0f, -0.06f, -0.08f)) },
+            neck, hip, V(1f, 0f, 0f), neck + V(0.03f, 0.1f, 0.17f),
+            arms = { s, _ ->
+                if (s < 0) Arm(V(0.3f, PALM, 0.85f), V(-1f, 0.3f, 0f), Grip.FLOOR, V(0f, 0f, 1f))
+                else Arm(V(0.15f, 0.42f, 0.1f), V(1f, 0.5f, 0f), Grip.FIST, V(0f, 0f, 1f))
+            },
+            legs = { s, _ ->
+                if (s > 0) Leg(ankle, pole, V(0.09f, 0f, 0f))
+                else Leg(V(0.05f, 0.1f, -0.78f), V(1f, 0f, 0f), V(0.09f, 0f, 0f))
+            },
         )
     }
-    x3Floor(MOBILITY, 4f, x3BothSides(listOf(0f to at(0f), 0.35f to at(1f), 0.55f to at(1f), 0.9f to at(0f))), start = 1.2f)
+    val rest = at(V(0.05f, 0.2f, -0.78f), V(1f, 0.3f, 0.3f))
+    val lift = at(V(0.3f, 0.55f, -0.65f), V(1f, 0.3f, 0.3f))
+    val tuck = at(V(0.12f, 0.35f, -0.28f), V(1f, 0.4f, 0.8f))
+    val step = at(V(0.4f, 0.09f, -0.25f), V(1f, 0.5f, 0.5f))
+    val slide = at(V(0.25f, 0.15f, -0.55f), V(1f, 0.4f, 0.4f))
+    x3Floor(MOBILITY, 3.5f, x3BothSides(listOf(0f to rest, 0.18f to lift, 0.4f to tuck, 0.58f to step, 0.74f to slide, 0.9f to rest)), start = 1.2f)
 }
 
 private val forearmPlank = run {
