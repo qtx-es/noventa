@@ -101,7 +101,7 @@ private val warrior3 = run {
     fun at(t: Float): Body = upright(
         V(0.09f, 0.88f, 0f), lean = 88f * t,
         arms = arms(V(0.05f, mix(-1f, 0.05f, t), mix(0.1f, 1f, t)), V(0.03f, mix(-1f, 0.05f, t), mix(0.1f, 1f, t)), grip = Grip.FIST),
-        legs = legs(foot(0.09f, 0f, 0.05f), Leg(V(-0.09f, mix(0.08f, 0.88f, t), mix(0f, -0.8f, t)), V(0f, 1f, 0.2f), V(0f, mix(-0.03f, -0.1f, t), -0.03f))),
+        legs = legs(foot(0.09f, 0f, 0.05f), Leg(V(-0.09f, mix(0.08f, 0.88f, t), mix(0f, -0.8f, t)), V(0f, -1f, 0.2f), V(0f, mix(-0.03f, -0.1f, t), -0.03f))),
     )
     x3Stand(ISO + Muscle.BACK, 7f, x3BothSides(listOf(0f to at(0f), 0.3f to at(1f), 0.75f to at(1f), 0.92f to at(0f))), start = 1.0f, swing = 1.0f)
 }
@@ -117,7 +117,7 @@ internal fun quadruped(armLift: Float = 0f, legLift: Float = 0f, side: Float = 1
             else Arm(V(s * 0.18f, PALM, 0.32f), V(s * 0.8f, 0.25f, -0.7f), Grip.FLOOR, V(s * 0.1f, 0f, 1f))
         },
         legs = { s, _ ->
-            if (s == -side && legLift > 0f) Leg(mix(V(s * 0.1f, 0.07f, -0.6f), V(s * 0.1f, 0.55f, -0.97f), legLift), V(0f, 1f, 0.3f), V(0f, -0.05f, -0.03f))
+            if (s == -side && legLift > 0f) Leg(mix(V(s * 0.1f, 0.07f, -0.6f), V(s * 0.1f, 0.55f, -0.97f), legLift), V(0f, -1f, 0.3f), V(0f, -0.05f, -0.03f))
             else Leg(V(s * 0.1f, 0.09f, -0.62f), V(0f, -0.05f, 1f), V(0f, -0.06f, -0.08f))
         },
         resting = null,
@@ -129,7 +129,7 @@ private val boundDog = run {
     fun at(t: Float): Body = quadruped().let { q ->
         Body(
             q.neck, q.hip, q.front, q.head, q.arms,
-            legs = { s, joint -> if (s < 0) Leg(mix(V(-0.1f, 0.09f, -0.62f), V(-0.12f, 0.72f, -0.4f), t), V(0f, mix(-0.05f, 1f, t), 0.3f), V(0f, -0.05f, -0.03f)) else q.legs(s, joint) },
+            legs = { s, joint -> if (s < 0) Leg(mix(V(-0.1f, 0.09f, -0.62f), V(-0.12f, 0.72f, -0.4f), t), V(0f, mix(-0.05f, -1f, t), 0.3f), V(0f, -0.05f, -0.03f)) else q.legs(s, joint) },
         )
     }
     x3Floor(ISO, 7f, x3BothSides(listOf(0f to at(0f), 0.3f to at(1f), 0.75f to at(1f), 0.92f to at(0f))), start = 1.2f)

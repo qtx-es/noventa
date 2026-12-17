@@ -41,7 +41,7 @@ internal fun fighter(lead: Strike = Strike.GUARD, rear: Strike = Strike.GUARD, t
         Foot.SNAP -> Leg(V(side * 0.1f, 0.75f, 0.7f), V(0f, 1f, 0.2f), V(0f, -0.1f, 0.05f))
         Foot.PUSH -> Leg(V(side * 0.1f, 0.62f, 0.75f), V(0f, 1f, 0.2f), V(0f, 0.0f, 0.12f))
         Foot.CRESCENT -> Leg(V(side * 0.1f - 0.3f * side, 0.7f, 0.55f), V(0f, 1f, 0.2f), V(0f, -0.1f, 0.05f))
-        Foot.BACK -> Leg(V(side * 0.1f, 0.65f, -0.7f), V(0f, 1f, 0.1f), V(0f, -0.1f, -0.03f))
+        Foot.BACK -> Leg(V(side * 0.1f, 0.65f, -0.7f), V(0f, -1f, 0.1f), V(0f, -0.1f, -0.03f))
         Foot.CHECK -> Leg(V(side * 0.1f, 0.5f, 0.4f), V(0f, 0.4f, 1f), V(0f, -0.1f, 0.06f))
     }
     return upright(

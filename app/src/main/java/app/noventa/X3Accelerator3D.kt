@@ -27,7 +27,7 @@ private val footPursuit = run {
 }
 
 private val getUpGetDown = run {
-    val keys = listOf(0f to standing(), 0.15f to crouchHands(), 0.3f to lowPlank(), 0.45f to lowPlank(), 0.6f to crouchHands(), 0.75f to x3Tuck(1.2f, X3_OVERHEAD, 0.1f), 0.9f to standing())
+    val keys = listOf(0f to standing(), 0.15f to crouchHands(), 0.22f to plank(0.62f), 0.3f to lowPlank(), 0.45f to lowPlank(), 0.53f to plank(0.62f), 0.6f to crouchHands(), 0.75f to x3Tuck(1.2f, X3_OVERHEAD, 0.1f), 0.9f to standing())
     keyed(ACCEL_PUSH, 6f, keys, target = V(0f, 0.6f, -0.1f), height = 1f, zoom = 3.9f, start = 1.2f)
 }
 
@@ -59,7 +59,7 @@ private fun climber(left: Float, right: Float): Body = plank(
     0.62f,
     legs = { side, _ ->
         val k = if (side > 0) left else right
-        Leg(mix(V(side * 0.09f, 0.13f, TOES), V(side * 0.1f, 0.4f, TOES + 0.8f), k), V(0f, mix(0.3f, 0.6f, k), mix(0f, 1f, k)), V(0f, mix(-0.09f, -0.03f, k), 0.03f))
+        Leg(mix(V(side * 0.09f, 0.13f, TOES), V(side * 0.1f, 0.25f, TOES + 0.72f), k), V(0f, 1.2f * k, 1f), V(0f, mix(-0.09f, -0.03f, k), 0.03f))
     },
 )
 
@@ -115,7 +115,7 @@ private val donkeyKicks = run {
     fun at(t: Float): Body = quadruped().let { q ->
         Body(
             q.neck, q.hip, q.front, q.head, q.arms,
-            legs = { s, joint -> if (s > 0) Leg(mix(V(0.1f, 0.09f, -0.62f), V(0.1f, 0.92f, -0.62f), t), V(0f, mix(-0.05f, 0f, t), -1f), V(0f, 0.05f, 0.08f)) else q.legs(s, joint) },
+            legs = { s, joint -> if (s > 0) Leg(mix(V(0.1f, 0.09f, -0.62f), V(0.1f, 0.92f, -0.62f), t), V(0f, -1f, mix(0.6f, -0.6f, t)), V(0f, 0.05f, 0.08f)) else q.legs(s, joint) },
         )
     }
     x3Floor(X3_LEGS, 4f, x3BothSides(listOf(0f to at(0f), 0.15f to at(1f), 0.3f to at(0f), 0.45f to at(1f), 0.6f to at(0f), 0.75f to at(1f), 0.9f to at(0f))), start = 1.2f)

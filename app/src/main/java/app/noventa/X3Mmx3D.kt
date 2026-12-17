@@ -25,7 +25,7 @@ private val legCheck = fighter(Strike.GUARD, Strike.GUARD, -30f, leftKick = Foot
 
 private val powerKnee = fighter(Strike.UPPERCUT, Strike.UPPERCUT, 0f, leftKick = Foot.KNEE, sink = 0.04f, lean = 20f)
 
-private val lowPlank = plank(0.3f).withLegs { side, _ -> Leg(V(side * 0.09f, 0.13f, TOES), V(0f, 1f, 0f), V(0f, -0.09f, 0.03f)) }
+private val lowPlank = plank(0.3f).withLegs { side, _ -> Leg(V(side * 0.09f, 0.13f, TOES - 0.2f), V(0f, 0.5f, 1f), V(0f, -0.09f, 0.03f)) }
 private val sprawlBody = lowPlank
 private val crouch = upright(
     V(0f, 0.5f, -0.28f), lean = 70f,

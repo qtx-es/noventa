@@ -50,7 +50,7 @@ private val forearmPlank = run {
 private val scorpion = run {
     fun at(t: Float): Body = x3Prone(
         arms = { s, sh -> Arm(V(s * 0.7f, PALM, sh.z + 0.05f), V(s * 0.5f, 0.1f, -0.2f), Grip.FLOOR, V(s, 0f, 0.2f)) },
-        legs = { s, _ -> if (s > 0) Leg(mix(V(0.1f, 0.09f, -0.8f), V(-0.55f, 0.3f, -0.35f), t), V(0f, 1f, 0.2f), V(0f, -0.05f, -0.08f)) else Leg(V(-0.1f, 0.09f, -0.8f), V(0f, 1f, 0f), V(0f, -0.05f, -0.08f)) },
+        legs = { s, _ -> if (s > 0) Leg(mix(V(0.1f, 0.09f, -0.9f), V(-0.55f, 0.3f, -0.35f), t), V(0f, 0f, 1f), V(0f, -0.05f, -0.08f)) else Leg(V(-0.1f, 0.09f, -0.9f), V(0f, 1f, 0f), V(0f, -0.05f, -0.08f)) },
     )
     x3Floor(MOBILITY, 5f, x3BothSides(listOf(0f to at(0f), 0.35f to at(1f), 0.6f to at(1f), 0.9f to at(0f))), start = 1.2f)
 }
@@ -92,7 +92,7 @@ private val pigeon = run {
         return Body(
             neck, hip, V(0f, -up.z, up.y), neck + up * 0.2f,
             arms = { s, _ -> Arm(V(s * 0.2f, PALM, mix(0.35f, 0.9f, fold)), V(s * 0.6f, 0.2f, -1f), Grip.FLOOR, V(0f, 0f, 1f)) },
-            legs = { s, _ -> if (s > 0) Leg(V(-0.2f, 0.09f, 0.4f), V(0f, 1f, 0.2f), V(0.07f, -0.03f, 0f)) else Leg(V(-0.1f, 0.09f, -0.82f), V(0f, 1f, 0f), V(0f, -0.05f, -0.08f)) },
+            legs = { s, _ -> if (s > 0) Leg(V(-0.2f, 0.09f, 0.4f), V(1f, 0.4f, 0.3f), V(0.07f, -0.03f, 0f)) else Leg(V(-0.1f, 0.09f, -0.82f), V(0f, 1f, 0f), V(0f, -0.05f, -0.08f)) },
         )
     }
     x3Floor(MOBILITY, 6f, x3BothSides(listOf(0f to at(0f), 0.3f to at(1f), 0.75f to at(1f), 0.92f to at(0f))), start = 1.0f)
