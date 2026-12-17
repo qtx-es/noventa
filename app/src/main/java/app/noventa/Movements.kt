@@ -901,6 +901,30 @@ private val x2Core get() = mapOf(
         pose(at(34, 52), at(60, 66), at(26, 66), at(90, 83), foot2 = at(46, 66)).elbows(at(32, 66)),
         tag = "SLOW KNEES",
     ),
+    // Wide stance, down to the hands, the chest dived through low and up, then a jump.
+    "X2 Diver" to prone(
+        setOf(Muscle.ABS, Muscle.CHEST),
+        pose(at(50, 56), at(46, 32), at(40, 84), at(60, 84)),
+        pose(at(28, 78), at(64, 70), at(30, 86), at(86, 83)),
+        pose(at(30, 56), at(66, 66), at(26, 84), at(86, 83)),
+        tag = "DIVE",
+    ),
+    // From the plank, an arm to the ceiling, then the elbow in to the knee under the body.
+    "Ryan Sphinx Twist Crunch" to prone(
+        ABS,
+        pose(at(28, 60), at(54, 68), at(28, 84), at(88, 83)),
+        pose(at(28, 60), at(54, 68), at(28, 84), at(88, 83)).copy(hand2 = at(28, 30)),
+        pose(at(30, 62), at(54, 68), at(28, 84), at(88, 83)).copy(hand2 = at(46, 74)),
+        tag = "TWIST AND CRUNCH",
+    ),
+    // The ball down, the feet back to a plank with one leg up, a push-up, and up with the ball overhead.
+    "One Leg Med Ball Burpee" to prone(
+        setOf(Muscle.ABS, Muscle.CHEST),
+        pose(at(34, 54), at(60, 66), at(30, 82), at(90, 83), foot2 = at(88, 62)),
+        pose(at(34, 72), at(60, 74), at(30, 82), at(90, 83), foot2 = at(88, 64)).elbows(at(40, 80)),
+        pose(at(47, 34), at(47, 60), at(48, 6), at(48, 96)),
+        tag = "ONE LEG",
+    ),
 )
 
 private val core get() = mapOf(

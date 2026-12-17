@@ -481,6 +481,87 @@ private val sloMoBalanceClimber = run {
     )
 }
 
+/**
+ * X2 Diver: feet wide, down to a pike with the hands on the floor, the chest dived through low
+ * between the arms and up into a high plank, and back through the pike to a jump, arms overhead.
+ */
+private val x2Diver = run {
+    val wide = feet(0.3f, TOES, out = 0.3f)
+    val stand = upright(V(0f, 0.8f, TOES), arms = hanging(Grip.FIST), legs = wide)
+    val pike = upright(V(0f, 0.85f, -0.6f), lean = 125f, arms = handsOn(0.3f, 0.25f), legs = wide)
+    val dive = plank(0.3f, feetApart = 0.3f)
+    val high = plank(0.64f, feetApart = 0.3f, back = 1f)
+    val jump = upright(
+        V(0f, 1.0f, TOES),
+        arms = { side, shoulder -> val free = V(side * 0.12f, 0.58f, 0.15f); Arm(shoulder + free, V(side, 0.2f, -0.5f), Grip.FIST, free) },
+        legs = { side, _ -> Leg(V(side * 0.3f, 0.22f, TOES), V(side * 0.3f, 0f, 1f), V(side * 0.05f, -0.09f, 0.1f)) },
+    )
+    keyed(
+        CORE_PUSH, 6.5f,
+        listOf(0f to stand, 0.08f to stand, 0.2f to pike, 0.34f to dive, 0.48f to high, 0.6f to pike, 0.74f to stand, 0.84f to jump, 0.94f to stand),
+        target = V(0f, 0.55f, -0.1f), height = 1.1f, zoom = 3.4f, start = 1.3f, swing = 0.6f,
+    )
+}
+
+/**
+ * Ryan Sphinx Twist Crunch: from the plank on the hands, turned on to one hand with the other
+ * arm to the ceiling, then the elbow brought in under the body to the knee; then the other side.
+ */
+private val ryanSphinxTwistCrunch = run {
+    val plankPose = plank(0.62f, apart = 0.28f)
+    fun high(side: Float) = sidePlank(side, V(side * 0.03f, 0.6f, 0f))
+    fun under(side: Float) = sidePlank(side, V(-side * 0.3f, -0.42f, -0.06f), height = 0.7f)
+    fun half(side: Float) = listOf(plankPose, high(side), under(side), under(side), high(side))
+    val bodies = half(1f) + half(-1f)
+    keyed(
+        CORE, 11f, bodies.mapIndexed { i, body -> i / bodies.size.toFloat() to body },
+        target = V(0f, 0.32f, 0f), height = 1.2f, zoom = 5f, start = 1.3f,
+    )
+}
+
+/**
+ * One Leg Med Ball Burpee: the ball down to the floor, the feet jumped back to a plank with one
+ * leg lifted, a push-up on the ball, and the feet in and up with the ball overhead.
+ */
+private val oneLegMedBallBurpee = run {
+    val r = 0.12f
+    val ballZ = plank(0.62f).neck.z + 0.05f
+    val onFloor = V(0f, r, ballZ)
+    val chest = V(0f, 1.12f, ballZ - 0.35f)
+    val over = V(0f, 2.0f, ballZ - 0.55f)
+    fun hands(at: V, top: Boolean): (Float, V) -> Arm = { side, _ ->
+        if (top) Arm(at + V(side * 0.1f, r, 0f), V(side * 0.8f, 0.25f, -0.7f), Grip.FLOOR, V(side * 0.15f, 0f, 1f))
+        else Arm(at + V(side * r, 0f, 0f), V(side, -0.3f, -0.3f), Grip.FIST, V(-side, 0f, 0f))
+    }
+    fun oneLeg(height: Float) = plank(
+        height, arms = hands(onFloor, true),
+        legs = { side, _ ->
+            if (side == 1f) Leg(V(0.12f, 0.5f, TOES + 0.1f), V(0.2f, 0.2f, 1f), V(0f, -0.09f, 0.03f))
+            else Leg(V(-0.09f, 0.13f, TOES), V(0f, -0.3f, 1f), V(0f, -0.09f, 0.03f))
+        },
+    )
+    val stand = upright(V(0f, 0.89f, ballZ - 0.55f), lean = 8f, arms = hands(chest, false), legs = feet(0.1f, ballZ - 0.55f, out = 0f))
+    val crouch = upright(V(0f, 0.45f, ballZ - 0.42f), lean = 62f, arms = hands(onFloor, true), legs = feet(0.1f, ballZ - 0.42f, out = 0f))
+    val overhead = upright(
+        V(0f, 0.89f, ballZ - 0.55f), arms = hands(over, false),
+        legs = { side, _ -> tiptoe(side * 0.1f, ballZ - 0.55f, 0.07f, 0f) },
+    )
+    val at = listOf(0f, 0.08f, 0.2f, 0.32f, 0.44f, 0.56f, 0.68f, 0.8f, 0.92f)
+    val bodies = listOf(stand, stand, crouch, oneLeg(0.64f), oneLeg(0.44f), oneLeg(0.64f), crouch, overhead, stand)
+    val balls = listOf(chest, chest, onFloor, onFloor, onFloor, onFloor, onFloor, over, chest)
+    keyed(
+        CORE_PUSH, 7f, at.zip(bodies),
+        target = V(0f, 0.9f, ballZ - 0.3f), height = 1.5f, zoom = 3.2f, start = 1.3f, swing = 0.6f,
+        props = { x, _ ->
+            var i = 0
+            while (i < at.size - 2 && x >= at[i + 1]) i++
+            val t = ((x - at[i]) / (at[i + 1] - at[i])).coerceIn(0f, 1f)
+            val c = mix(balls[i], balls[i + 1], ease(t))
+            add(c, c, r, r, medBallColor)
+        },
+    )
+}
+
 internal val x2CoreScenes: Map<String, Scene> = mapOf(
     "Sphinx Plank Crunch" to sphinxPlankCrunch,
     "Warrior 3 Cross Crunch" to warrior3CrossCrunch,
@@ -496,4 +577,7 @@ internal val x2CoreScenes: Map<String, Scene> = mapOf(
     "Banana Ball Switch Crunch" to bananaBallSwitchCrunch,
     "3-Point Squat Press with Med Ball" to threePointSquatPress,
     "Slo-Mo Balance Climber" to sloMoBalanceClimber,
+    "X2 Diver" to x2Diver,
+    "Ryan Sphinx Twist Crunch" to ryanSphinxTwistCrunch,
+    "One Leg Med Ball Burpee" to oneLegMedBallBurpee,
 )
