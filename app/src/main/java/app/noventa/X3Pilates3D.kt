@@ -38,7 +38,7 @@ private val doubleLegStretch = run {
     x3Floor(MAT, 4f, evenly(close, open), start = 1.0f)
 }
 
-private fun bridge(left: Float, right: Float) = lying(
+internal fun bridge(left: Float, right: Float) = lying(
     0f, hipUp = 0.4f, arms = beside(0.12f, -0.2f),
     legs = { s, _ -> val up = if (s > 0) left else right
         Leg(mix(V(s * 0.12f, 0.09f, 0.5f), V(s * 0.08f, 1.3f, 0.2f), up), V(0f, mix(1f, 0.3f, up), 1f), V(0f, mix(-0.03f, 0.05f, up), 0.08f)) },

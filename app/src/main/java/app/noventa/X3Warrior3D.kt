@@ -39,7 +39,7 @@ private val speedSkater = run {
 }
 
 /** The pike of a down dog on straight arms and legs; the knee can be brought in under the chest. */
-private fun downDog(knee: Float, left: Boolean): Body {
+internal fun downDog(knee: Float, left: Boolean): Body {
     val hip = V(0f, 0.75f, -0.1f)
     val up = V(0f, -0.6f, 0.8f)
     val neck = hip + up * TORSO
