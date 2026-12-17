@@ -2,12 +2,24 @@ package app.noventa
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -100,34 +112,69 @@ private fun shotAt(t: Float): Shot {
 
 internal val encouragementScene: Scene = Scene(emptySet(), 40f, V(0f, 0.85f, 0f), 0.2f, 3.2f, 0f, null, ::shotAt) { x, parts -> parts(figureAt(x * 40f)) }
 
-private val RED = Color(0xFFE02424)
-private val DEEP = Color(0xFF3B0A0C)
-
-/** A heavy word in one red: a short stack of darker copies behind it gives it thickness, nothing else. */
-@Composable
-private fun Slab(text: String, size: TextUnit, modifier: Modifier = Modifier, align: TextAlign = TextAlign.Center) {
-    val density = LocalDensity.current.density
-    val style = TextStyle(fontSize = size, fontWeight = FontWeight.Black, letterSpacing = 3.sp, textAlign = align, lineHeight = size * 1.05f)
-    Box(modifier) {
-        val depth = 10
-        for (i in depth downTo 1) {
-            Text(
-                text,
-                Modifier.graphicsLayer {
-                    translationX = i * 1.2f * density
-                    translationY = i * 1.2f * density
-                },
-                style = style,
-                color = DEEP,
-            )
-        }
-        Text(text, style = style, color = RED)
-    }
-}
+private val RED_LIGHT = Color(0xFFFF4B3E)
+private val RED = Color(0xFFE11D2A)
+private val RED_DARK = Color(0xFF9E0F1A)
+private val DEEP = Color(0xFF2A0508)
 
 private fun lerpColor(a: Color, b: Color, t: Float) = Color(
     a.red + (b.red - a.red) * t, a.green + (b.green - a.green) * t, a.blue + (b.blue - a.blue) * t, 1f,
 )
+
+/**
+ * A word cut from a thick slab: a stack of copies, each a little smaller and darker than the one before it, so the
+ * sides are seen running away to a point behind the face, and a face that goes from light to deep red.
+ */
+@Composable
+private fun Slab(text: String, size: TextUnit, spacing: TextUnit, modifier: Modifier = Modifier) {
+    val density = LocalDensity.current.density
+    val style = TextStyle(
+        fontSize = size, fontWeight = FontWeight.Black, fontStyle = FontStyle.Italic, letterSpacing = spacing,
+        textAlign = TextAlign.Center, lineHeight = size,
+    )
+    Box(modifier) {
+        val depth = 16
+        for (i in depth downTo 1) {
+            val d = i / depth.toFloat()
+            Text(
+                text,
+                Modifier.graphicsLayer {
+                    val shrink = 1f - d * 0.16f
+                    scaleX = shrink
+                    scaleY = shrink
+                    translationY = d * 9f * density
+                },
+                style = style,
+                color = lerpColor(RED_DARK, DEEP, d),
+            )
+        }
+        Text(text, style = style.copy(brush = Brush.verticalGradient(listOf(RED_LIGHT, RED, RED_DARK))))
+    }
+}
+
+/** A quiet pill, as on a film's menu: a hairline, a veil, small spaced capitals and an arrow. */
+@Composable
+private fun SkipPill(onClick: () -> Unit, modifier: Modifier = Modifier) {
+    Row(
+        modifier
+            .statusBarsPadding()
+            .padding(top = 14.dp, end = 16.dp)
+            .clip(RoundedCornerShape(50))
+            .background(Color.White.copy(alpha = 0.08f))
+            .border(1.dp, Color.White.copy(alpha = 0.28f), RoundedCornerShape(50))
+            .clickable(onClick = onClick)
+            .padding(start = 16.dp, end = 12.dp, top = 8.dp, bottom = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            stringResource(R.string.live_skip).uppercase(),
+            color = Color.White.copy(alpha = 0.92f),
+            fontSize = 12.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 2.sp,
+        )
+        Spacer(Modifier.width(4.dp))
+        Text("\u203A", color = RED_LIGHT, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+    }
+}
 
 @Composable
 internal fun Encouragement(color: Color, onDone: () -> Unit) {
@@ -148,26 +195,31 @@ internal fun Encouragement(color: Color, onDone: () -> Unit) {
         ExerciseFigure3D(ENCOURAGEMENT, color, Modifier.fillMaxSize(), turnable = false)
 
         words.forEachIndexed { i, word ->
-                val u = t - startOf(i)
-                if (u < 0f) return@forEachIndexed
-                // In from the distance with a bounce, then on through the camera as the next one comes.
-                val arrive = (u / 0.34f).coerceIn(0f, 1f)
-                val leave = ((t - startOf(i + 1) - if (i == words.lastIndex) LAST_HOLD else 0f) / 0.35f).coerceIn(0f, 1f)
-                if (leave >= 1f) return@forEachIndexed
-                val size = (0.03f + 0.97f * easeOutBack(arrive)) * (1f + 2.2f * leave * leave)
-                Slab(
-                    word, 84.sp,
-                    Modifier.align(Alignment.Center).graphicsLayer {
-                        scaleX = size
-                        scaleY = size
-                        alpha = (arrive * 2.5f).coerceAtMost(1f) * (1f - leave)
-                        translationY = -120f * density
-                        rotationY = (1f - easeOut(arrive)) * 50f
-                        rotationX = (1f - easeOut(arrive)) * -25f
-                        cameraDistance = 14f * density
-                    },
-                )
-            }
-        TextButton(onClick = onDone, Modifier.align(Alignment.TopEnd).padding(top = 32.dp, end = 8.dp)) { Text(stringResource(R.string.live_skip)) }
+            val u = t - startOf(i)
+            if (u < 0f) return@forEachIndexed
+            val arrive = (u / 0.4f).coerceIn(0f, 1f)
+            val leave = ((t - startOf(i + 1) - if (i == words.lastIndex) LAST_HOLD else 0f) / 0.28f).coerceIn(0f, 1f)
+            if (leave >= 1f) return@forEachIndexed
+            // Out of the depth: small, wide-spaced and tilted, closing in to the size, then on past the camera.
+            val grow = (0.35f + 0.65f * easeOutBack(arrive)) * (1f + 1.6f * leave * leave)
+            Slab(
+                word, 76.sp, (14f * (1f - easeOut(arrive)) + 3f).sp,
+                Modifier.align(Alignment.Center).graphicsLayer {
+                    scaleX = grow
+                    scaleY = grow
+                    alpha = (arrive * 3f).coerceAtMost(1f) * (1f - leave)
+                    translationY = -120f * density
+                    rotationX = (1f - easeOut(arrive)) * -35f
+                    cameraDistance = 16f * density
+                },
+            )
+        }
+
+        // How far the opening has gone.
+        Box(
+            Modifier.align(Alignment.BottomStart).navigationBarsPadding().padding(bottom = 10.dp)
+                .fillMaxWidth((t / END).coerceIn(0f, 1f)).height(2.dp).background(RED),
+        )
+        SkipPill(onDone, Modifier.align(Alignment.TopEnd))
     }
 }
