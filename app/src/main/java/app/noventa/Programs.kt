@@ -329,7 +329,7 @@ private val x3Decelerator = listOf(
     r("Elevator Tiptoe Squat"), r("Superman / Bow"), r("Spinning Plyo Squat Lunges"), r("Big Brother Burpees"),
 )
 
-// Kept out of the app until 3.0 (see WORKOUTS and PROGRAMS). P90X3: sixteen sessions of about thirty minutes. Yoga is only ticked, as the other yoga sessions are.
+// P90X3: sixteen sessions of about thirty minutes. Yoga is only ticked, as the other yoga sessions are.
 private val X3_WORKOUTS = listOf(
     Workout("x3ts", "X3 Total Synergistics", "Synerg", x3TotalSynergistics),
     Workout("x3agility", "X3 Agility X", "Agility", x3AgilityX),
@@ -398,7 +398,7 @@ val WORKOUTS: Map<String, Workout> = (listOf(
     Workout("stretch", "X Stretch", "Stretch"),
     Workout("hiit", "Cardio HIIT (20-25 min)", "HIIT", reps("Minutes", "Meters")),
     Workout("liss", "Easy cardio (30 min)", "Easy", reps("Minutes", "Meters")),
-) + X2_WORKOUTS).associateBy { it.id }
+) + X2_WORKOUTS + X3_WORKOUTS).associateBy { it.id }
 
 private fun week(vararg days: String) = days.map { day -> day.split('+').filter { it.isNotBlank() } }
 
@@ -459,6 +459,11 @@ val PROGRAMS: List<Program> = listOf(
         "x2", "P90X2 (13 weeks)",
         listOf(x2Foundation, x2Strength, x2Performance, x2Recovery),
         listOf(0, 0, 0, 3, 1, 1, 1, 3, 2, 2, 2, 2, 3),
+    ),
+    Program(
+        "x3", "P90X3 Classic (13 weeks)",
+        listOf(x3Block1, x3Break, x3Block2, x3Block3a, x3Block3b),
+        listOf(0, 0, 0, 1, 2, 2, 2, 1, 3, 4, 3, 4, 1),
     ),
 )
 
