@@ -15,6 +15,17 @@ your own.</p>
 
 <p align="center"><sub>Independent project, not affiliated with, sponsored or endorsed by BODi (Beachbody). Screenshots use made-up data.</sub></p>
 
+## ✨ New in 1.6
+
+- **Notes for next time:** an up or down arrow beside the reps and the weight. Next session the figure you chose
+  carries it, and in step by step a line above the figure says *go all out* or *take it easy*. It fades once you
+  go past last time.
+- **A green check** beside every exercise written down; tap the chosen figure again to take the set back.
+- **A volume chart** (reps times weight) for each exercise, in the app and on the web page.
+
+<p align="center"><img src="docs/track.png" alt="Only track, with arrows beside Reps and Weight and a green check on a finished exercise" width="250">&nbsp;
+<img src="docs/hint.png" alt="Step by step with the line “Go all out on the reps” above the figure" width="250"></p>
+
 ## ✨ New in 1.5
 
 - **Phone and tablet, upright or lying down:** every screen has its own layout for each.
