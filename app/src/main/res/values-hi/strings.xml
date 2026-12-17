@@ -93,6 +93,11 @@
     <string name="locale_tag">hi</string>
     <string name="manage_account">वेब पर खाता संभालें</string>
     <string name="max_weight">अधिकतम वज़न (%1$s)</string>
+    <string name="hint_more_reps">रेप्स में पूरा ज़ोर लगाओ</string>
+    <string name="hint_more_weight">वज़न में पूरा ज़ोर लगाओ</string>
+    <string name="hint_less_reps">रेप्स में आराम से करो</string>
+    <string name="hint_less_weight">वज़न में आराम से करो</string>
+    <string name="volume">वॉल्यूम (रेप्स × %1$s)</string>
     <string name="minutes">मिनट</string>
     <string name="missing_photos">सर्वर पर गायब फ़ोटो: %1$d।</string>
     <string name="muscle">मांसपेशी</string>

@@ -93,6 +93,11 @@
     <string name="locale_tag">de</string>
     <string name="manage_account">Konto im Web verwalten</string>
     <string name="max_weight">Höchstgewicht (%1$s)</string>
+    <string name="hint_more_reps">Gib alles bei den Wdh.</string>
+    <string name="hint_more_weight">Gib alles beim Gewicht</string>
+    <string name="hint_less_reps">Geh es ruhig an bei den Wdh.</string>
+    <string name="hint_less_weight">Geh es ruhig an beim Gewicht</string>
+    <string name="volume">Volumen (Wdh. × %1$s)</string>
     <string name="minutes">Minuten</string>
     <string name="missing_photos">Auf dem Server fehlende Fotos: %1$d.</string>
     <string name="muscle">Muskeln</string>

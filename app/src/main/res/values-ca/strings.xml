@@ -93,6 +93,11 @@
     <string name="locale_tag">ca</string>
     <string name="manage_account">Gestiona el compte al web</string>
     <string name="max_weight">Pes màxim (%1$s)</string>
+    <string name="hint_more_reps">Dona-ho tot amb les reps</string>
+    <string name="hint_more_weight">Dona-ho tot amb el pes</string>
+    <string name="hint_less_reps">Relaxa\'t amb les reps</string>
+    <string name="hint_less_weight">Relaxa\'t amb el pes</string>
+    <string name="volume">Volum (reps × %1$s)</string>
     <string name="minutes">Minuts</string>
     <string name="missing_photos">Fotos que faltaven al servidor: %1$d.</string>
     <string name="muscle">Múscul</string>

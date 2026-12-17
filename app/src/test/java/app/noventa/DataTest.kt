@@ -231,4 +231,26 @@ class DataTest {
         assertEquals("22.05", Measured.LB.shown("10"))
         assertEquals("12,5", Measured.KG.shown("12,5"))
     }
+
+    @Test
+    fun noteFadesOnceDone() {
+        assertEquals(MORE, pendingNote(MORE, 10.0, null))
+        assertEquals(MORE, pendingNote(MORE, 10.0, 10.0))
+        assertEquals("", pendingNote(MORE, 10.0, 12.0))
+        assertEquals(LESS, pendingNote(LESS, 10.0, 10.0))
+        assertEquals("", pendingNote(LESS, 10.0, 8.0))
+        assertEquals("", pendingNote("", 10.0, 10.0))
+        assertEquals(SetEntry("8"), SetEntry("8", repsNext = MORE, weightNext = LESS).withoutNotes())
+    }
+
+    @Test
+    fun hintsFollowLastTimesNotes() {
+        val data = AppData()
+            .withEntry(monday, "k", SetEntry("10", "14", repsNext = MORE, weightNext = LESS))
+        val next = monday.plusDays(7)
+        assertEquals(listOf(MORE to false, LESS to true), data.pendingNotes(next, "k"))
+        assertEquals(listOf(LESS to true), data.withEntry(next, "k", SetEntry("11", "14")).pendingNotes(next, "k"))
+        assertEquals(emptyList<Pair<String, Boolean>>(), data.withEntry(next, "k", SetEntry("11", "12")).pendingNotes(next, "k"))
+        assertEquals(emptyList<Pair<String, Boolean>>(), AppData().withEntry(monday, "k", SetEntry("10", "14")).pendingNotes(next, "k"))
+    }
 }

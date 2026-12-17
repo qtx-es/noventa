@@ -68,7 +68,7 @@ class StatsTest {
     fun exerciseProgress() {
         val exercise = loggedExercises(data, periods).single()
         assertEquals("Heavy Pants (C&B)", exercise.label)
-        assertEquals(ExerciseValue(18, 16.5), exerciseValues(data, periods, exercise)[0])
+        assertEquals(ExerciseValue(18, 16.5, 10 * 14.0 + 8 * 16.5), exerciseValues(data, periods, exercise)[0])
         assertEquals(ExerciseValue(null, null), exerciseValues(data, periods, exercise)[1])
     }
 

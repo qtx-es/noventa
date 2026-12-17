@@ -224,6 +224,7 @@ private fun ExerciseCharts(
     PeriodChart(stringResource(if (exercise.seconds) R.string.seconds else R.string.exercise_reps), periods, series { it.reps }, bars = true, selected, onSelect)
     if (values.any { it.weight != null }) {
         PeriodChart(stringResource(R.string.max_weight, unit.symbol), periods, series { it.weight }, bars = false, selected, onSelect)
+        PeriodChart(stringResource(R.string.volume, unit.symbol), periods, series { it.volume }, bars = true, selected, onSelect)
     }
 }
 

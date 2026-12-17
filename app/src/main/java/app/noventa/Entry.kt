@@ -14,7 +14,10 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -112,7 +115,10 @@ internal fun Modifier.fadeWhereThereIsMore(strip: LazyListState) =
 /**
  * One figure to fill in: a tap on the strip writes it, a tap on the big number
  * types any other. [value] and [last] are written in [unit]; [last], what was done
- * last time, is outlined and is where the strip opens.
+ * last time, is outlined and is where the strip opens. [note] is what last time
+ * asked for ([MORE] or [LESS]) and marks that figure with an arrow; [onNote], when
+ * given, shows the buttons that leave the same kind of note for next time, [mark]
+ * being the one already left.
  */
 @Composable
 fun ValuePicker(
@@ -121,11 +127,15 @@ fun ValuePicker(
     last: String?,
     unit: String?,
     scale: Scale,
+    note: String = "",
+    mark: String = "",
+    onNote: ((String) -> Unit)? = null,
     onPick: (String) -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
     val now = parseNumber(value)
     val before = last?.let(::parseNumber)
+    val asked = pendingNote(note, before, now)
     // What was written off the strip has its place in it too.
     val values = remember(scale.values, now, before) { scale(scale.values, listOfNotNull(now, before)) }
     fun place(of: Double) = values.indices.minBy { abs(values[it] - of) }
@@ -147,7 +157,15 @@ fun ValuePicker(
             verticalAlignment = Alignment.Bottom,
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
-            Text(label, style = MaterialTheme.typography.titleMedium)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(label, style = MaterialTheme.typography.titleMedium)
+                if (onNote != null) {
+                    Spacer(Modifier.width(8.dp))
+                    NoteButton("▼", mark == LESS, enabled = value.isNotBlank()) { onNote(if (mark == LESS) "" else LESS) }
+                    Spacer(Modifier.width(4.dp))
+                    NoteButton("▲", mark == MORE, enabled = value.isNotBlank()) { onNote(if (mark == MORE) "" else MORE) }
+                }
+            }
             Text(
                 if (value.isBlank()) "—" else value + (unit?.let { " $it" } ?: ""),
                 style = MaterialTheme.typography.run { if (short) titleLarge else headlineMedium },
@@ -164,20 +182,31 @@ fun ValuePicker(
                 val figure = values[i]
                 val chosen = figure == now
                 Surface(
-                    onClick = { onPick(plain(figure)) },
+                    // The chosen one again takes it back.
+                    onClick = { onPick(if (chosen) "" else plain(figure)) },
                     modifier = Modifier.width(64.dp).height(if (short) 44.dp else 56.dp),
                     shape = RoundedCornerShape(16.dp),
                     color = if (chosen) colors.primary else colors.surfaceVariant,
                     contentColor = if (chosen) colors.onPrimary else colors.onSurfaceVariant,
                     border = if (!chosen && figure == before) BorderStroke(2.dp, colors.primary) else null,
                 ) {
-                    Text(
-                        plain(figure),
-                        Modifier.padding(top = if (short) 8.dp else 14.dp),
-                        fontSize = 22.sp,
-                        textAlign = TextAlign.Center,
-                        maxLines = 1,
-                    )
+                    Box {
+                        Text(
+                            plain(figure),
+                            Modifier.fillMaxWidth().padding(top = if (short) 8.dp else 14.dp),
+                            fontSize = 22.sp,
+                            textAlign = TextAlign.Center,
+                            maxLines = 1,
+                        )
+                        if (asked.isNotEmpty() && figure == before) {
+                            Text(
+                                if (asked == MORE) "▲" else "▼",
+                                Modifier.align(Alignment.TopEnd).padding(top = 3.dp, end = 7.dp),
+                                color = if (chosen) colors.onPrimary else colors.primary,
+                                fontSize = 10.sp,
+                            )
+                        }
+                    }
                 }
             }
         }
@@ -188,6 +217,29 @@ fun ValuePicker(
             typing = false
             onPick(it)
         }
+    }
+}
+
+private val DONE_GREEN = Color(0xFF2EA84F)
+
+/** The green check that tells an exercise has been written down. */
+@Composable
+fun DoneCheck(done: Boolean, modifier: Modifier = Modifier) {
+    if (done) Text("✓", modifier, color = DONE_GREEN, style = MaterialTheme.typography.titleLarge)
+}
+
+@Composable
+private fun NoteButton(arrow: String, on: Boolean, enabled: Boolean, onClick: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    Surface(
+        onClick = onClick,
+        enabled = enabled,
+        modifier = Modifier.size(width = 36.dp, height = 28.dp),
+        shape = RoundedCornerShape(10.dp),
+        color = if (on) colors.primary else colors.surfaceVariant,
+        contentColor = if (on) colors.onPrimary else colors.onSurfaceVariant.copy(alpha = if (enabled) 1f else 0.4f),
+    ) {
+        Box(contentAlignment = Alignment.Center) { Text(arrow, fontSize = 12.sp) }
     }
 }
 

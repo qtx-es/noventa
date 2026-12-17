@@ -88,9 +88,10 @@ fun TrackScreen(model: TrackViewModel, date: LocalDate, workout: Workout, onClos
                                         context.exerciseName(exercise.name) +
                                             (if (workout.rounds(exercise) > 1) " · R${round + 1}" else "") +
                                             (if (exercise.optional) " · " + stringResource(R.string.optional) else ""),
-                                        Modifier.padding(start = 10.dp),
+                                        Modifier.padding(start = 10.dp).weight(1f, fill = false),
                                         style = MaterialTheme.typography.titleMedium,
                                     )
+                                    DoneCheck(isFilled(step), Modifier.padding(start = 8.dp))
                                 }
                                 SetRow(model, date, setKey(workout, exercise, round), exercise)
                             }

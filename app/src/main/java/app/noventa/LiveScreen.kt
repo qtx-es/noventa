@@ -26,6 +26,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
@@ -101,10 +102,35 @@ fun LiveScreen(model: TrackViewModel, date: LocalDate, workout: Workout, onClose
                     else ExerciseFigure(exercise.name, color, size)
                 }
 
+                // What last time asked for, above the figure; nothing if it asked for nothing.
+                @Composable
+                fun Hint() {
+                    model.data.pendingNotes(date, setKey(workout, exercise, round)).forEach { (note, weight) ->
+                        val more = note == MORE
+                        Text(
+                            (if (more) "▲  " else "▼  ") + stringResource(
+                                when {
+                                    more && weight -> R.string.hint_more_weight
+                                    more -> R.string.hint_more_reps
+                                    weight -> R.string.hint_less_weight
+                                    else -> R.string.hint_less_reps
+                                },
+                            ),
+                            Modifier.fillMaxWidth().padding(vertical = 4.dp),
+                            style = MaterialTheme.typography.titleMedium,
+                            color = if (more) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                            textAlign = TextAlign.Center,
+                        )
+                    }
+                }
+
                 @Composable
                 fun Numbers() {
                     val title = MaterialTheme.typography.run { if (short) titleLarge else headlineMedium }
-                    Text(context.exerciseName(exercise.name), style = title)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(context.exerciseName(exercise.name), Modifier.weight(1f, fill = false), style = title)
+                        DoneCheck(model.data.entry(date, setKey(workout, exercise, round)).isDone, Modifier.padding(start = 8.dp))
+                    }
                     val notes = listOfNotNull(
                         if (workout.rounds(exercise) > 1) "R${round + 1}" else null,
                         if (exercise.optional) stringResource(R.string.optional) else null,
@@ -117,15 +143,24 @@ fun LiveScreen(model: TrackViewModel, date: LocalDate, workout: Workout, onClose
 
                 if (beside) {
                     Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(24.dp)) {
-                        if (hasFigure(exercise.name)) Figure(Modifier.weight(1.2f).fillMaxHeight().padding(vertical = 8.dp))
+                        if (hasFigure(exercise.name)) {
+                            Column(Modifier.weight(1.2f).fillMaxHeight()) {
+                                Hint()
+                                Figure(Modifier.fillMaxWidth().weight(1f).padding(vertical = 8.dp))
+                            }
+                        }
                         Column(
                             // Clear of the buttons, which stay put at the foot of this half.
                             Modifier.weight(1f).fillMaxHeight().padding(bottom = if (short) 52.dp else 72.dp).verticalScroll(rememberScrollState()),
                             verticalArrangement = Arrangement.Center,
-                        ) { Numbers() }
+                        ) {
+                            if (!hasFigure(exercise.name)) Hint()
+                            Numbers()
+                        }
                     }
                 } else {
                     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(4.dp)) {
+                        Hint()
                         if (hasFigure(exercise.name)) Figure(Modifier.fillMaxWidth().padding(vertical = 8.dp))
                         Numbers()
                     }

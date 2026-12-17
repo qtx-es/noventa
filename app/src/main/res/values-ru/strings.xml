@@ -93,6 +93,11 @@
     <string name="locale_tag">ru</string>
     <string name="manage_account">Управлять аккаунтом в вебе</string>
     <string name="max_weight">Макс. вес (%1$s)</string>
+    <string name="hint_more_reps">Выложись на повторениях</string>
+    <string name="hint_more_weight">Выложись на весе</string>
+    <string name="hint_less_reps">Не напрягайся на повторениях</string>
+    <string name="hint_less_weight">Не напрягайся на весе</string>
+    <string name="volume">Объём (повт. × %1$s)</string>
     <string name="minutes">Минуты</string>
     <string name="missing_photos">Нет на сервере фото: %1$d.</string>
     <string name="muscle">Мышцы</string>

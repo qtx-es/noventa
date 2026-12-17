@@ -93,6 +93,11 @@
     <string name="locale_tag">en</string>
     <string name="manage_account">Manage my account on the web</string>
     <string name="max_weight">Max weight (%1$s)</string>
+    <string name="hint_more_reps">Go all out on the reps</string>
+    <string name="hint_more_weight">Go all out on the weight</string>
+    <string name="hint_less_reps">Take it easy on the reps</string>
+    <string name="hint_less_weight">Take it easy on the weight</string>
+    <string name="volume">Volume (reps × %1$s)</string>
     <string name="minutes">Minutes</string>
     <string name="missing_photos">Photos missing on the server: %1$d.</string>
     <string name="muscle">Muscle</string>

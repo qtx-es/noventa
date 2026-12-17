@@ -14,8 +14,40 @@ data class SetEntry(
     val reps: String = "",
     val weight: String = "",
     val left: String = "",
+    /** A note for next time on the reps (both sides) and the weight: [MORE], [LESS] or none. */
+    val repsNext: String = "",
+    val weightNext: String = "",
 ) {
     val isEmpty get() = reps.isBlank() && weight.isBlank() && left.isBlank()
+}
+
+/** Written down: something was done, whatever the weight. */
+val SetEntry.isDone get() = reps.isNotBlank() || left.isNotBlank()
+
+/** What last time's notes still ask for at [key] on [date]: the note, and whether it is about the weight. */
+fun AppData.pendingNotes(date: LocalDate, key: String): List<Pair<String, Boolean>> {
+    val last = previous(date, key)?.second ?: return emptyList()
+    val now = entry(date, key)
+    val reps = pendingNote(last.repsNext, parseNumber(last.reps), parseNumber(now.reps))
+    val weight = pendingNote(last.weightNext, parseNumber(last.weight), parseNumber(now.weight))
+    return listOf(reps to false, weight to true).filter { it.first.isNotEmpty() }
+}
+
+const val MORE = "more"
+const val LESS = "less"
+
+/** The same figures without the notes, for repeating a round. */
+fun SetEntry.withoutNotes() = copy(repsNext = "", weightNext = "")
+
+/**
+ * What last time's [note] still asks for: [MORE] or [LESS] until [now] goes past
+ * [before] in that direction, then nothing.
+ */
+fun pendingNote(note: String, before: Double?, now: Double?): String = when {
+    before == null -> ""
+    note == MORE && (now == null || now <= before) -> MORE
+    note == LESS && (now == null || now >= before) -> LESS
+    else -> ""
 }
 
 @Serializable

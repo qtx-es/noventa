@@ -45,7 +45,8 @@ data class ExerciseRef(val workoutId: String, val name: String, val seconds: Boo
     val label get() = "$name (${WORKOUTS[workoutId]?.short ?: workoutId})"
 }
 
-data class ExerciseValue(val reps: Int?, val weight: Double?)
+/** [volume] is reps times weight added up over every round that has both, the load moved. */
+data class ExerciseValue(val reps: Int?, val weight: Double?, val volume: Double? = null)
 
 fun parseNumber(text: String): Double? = text.trim().replace(',', '.').toDoubleOrNull()
 
@@ -173,7 +174,7 @@ fun loggedExercises(data: AppData, periods: List<Period>): List<ExerciseRef> {
         .filter { ref -> keys.any { it.startsWith(ref.prefix) } }
 }
 
-/** Total reps and heaviest weight of one exercise in each period. */
+/** Total reps, heaviest weight and volume (reps × weight) of one exercise in each period. */
 fun exerciseValues(data: AppData, periods: List<Period>, exercise: ExerciseRef): List<ExerciseValue> =
     periods.map { period ->
         val sets = period.dates.flatMap { data.day(it).sets.entries }
@@ -182,5 +183,6 @@ fun exerciseValues(data: AppData, periods: List<Period>, exercise: ExerciseRef):
         ExerciseValue(
             reps = sets.flatMap { it.counts() }.sumOrNull(),
             weight = sets.mapNotNull { parseNumber(it.weight) }.maxOrNull(),
+            volume = sets.mapNotNull { set -> parseNumber(set.weight)?.let { it * set.counts().sum() } }.takeIf { it.isNotEmpty() }?.sum(),
         )
     }

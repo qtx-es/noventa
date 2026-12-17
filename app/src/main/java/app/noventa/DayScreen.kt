@@ -219,11 +219,14 @@ fun SetRow(model: TrackViewModel, date: LocalDate, key: String, exercise: Exerci
         ValuePicker(
             if (exercise.sides) side(stringResource(R.string.side_right)) else counted,
             entry.reps, last?.second?.reps, unit, count,
-        ) { save(entry.withReps(it, last?.second)) }
+            note = last?.second?.repsNext.orEmpty(), mark = entry.repsNext,
+            onNote = { save(entry.copy(repsNext = it)) },
+        ) { if (it.isBlank()) save(SetEntry()) else save(entry.withReps(it, last?.second)) }
         if (exercise.sides) {
-            ValuePicker(side(stringResource(R.string.side_left)), entry.left, last?.second?.left, unit, count) {
-                save(entry.copy(left = it))
-            }
+            ValuePicker(
+                side(stringResource(R.string.side_left)), entry.left, last?.second?.left, unit, count,
+                note = last?.second?.repsNext.orEmpty(),
+            ) { if (it.isBlank()) save(SetEntry()) else save(entry.copy(left = it)) }
         }
         if (exercise.weighted) {
             ValuePicker(
@@ -232,7 +235,9 @@ fun SetRow(model: TrackViewModel, date: LocalDate, key: String, exercise: Exerci
                 last?.second?.weight?.let(weight::shown),
                 weight.symbol,
                 weights(weight),
-            ) { save(entry.copy(weight = weight.stored(it))) }
+                note = last?.second?.weightNext.orEmpty(), mark = entry.weightNext,
+                onNote = { save(entry.copy(weightNext = it)) },
+            ) { if (it.isBlank()) save(SetEntry()) else save(entry.copy(weight = weight.stored(it))) }
         }
         if (last != null) {
             val (day, set) = last
@@ -240,7 +245,7 @@ fun SetRow(model: TrackViewModel, date: LocalDate, key: String, exercise: Exerci
             val lifted = if (set.weight.isBlank()) "" else " × ${weight.shown(set.weight)} ${weight.symbol}"
             Text(
                 stringResource(R.string.last_time, day.show("dMMM"), done + (unit?.let { " $it" } ?: "") + lifted),
-                Modifier.clickable { save(set) }.padding(vertical = 6.dp),
+                Modifier.clickable { save(set.withoutNotes().copy(repsNext = entry.repsNext, weightNext = entry.weightNext)) }.padding(vertical = 6.dp),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.primary,
             )

@@ -327,11 +327,13 @@ function exercises(list) {
   const values = list.map((p) => {
     const sets = datesOf(p).flatMap((d) => Object.entries(dayLog(iso(d)).sets)).filter(([k]) => k.startsWith(exerciseKey + '/')).map(([, v]) => v);
     const weights = present(sets.map((s) => parseNumber(s.weight)));
-    return { reps: sum(present(sets.flatMap((s) => [parseNumber(s.reps), parseNumber(s.left)]))), weight: weights.length ? Math.max(...weights) : null };
+    const loads = sets.filter((s) => parseNumber(s.weight) != null).map((s) => parseNumber(s.weight) * sum(present([parseNumber(s.reps), parseNumber(s.left)])));
+    return { reps: sum(present(sets.flatMap((s) => [parseNumber(s.reps), parseNumber(s.left)]))), weight: weights.length ? Math.max(...weights) : null, volume: loads.length ? sum(loads) : null };
   });
   return el('div', {}, el('h2', {}, t('by_exercise')), select, el('div', { class: 'grid', style: { marginTop: '12px' } },
     barChart(isTimed(exerciseKey) ? t('seconds') : t('reps'), list, [{ name: isTimed(exerciseKey) ? t('seconds') : t('reps'), color: 'var(--s1)', values: values.map((v) => v.reps) }]),
-    barChart(t('max_weight'), list, [{ name: 'kg', color: 'var(--s2)', values: values.map((v) => v.weight) }])));
+    barChart(t('max_weight'), list, [{ name: 'kg', color: 'var(--s2)', values: values.map((v) => v.weight) }]),
+    ...(values.some((v) => v.weight != null) ? [barChart(t('volume'), list, [{ name: 'kg', color: 'var(--s1)', values: values.map((v) => v.volume) }])] : [])));
 }
 
 function photoFigure(date, measure) {

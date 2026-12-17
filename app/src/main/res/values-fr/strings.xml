@@ -93,6 +93,11 @@
     <string name="locale_tag">fr</string>
     <string name="manage_account">Gérer mon compte sur le web</string>
     <string name="max_weight">Charge maximale (%1$s)</string>
+    <string name="hint_more_reps">Donne tout sur les reps</string>
+    <string name="hint_more_weight">Donne tout sur la charge</string>
+    <string name="hint_less_reps">Vas-y doucement sur les reps</string>
+    <string name="hint_less_weight">Vas-y doucement sur la charge</string>
+    <string name="volume">Volume (reps × %1$s)</string>
     <string name="minutes">Minutes</string>
     <string name="missing_photos">Photos manquantes sur le serveur : %1$d.</string>
     <string name="muscle">Muscle</string>

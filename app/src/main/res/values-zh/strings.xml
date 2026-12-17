@@ -93,6 +93,11 @@
     <string name="locale_tag">zh</string>
     <string name="manage_account">在网页上管理账户</string>
     <string name="max_weight">最大重量 (%1$s)</string>
+    <string name="hint_more_reps">次数全力以赴</string>
+    <string name="hint_more_weight">重量全力以赴</string>
+    <string name="hint_less_reps">次数放轻松</string>
+    <string name="hint_less_weight">重量放轻松</string>
+    <string name="volume">总负荷 (次数 × %1$s)</string>
     <string name="minutes">分钟</string>
     <string name="missing_photos">服务器上缺失的照片：%1$d。</string>
     <string name="muscle">肌肉</string>
