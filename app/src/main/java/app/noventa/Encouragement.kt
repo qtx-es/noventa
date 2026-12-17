@@ -17,9 +17,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
@@ -30,7 +28,6 @@ import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlin.math.PI
-import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.exp
 import kotlin.math.pow
@@ -44,11 +41,9 @@ import kotlin.math.sin
 
 internal const val ENCOURAGEMENT = "Do your best"
 
-// The timeline, in seconds.
-private const val WALKED = 4.48f
-private const val WALK = 2.9f
-private const val SLAM = 3.0f
-private const val WORDS = 3.55f
+// The timeline, in seconds: the camera closes in on the figure, and as the fists cross the first word lands.
+private const val SLAM = 2.6f
+private const val WORDS = SLAM
 private const val EACH = 0.5f
 private const val WORD_COUNT = 7
 private const val WHOLE = WORDS + WORD_COUNT * EACH + 0.25f
@@ -61,9 +56,6 @@ private fun easeOutBack(u: Float): Float {
     return 1f + 2.70158f * p * p * p + 1.70158f * p * p
 }
 
-/** How far it has walked [t] seconds in: fast at first and slowing to a stop. */
-private fun walked(t: Float) = WALKED * easeOut(t / WALK)
-
 /** The fists, from hanging at the sides ([m] = 0) to crossed in front of the face ([m] = 1, a little more on the snap). */
 private fun cross(m: Float): (Float, V) -> Arm = { side, shoulder ->
     val k = m.coerceIn(0f, 1.2f)
@@ -74,74 +66,52 @@ private fun cross(m: Float): (Float, V) -> Arm = { side, shoulder ->
 }
 
 private fun figureAt(t: Float): Body {
-    val x = walked(t)
-    val z = x - WALKED
-    // A step is 0.64 m; the phase is a half turn at each, so every walk ends with the feet level.
-    val phase = (x / 0.64f) * PI.toFloat()
-    val moving = (1f - t / WALK).coerceIn(0f, 1f).let { if (t >= WALK) 0f else 0.4f + 0.6f * it }
-    fun leg(side: Float): Leg {
-        val at = phase + if (side > 0) 0f else PI.toFloat()
-        val reach = 0.3f * sin(at) * moving
-        val lift = 0.13f * maxOf(0f, cos(at)) * moving
-        return Leg(V(side * 0.1f, 0.08f + lift, z + reach), V(0f, 0.3f, 1f), V(0f, -0.035f, 0.13f))
-    }
-    val bob = 0.018f * abs(cos(phase)) * moving
-    val m = ((t - SLAM) / 0.18f).coerceIn(0f, 1f).let { if (t < SLAM) 0f else easeOutBack(it) }
-    val swing = sin(phase) * moving
-    val walking = each(
-        arms(V(0.05f, -1f, 0.6f * swing), V(0.02f, -0.85f, 0.75f * swing + 0.1f), grip = Grip.FIST),
-        arms(V(0.05f, -1f, -0.6f * swing), V(0.02f, -0.85f, -0.75f * swing + 0.1f), grip = Grip.FIST),
-    )
-    val breath = if (t > WORDS) 0.008f * sin((t - WORDS) * 3f) else 0f
+    val m = if (t < SLAM) 0f else easeOutBack((t - SLAM) / 0.18f)
+    val breath = 0.006f * sin(t * 2.6f)
     return upright(
-        V(0f, 0.89f + bob - breath, z), lean = 3f + 3f * moving,
-        arms = if (t >= SLAM) cross(m) else walking,
-        legs = { side, _ -> leg(side) },
+        V(0f, 0.89f - breath, 0f), arms = if (t < SLAM) hanging(Grip.FIST) else cross(m),
+        legs = feet(0.1f, 0f, 0.05f),
     )
 }
 
-/** The camera: low and following from the front as it walks, a push-in with a shake at the snap, then round it. */
+/** The camera: far and low, closing in on the figure; a small jolt at the snap, then slowly round it. */
 private fun shotAt(t: Float): Shot {
-    val z = walked(t) - WALKED
-    val shake = if (t > SLAM) 0.05f * exp(-(t - SLAM) * 9f) * sin((t - SLAM) * 70f) else 0f
-    val push = easeOut((t - SLAM) / 0.5f)
+    val closing = easeOut(t / SLAM)
+    val shake = if (t > SLAM) 0.04f * exp(-(t - SLAM) * 9f) * sin((t - SLAM) * 70f) else 0f
     val roam = ((t - SLAM) / (END - SLAM)).coerceIn(0f, 1f)
-    val angle = if (t < SLAM) 0.3f - 0.1f * t / SLAM else 0.2f - 0.9f * easeOut(roam * 1.6f) + 0.3f * sin(roam * PI.toFloat() * 2f)
+    val angle = if (t < SLAM) 0.35f - 0.15f * closing else 0.2f - 0.55f * roam
     return Shot(
-        V(shake, 0.85f + 0.12f * push, z * (1f - push)),
-        height = 0.15f + 0.4f * push,
-        zoom = 3.2f + 0.9f * push,
+        V(shake, 0.85f + 0.12f * closing, 0f),
+        height = 0.1f + 0.3f * closing,
+        zoom = 1.7f + 1.9f * closing,
         angle = angle,
     )
 }
 
 internal val encouragementScene: Scene = Scene(emptySet(), 40f, V(0f, 0.85f, 0f), 0.2f, 3.2f, 0f, null, ::shotAt) { x, parts -> parts(figureAt(x * 40f)) }
 
-private val RED = Color(0xFFFF2D2D)
-private val DEEP = Color(0xFF4A0507)
+private val RED = Color(0xFFE02424)
+private val DEEP = Color(0xFF3B0A0C)
 
-/** A heavy word: a stack of darker copies behind it, as if it were a thick slab, and a bright face with a glow. */
+/** A heavy word in one red: a short stack of darker copies behind it gives it thickness, nothing else. */
 @Composable
 private fun Slab(text: String, size: TextUnit, modifier: Modifier = Modifier, align: TextAlign = TextAlign.Center) {
     val density = LocalDensity.current.density
-    val style = TextStyle(fontSize = size, fontWeight = FontWeight.Black, letterSpacing = 2.sp, textAlign = align, lineHeight = size * 1.05f)
+    val style = TextStyle(fontSize = size, fontWeight = FontWeight.Black, letterSpacing = 3.sp, textAlign = align, lineHeight = size * 1.05f)
     Box(modifier) {
-        val depth = 18
+        val depth = 10
         for (i in depth downTo 1) {
             Text(
                 text,
                 Modifier.graphicsLayer {
-                    translationX = i * 1.5f * density
-                    translationY = i * 1.5f * density
+                    translationX = i * 1.2f * density
+                    translationY = i * 1.2f * density
                 },
                 style = style,
-                color = lerpColor(RED, DEEP, i / depth.toFloat()),
+                color = DEEP,
             )
         }
-        Text(
-            text,
-            style = style.copy(brush = Brush.verticalGradient(listOf(Color(0xFFFFB199), RED, Color(0xFFD70F1B))), shadow = Shadow(RED.copy(alpha = 0.9f), blurRadius = 40f)),
-        )
+        Text(text, style = style, color = RED)
     }
 }
 
@@ -166,10 +136,6 @@ internal fun Encouragement(color: Color, onDone: () -> Unit) {
     Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).clickable(onClick = onDone)) {
         ExerciseFigure3D(ENCOURAGEMENT, color, Modifier.fillMaxSize(), turnable = false)
 
-        // The flash of the snap.
-        val flash = ((1f - (t - SLAM - 0.12f) / 0.3f).coerceIn(0f, 1f)) * (if (t > SLAM + 0.12f) 0.45f else 0f)
-        if (flash > 0f) Box(Modifier.fillMaxSize().background(Color.White.copy(alpha = flash)))
-
         if (t < WHOLE) {
             words.forEachIndexed { i, word ->
                 val u = t - (WORDS + i * EACH)
@@ -185,7 +151,7 @@ internal fun Encouragement(color: Color, onDone: () -> Unit) {
                         scaleX = size
                         scaleY = size
                         alpha = (arrive * 2.5f).coerceAtMost(1f) * (1f - leave)
-                        translationY = -150f * density
+                        translationY = -120f * density
                         rotationY = (1f - easeOut(arrive)) * 50f
                         rotationX = (1f - easeOut(arrive)) * -25f
                         cameraDistance = 14f * density
