@@ -62,8 +62,8 @@ private val arnoldPress = run {
 /** The elbows pointing up beside the head, the hands behind it; the arms stretch up and come back. */
 private val overheadTricepPull = run {
     fun on(arms: (Float, V) -> Arm) = upright(V(0f, 0.89f, 0f), arms = arms, legs = feet(0.13f))
-    val bent = on(arms(V(0.08f, 1f, -0.05f), V(-0.45f, -0.8f, -0.4f), V(1f, 0f, 0f), V(0f, 0f, 1f), Grip.FIST))
-    val straight = on(arms(V(0.07f, 1f, 0f), V(-0.04f, 1f, 0f), V(1f, 0f, 0f), V(0f, 0f, 1f), Grip.FIST))
+    val bent = on(arms(V(0.08f, 1f, -0.05f), V(-0.45f, -0.8f, -0.4f), V(1f, 0f, 0f), V(0f, 0f, 1f), Grip.DUMBBELL))
+    val straight = on(arms(V(0.07f, 1f, 0f), V(-0.04f, 1f, 0f), V(1f, 0f, 0f), V(0f, 0f, 1f), Grip.DUMBBELL))
     saStanding(
         setOf(Muscle.TRICEPS), 3.4f,
         listOf(0f to bent, 0.1f to bent, 0.4f to straight, 0.52f to straight, 0.9f to bent),
