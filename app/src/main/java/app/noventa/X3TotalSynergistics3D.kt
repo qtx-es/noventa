@@ -168,7 +168,7 @@ private val balanceArchPress = run {
 }
 
 /** A dumbbell held crosswise in both hands: always the same length, however the hands move. */
-private fun Parts.crossbar(body: Body) {
+internal fun Parts.crossbar(body: Body) {
     val up = (body.neck - body.hip).unit()
     val right = up.cross(body.front.across(up))
     fun hand(side: Float) = body.arms(side, body.neck + right * side * 0.2f - up * 0.03f).hand
@@ -182,8 +182,8 @@ private fun Parts.crossbar(body: Body) {
 }
 
 /** Both hands on the dumbbell, about 34 cm apart: at the chest, and overhead. */
-private val holdAtChest: (Float, V) -> Arm = { side, shoulder -> Arm(shoulder + V(-side * 0.03f, -0.13f, 0.34f), V(side, -0.5f, 0f), Grip.FIST, V(1f, 0f, 0f)) }
-private val holdOverhead: (Float, V) -> Arm = { side, shoulder -> Arm(shoulder + V(-side * 0.03f, 0.56f, 0.08f), V(side, 0.2f, -0.5f), Grip.FIST, V(1f, 0f, 0f)) }
+internal val holdAtChest: (Float, V) -> Arm = { side, shoulder -> Arm(shoulder + V(-side * 0.03f, -0.13f, 0.34f), V(side, -0.5f, 0f), Grip.FIST, V(1f, 0f, 0f)) }
+internal val holdOverhead: (Float, V) -> Arm = { side, shoulder -> Arm(shoulder + V(-side * 0.03f, 0.56f, 0.08f), V(side, 0.2f, -0.5f), Grip.FIST, V(1f, 0f, 0f)) }
 
 /**
  * A dumbbell held crosswise at the chest through three hops in a wide squat, then on one leg with the other knee

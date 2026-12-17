@@ -234,11 +234,11 @@ private val x3Challenge = listOf(
 // Three moves, done twice over; the last trio once.
 private val x3Cvx = run {
     val trios = listOf(
-        listOf(r("Press Jacks"), r("Atlas Twists"), r("March and Reach")),
-        listOf(r("Traveling Tire Twist"), r("Frog Squat Reach"), r("Arc Press Lunge")),
-        listOf(r("Hop Overs"), sided("Balance Pull"), r("Twist and Pivot")),
+        listOf(weighted("Press Jacks"), weighted("Atlas Twists"), weighted("March and Reach")),
+        listOf(weighted("Traveling Tire Twist"), weighted("Frog Squat Reach"), weighted("Arc Press Lunge")),
+        listOf(r("Hop Overs"), sidedWeighted("Balance Pull"), weighted("Twist and Pivot")),
     )
-    trios.flatMap { it + it } + listOf(r("Side Reach Jumps"), r("Crescent Chair"), r("Globe Squatters"), r("Burnout"))
+    trios.flatMap { it + it } + listOf(r("Side Reach Jumps"), weighted("Crescent Chair"), weighted("Globe Squatters"), r("Burnout"))
 }
 
 private val x3Warrior = listOf(
