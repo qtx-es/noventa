@@ -445,4 +445,4 @@ private val chestAndBack: Map<String, Scene> = mapOf(
     "Back Flys" to seatedBackFlys(),
 )
 
-internal val SCENES: Map<String, Scene> by lazy { chestAndBack + abRipper + shouldersAndArms + legsAndBack + chestShouldersTriceps + backAndBiceps + coreSynergisticsScenes }
+internal val SCENES: Map<String, Scene> by lazy { chestAndBack + abRipper + shouldersAndArms + legsAndBack + chestShouldersTriceps + backAndBiceps + coreSynergisticsScenes + x2CoreScenes }

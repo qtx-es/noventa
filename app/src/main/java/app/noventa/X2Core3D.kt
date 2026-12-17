@@ -1,0 +1,277 @@
+package app.noventa
+
+import androidx.compose.ui.graphics.Color
+import kotlin.math.cos
+import kotlin.math.sin
+
+/*
+ * X2 Core in three dimensions, as done in the video. The figure looks towards +z;
+ * side +1 is its left.
+ */
+
+private val CORE = setOf(Muscle.ABS)
+private val CORE_PUSH = setOf(Muscle.ABS, Muscle.CHEST)
+
+private fun floor(
+    muscles: Set<Muscle>,
+    period: Float,
+    keys: List<Pair<Float, Body>>,
+    zoom: Float = 5f,
+    start: Float = 1f,
+    props: Parts.(Float, Body) -> Unit = { _, _ -> },
+) = keyed(muscles, period, keys, target = V(0f, 0.32f, 0f), height = 1.2f, zoom = zoom, start = start, props = props)
+
+/** On the forearms, the elbows under the shoulders and the palms flat ahead of them. */
+private fun forearms(
+    height: Float = 0.37f,
+    legs: ((side: Float, joint: V) -> Leg)? = null,
+) = plank(
+    height,
+    arms = { side, shoulder ->
+        Arm(V(side * 0.2f, PALM, shoulder.z + 0.31f), V(side * 0.05f, -0.5f, -1f), Grip.FLOOR, V(0f, 0f, 1f))
+    },
+    legs = legs,
+)
+
+/**
+ * The legs of the plank, with one knee driven in towards the elbow of its side and the foot lifted
+ * behind it. The knee cannot swing down through the floor: it sweeps out to the side first, which
+ * is where its bend points while the foot is still back, and ends up ahead, beside the elbow.
+ */
+private fun kneeIn(lifted: Float): (Float, V) -> Leg = { side, _ ->
+    val toe = V(0f, -0.09f, 0.03f)
+    if (side == lifted) Leg(V(side * 0.25f, 0.30f, HIP_Z - 0.05f), V(side * 0.3f, 0.1f, 1f), toe)
+    else Leg(V(side * 0.09f, 0.13f, TOES), V(side, 0.25f, 0f), toe)
+}
+
+private val HIP_Z = forearms().hip.z
+
+/** The plank on the forearms, then a knee in and out, first one and then the other. */
+private val sphinxPlankCrunch = run {
+    val plain = forearms(legs = kneeIn(0f))
+    fun crunch(side: Float) = forearms(legs = kneeIn(side))
+    floor(
+        CORE, 3.6f,
+        listOf(0f to plain, 0.08f to plain, 0.24f to crunch(1f), 0.34f to crunch(1f), 0.5f to plain, 0.58f to plain, 0.74f to crunch(-1f), 0.84f to crunch(-1f)),
+        start = 1.2f,
+    )
+}
+
+private val CORE_LEGS = setOf(Muscle.ABS, Muscle.LEGS)
+
+/** Fists at the chin, the elbows down and together. */
+private val GUARD = arms(V(0.12f, -0.9f, 0.45f), V(-0.2f, 0.45f, 0.87f), behind = V(1f, 0f, -0.3f), grip = Grip.FIST)
+
+/**
+ * Warrior 3: all the weight on the left foot, the trunk and the right leg level with the floor
+ * and the arms out ahead. Then the trunk comes up and the right knee drives in to the elbows,
+ * and it goes back out.
+ */
+private val warrior3CrossCrunch = run {
+    val stance = foot(0.1f, 0f)
+    fun at(lean: Float, free: Leg, arms: (Float, V) -> Arm) =
+        upright(V(0f, 0.89f, 0f), lean = lean, arms = arms, legs = { side, _ -> if (side > 0) stance else free })
+
+    val reach: (Float, V) -> Arm = { side, _ -> Arm(V(side * 0.05f, 0.89f, 1.1f), V(side, 0.3f, 0f), Grip.FIST, V(0f, 0f, 1f)) }
+    val warrior = at(90f, Leg(V(-0.1f, 0.89f, -0.815f), V(0f, -0.3f, 1f), V(0f, -0.09f, 0.03f)), reach)
+    val crunch = at(14f, Leg(V(-0.05f, 0.6f, 0.25f), V(0f, 0.2f, 1f), V(0f, -0.09f, 0.03f)), GUARD)
+    keyed(
+        CORE_LEGS, 4.2f,
+        listOf(0f to warrior, 0.12f to warrior, 0.42f to crunch, 0.55f to crunch, 0.85f to warrior),
+        target = V(0f, 0.75f, 0.1f), height = 0.5f, zoom = 3.4f, start = 1.5f, swing = 0.55f,
+    )
+}
+
+/** Hands flat on the floor [z] ahead, the elbows out and back. */
+private fun handsOn(z: Float, apart: Float = 0.2f): (Float, V) -> Arm = { side, _ ->
+    Arm(V(side * apart, PALM, z), V(side * 0.8f, 0.25f, -0.7f), Grip.FLOOR, V(side * 0.15f, 0f, 1f))
+}
+
+/**
+ * From standing, down into a crouch with the hands on the floor, the hands walked out ahead with
+ * the feet where they were, down on to the forearms, and all the way back to standing tall with
+ * the arms up. The feet stay put, so the body is drawn about them.
+ */
+private val singleLegWalkOut = run {
+    val feet = feet(0.1f, TOES)
+    val stand = upright(V(0f, 0.89f, TOES), arms = hanging(Grip.FIST), legs = feet)
+    val crouch = upright(V(0f, 0.5f, TOES - 0.25f), lean = 80f, arms = handsOn(TOES + 0.45f), legs = feet)
+    val pike = upright(V(0f, 0.85f, -0.6f), lean = 125f, arms = handsOn(0.15f), legs = feet)
+    val hands = plank(0.62f)
+    val forearms = forearms()
+    val reach = upright(
+        V(0f, 0.89f, TOES),
+        arms = arms(V(0.2f, 1f, 0.1f), V(0.05f, 1f, 0f), grip = Grip.FIST),
+        legs = feet,
+    )
+    keyed(
+        CORE_LEGS, 12f,
+        listOf(
+            0f to stand, 0.04f to stand, 0.12f to crouch, 0.2f to crouch, 0.3f to pike, 0.4f to hands, 0.48f to forearms,
+            0.56f to forearms, 0.64f to hands, 0.73f to pike, 0.82f to crouch, 0.9f to reach, 0.96f to reach,
+        ),
+        target = V(0f, 0.5f, -0.1f), height = 0.9f, zoom = 3.4f, start = 1.5f, swing = 0.6f,
+    )
+}
+
+/**
+ * Half Angel: on the side with the hips on the floor and the legs stacked, the trunk propped
+ * up on the bottom hand, and the top arm sweeping from the hip up and over the head.
+ */
+private val halfAngel = run {
+    val side = 1f
+    val front = V(-side, 0f, 0f)
+    val hip = V(0f, 0.17f, 0f)
+    val neck = hip + V(0f, 0.36f, 0.34f)
+    fun body(free: V) = Body(
+        neck, hip, front, neck + V(0f, 0.1f, 0.18f),
+        arms = { s, shoulder ->
+            if (s == side) Arm(shoulder + free, V(0f, 0.2f, -1f), Grip.FIST, free)
+            else Arm(V(-side * 0.05f, PALM, shoulder.z + 0.02f), V(0f, 0.2f, -1f), Grip.FLOOR, V(-side, 0f, 0.3f))
+        },
+        legs = { s, _ -> Leg(V(0f, 0.09f + (if (s == side) 0.1f else 0f), -0.82f), front, V(-side * 0.09f, -0.02f, 0f)) },
+    )
+    val rest = body(V(0.12f, -0.3f, -0.48f))
+    val up = body(V(0.05f, 0.58f, 0.05f))
+    val over = body(V(0.1f, -0.12f, 0.58f))
+    floor(CORE, 5f, listOf(0f to rest, 0.12f to rest, 0.3f to up, 0.5f to over, 0.62f to over, 0.8f to up, 0.95f to rest), start = 1.4f)
+}
+
+/** On the back or sitting, the head towards -z: the trunk [angle] degrees up from the floor (below 0, rolled on to the shoulders). */
+private fun reclined(angle: Float, hip: V, hands: (side: Float, shoulder: V) -> Arm, legs: (side: Float, joint: V) -> Leg): Body {
+    val a = rad(angle)
+    val up = V(0f, sin(a), -cos(a))
+    val face = V(0f, cos(a), sin(a))
+    val neck = hip + up * TORSO
+    val head = if (angle < 0f) neck + V(0f, 0.045f, -0.19f) else neck + up * 0.19f + face * 0.045f
+    return Body(neck, hip, face, head, hands, legs)
+}
+
+/**
+ * Roller Boat: rocking from lying on the back with the knees in and the hands on the shins,
+ * up to sitting with the knees bent, then to a V with the legs straight, and back.
+ */
+private val rollerBoat = run {
+    val shins = { side: Float, y: Float, z: Float -> Arm(V(side * 0.14f, y, z), V(side, 0.3f, 0f), Grip.FIST, V(0f, 0f, 1f)) }
+    val tucked = reclined(
+        -20f, V(0f, 0.3f, 0f),
+        { side, _ -> shins(side, 0.5f, -0.02f) },
+        { side, _ -> Leg(V(side * 0.09f, 0.55f, 0.3f), V(0f, 1f, 0.3f), V(0f, -0.02f, 0.09f)) },
+    )
+    val sitting = reclined(
+        50f, V(0f, 0.125f, 0f),
+        { side, _ -> shins(side, 0.45f, 0.3f) },
+        { side, _ -> Leg(V(side * 0.09f, 0.3f, 0.6f), V(0f, 1f, 0f), V(0f, -0.02f, 0.09f)) },
+    )
+    val e = rad(40f)
+    val vee = reclined(
+        55f, V(0f, 0.125f, 0f),
+        { side, _ -> shins(side, 0.62f, 0.3f) },
+        { side, joint -> Leg(V(side * 0.09f, joint.y + sin(e) * 0.82f, cos(e) * 0.82f), V(0f, cos(e), -sin(e)), V(0f, 0.02f, 0.09f)) },
+    )
+    floor(
+        CORE, 3.6f,
+        listOf(0f to tucked, 0.08f to tucked, 0.28f to sitting, 0.42f to vee, 0.54f to vee, 0.7f to sitting, 0.88f to tucked),
+        start = 1.4f,
+    )
+}
+
+private const val BALL = 0.115f
+
+/** A push-up position with one hand up on the ball [onBall] (-1, 0 or 1 for the side, or none): both on the floor if 0. */
+private fun onTheBall(height: Float, onBall: Float) = plank(
+    height,
+    arms = { side, _ ->
+        val lift = if (side == onBall) 2f * BALL else 0f
+        Arm(V(side * 0.27f, PALM + lift, 0.47f), V(side * 0.8f, 0.25f, -0.7f), Grip.FLOOR, V(side * 0.15f, 0f, 1f))
+    },
+)
+
+/**
+ * 3 Speed Med Ball Push-Up: a push-up with one hand on the ball, then the ball is rolled across
+ * to the other hand and the next one is done from that side; slow, then faster.
+ */
+private val medBallPushUp = run {
+    fun up(side: Float) = onTheBall(0.62f, side)
+    fun down(side: Float) = onTheBall(0.33f, side)
+    val across = onTheBall(0.62f, 0f)
+    val keys = listOf(
+        0f to up(1f), 0.1f to down(1f), 0.2f to up(1f), 0.3f to down(1f), 0.4f to up(1f),
+        0.5f to across, 0.55f to up(-1f), 0.65f to down(-1f), 0.75f to up(-1f), 0.85f to down(-1f), 0.95f to up(-1f),
+    )
+    floor(CORE_PUSH, 8f, keys, start = 1.3f, props = { x, _ ->
+        val at = when {
+            x < 0.42f -> 0.27f
+            x < 0.55f -> mix(0.27f, -0.27f, ease((x - 0.42f) / 0.13f))
+            else -> -0.27f
+        }
+        add(V(at, BALL, 0.47f), V(at, BALL, 0.47f), BALL, BALL, Color(0xFF2B2F38))
+    })
+}
+
+/**
+ * One Leg Lateral Leap Squat: from the left foot, a leap to the side on to the right foot, landing
+ * in a squat with the left leg trailing behind and the opposite hand reaching down; then back.
+ */
+private val lateralLeapSquat = run {
+    fun land(x: Float, stance: Float, squat: Float) = upright(
+        V(x, 0.89f - squat, 0f), lean = 12f + squat * 80f,
+        arms = { side, shoulder ->
+            val free = if (side == stance) V(-side * 0.05f, -0.05f, -0.5f) else V(-stance * 0.12f, -0.55f + squat * 0.4f, 0.28f)
+            Arm(shoulder + free, V(side, 0.2f, -0.5f), Grip.FIST, free)
+        },
+        legs = { side, _ ->
+            if (side == stance) foot(x, 0f)
+            else Leg(V(x - stance * 0.28f, 0.22f + squat * 0.1f, -0.32f), V(0f, -0.3f, 1f), V(0f, -0.09f, 0.03f))
+        },
+    )
+    val left = land(0.4f, 1f, 0.2f)
+    val right = land(-0.4f, -1f, 0.2f)
+    val air = upright(
+        V(0f, 0.97f, 0f), lean = 15f,
+        arms = hanging(Grip.FIST),
+        legs = { side, _ -> Leg(V(side * 0.15f, 0.3f, -0.05f), V(0f, -0.3f, 1f), V(0f, -0.09f, 0.03f)) },
+    )
+    keyed(
+        CORE_LEGS, 3.2f,
+        listOf(0f to left, 0.1f to left, 0.25f to air, 0.38f to right, 0.55f to right, 0.7f to air, 0.85f to left),
+        target = V(0f, 0.8f, 0f), height = 0.8f, zoom = 3.3f, start = 1.2f,
+    )
+}
+
+private val ballColor = Color(0xFF2F58B5)
+
+/**
+ * Core Circle: a forearm plank with the forearms on a stability ball, stirring it round in small
+ * circles. The feet stay on the floor, so the trunk slopes steeply up to the ball.
+ */
+private val coreCircles = run {
+    val neckZ = plank(0.9f).neck.z
+    val ballZ = neckZ + 0.12f
+    fun at(angle: Float): Body {
+        val cx = 0.09f * cos(angle)
+        val cz = 0.09f * sin(angle)
+        return plank(
+            0.9f,
+            arms = { side, shoulder ->
+                Arm(V(side * 0.1f + cx, 0.6f, shoulder.z + 0.3f + cz), V(side * 0.05f, -0.5f, -1f), Grip.FLOOR, V(0f, 0f, 1f))
+            },
+        )
+    }
+    val turns = 8
+    val keys = (0..turns).map { it / turns.toFloat() to at(it * 2f * 3.14159f / turns) }
+    floor(CORE, 5f, keys, zoom = 4.4f, start = 1.2f, props = { _, _ ->
+        add(V(0f, 0.325f, ballZ), V(0f, 0.325f, ballZ), 0.325f, 0.325f, ballColor)
+    })
+}
+
+internal val x2CoreScenes: Map<String, Scene> = mapOf(
+    "Sphinx Plank Crunch" to sphinxPlankCrunch,
+    "Warrior 3 Cross Crunch" to warrior3CrossCrunch,
+    "Single Leg Walk Out to Sphinx" to singleLegWalkOut,
+    "Half Angel" to halfAngel,
+    "Roller Boat" to rollerBoat,
+    "3 Speed Med Ball Push-Up" to medBallPushUp,
+    "One Leg Lateral Leap Squat" to lateralLeapSquat,
+    "Core Circle" to coreCircles,
+)

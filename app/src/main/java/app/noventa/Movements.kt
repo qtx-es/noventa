@@ -326,7 +326,7 @@ private val pedals = listOf(pedal(out, drawn), pedal(under, over), pedal(drawn, 
 
 // --- All of them, by the name of the exercise ---
 
-internal val FIGURES: Map<String, Figure> by lazy { chest + back + shoulders + triceps + biceps + legsAndCalves + abs + core }
+internal val FIGURES: Map<String, Figure> by lazy { chest + back + shoulders + triceps + biceps + legsAndCalves + abs + core + x2Core }
 
 private val chest get() = mapOf(
     "Standard Push-Ups" to pushUp(1f),
@@ -791,6 +791,72 @@ private fun twist(side: Int): Pose {
         // With the hands in front of the chest the elbows stick out, clear of each other.
         .let { if (side == 0) it.copy(elbow = at(36, 68), elbow2 = at(64, 68)) else it }
 }
+
+// X2 Core, in the order of its worksheet.
+private val x2Core get() = mapOf(
+    // On the forearms, a knee driven in under the chest and back, a leg at a time.
+    "Sphinx Plank Crunch" to prone(
+        ABS,
+        pose(at(30, 71), at(54, 76), at(21, 85), at(88, 83)).elbows(at(31, 85)),
+        pose(at(30, 71), at(54, 76), at(21, 85), at(88, 83)).elbows(at(31, 85)).copy(foot = at(55, 80), knee = at(41, 82)),
+        pose(at(30, 71), at(54, 76), at(21, 85), at(88, 83)).elbows(at(31, 85)),
+        pose(at(30, 71), at(54, 76), at(21, 85), at(88, 83)).elbows(at(31, 85)).copy(foot2 = at(55, 80), knee2 = at(41, 82)),
+        tag = "FOREARMS",
+    ),
+    // On one leg, level from the fingertips to the free heel, then up with the knee to the elbows.
+    "Warrior 3 Cross Crunch" to fromSide(
+        setOf(Muscle.ABS, Muscle.LEGS),
+        pose(at(68, 56), at(42, 58), at(93, 56), at(42, 96), at(93, 56), at(4, 58)),
+        pose(at(49, 37), at(47, 60), at(55, 38), at(48, 96), at(55, 38), at(60, 76))
+            .copy(elbow = at(52, 52), elbow2 = at(52, 52), knee2 = at(65, 58)),
+        pace = 1500, tag = "ELBOW TO KNEE",
+    ),
+    // Down with the hands to the floor, walked out to a plank, on to the forearms and back up.
+    "Single Leg Walk Out to Sphinx" to fromSide(
+        setOf(Muscle.ABS, Muscle.LEGS),
+        pose(at(47, 34), at(47, 60), at(49, 61), at(48, 96)),
+        pose(at(58, 62), at(38, 70), at(62, 90), at(45, 96)),
+        pose(at(72, 60), at(46, 68), at(76, 86), at(14, 86)),
+        pose(at(72, 70), at(46, 76), at(82, 86), at(14, 86)).elbows(at(72, 86)),
+        pace = 1800, tag = "WALK OUT",
+    ),
+    // On its side, propped on one hand with the legs together; the top arm sweeps overhead and back.
+    "Half Angel" to prone(
+        ABS,
+        pose(at(28, 66), at(52, 78), at(30, 88), at(86, 86)).copy(hand2 = at(46, 82)),
+        pose(at(28, 66), at(52, 78), at(30, 88), at(86, 86)).copy(hand2 = at(14, 72)),
+        tag = "ARM OVERHEAD",
+    ),
+    // Rocking from the back, knees in and hands on the shins, up to a V and down again.
+    "Roller Boat" to prone(
+        ABS,
+        pose(at(30, 80), at(52, 80), at(52, 66), at(64, 70)).elbows(at(44, 72)),
+        pose(at(42, 62), at(52, 82), at(66, 68), at(76, 80)).elbows(at(56, 66)),
+        pose(at(40, 60), at(50, 82), at(72, 52), at(80, 60)).elbows(at(58, 60)),
+        tag = "ROCK",
+    ),
+    // A push-up with one hand up on the ball, the ball rolled across, and again from the other side.
+    "3 Speed Med Ball Push-Up" to prone(
+        setOf(Muscle.CHEST, Muscle.ABS),
+        pose(at(30, 58), at(56, 64), at(24, 84), at(86, 83)),
+        pose(at(30, 71), at(56, 73), at(24, 84), at(86, 83)).elbows(at(40, 80)),
+        tag = "HAND ON BALL",
+    ),
+    // A leap from one foot to the other, landing in a squat with the free leg behind.
+    "One Leg Lateral Leap Squat" to legs(
+        pose(at(46, 38), at(46, 60), at(52, 62), at(48, 96), foot2 = at(36, 84)),
+        pose(at(52, 50), at(48, 66), at(60, 80), at(44, 96), foot2 = at(30, 86)),
+        pose(at(46, 38), at(46, 58), at(52, 60), at(48, 96), foot2 = at(46, 82)),
+        tag = "LEAP",
+    ),
+    // Forearms on the ball, stirring it round in circles.
+    "Core Circle" to prone(
+        ABS,
+        pose(at(34, 52), at(60, 66), at(26, 66), at(88, 83)).elbows(at(32, 66)),
+        pose(at(32, 52), at(58, 66), at(22, 66), at(88, 83)).elbows(at(30, 66)),
+        tag = "CIRCLES",
+    ),
+)
 
 private val core get() = mapOf(
     // Held on the back, rolled to the side, held on the front and back again.
