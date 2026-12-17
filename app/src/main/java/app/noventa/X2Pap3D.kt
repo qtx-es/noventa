@@ -54,27 +54,39 @@ private val oneLegLineHop = run {
  */
 private fun propped(leg: V): Body {
     val hip = V(0f, 0.2f, 0f)
-    val up = V(0f, 0.8f, 0.6f)
+    val up = V(0f, 0.7f, 0.714f)
     val neck = hip + up * TORSO
     return Body(
         neck, hip, V(1f, 0f, 0f), neck + up * 0.2f,
         arms = { s, sh ->
-            if (s < 0) Arm(V(0.12f, PALM, sh.z + 0.05f), V(0.6f, 0.2f, -0.3f), Grip.FLOOR, V(1f, 0f, 0.2f))
+            if (s < 0) Arm(V(0.05f, PALM, sh.z + 0.02f), V(0.5f, 0.2f, -0.3f), Grip.FLOOR, V(1f, 0f, 0.2f))
             else Arm(hip + V(0.08f, 0.2f, 0.12f), V(0.3f, 1f, -0.6f), Grip.FIST, V(1f, 0f, 0f))
         },
         legs = { s, _ ->
             if (s > 0) Leg(hip + leg, V(1f, 0.3f, 0.2f), V(0.09f, 0f, 0f))
-            else Leg(V(0.12f, 0.09f, -0.5f), V(1f, 0.1f, 0.6f), V(0.09f, 0f, 0f))
+            else Leg(V(0.14f, 0.1f, -0.66f), V(1f, 0.1f, 0.3f), V(0.09f, 0f, 0f))
         },
     )
 }
 
 /** Propped up on one side, the upper leg kept straight and moved through a triangle: up behind, forward, and back down. */
 private val tonysTriangle = run {
-    val low = propped(V(0.04f, 0.04f, -0.8f))
-    val high = propped(V(0.1f, 0.6f, -0.55f))
-    val front = propped(V(0.55f, 0.28f, -0.5f))
-    x3Floor(PAP_LEGS, 4f, x3BothSides(listOf(0f to low, 0.2f to high, 0.4f to high, 0.6f to front, 0.8f to low, 0.95f to low)), start = 1.2f)
+    // The leg stays straight: every point lies the same distance from the hip.
+    fun on(a: V, b: V, t: Float): V {
+        val m = V(mix(a.x, b.x, t), mix(a.y, b.y, t), mix(a.z, b.z, t))
+        val k = 0.8f / kotlin.math.sqrt(m.x * m.x + m.y * m.y + m.z * m.z)
+        return V(m.x * k, m.y * k, m.z * k)
+    }
+    val low = V(0.04f, 0.04f, -0.8f)
+    val high = V(0.1f, 0.62f, -0.5f)
+    val front = V(0.42f, 0.3f, -0.62f)
+    val keys = mutableListOf(0f to propped(low))
+    for (k in 1..4) keys += (0.1f + 0.025f * k) to propped(on(low, high, k / 4f))
+    for (k in 1..4) keys += (0.3f + 0.075f * k) to propped(on(high, front, k / 4f))
+    keys += 0.75f to propped(on(front, low, 0.35f))
+    keys += 0.85f to propped(on(front, low, 0.7f))
+    keys += 0.92f to propped(low)
+    x3Floor(PAP_LEGS, 4f, x3BothSides(keys), start = 1.2f)
 }
 
 /** A squat that turns to take the ball down to the outside of the opposite foot. */
