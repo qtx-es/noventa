@@ -167,15 +167,35 @@ private val balanceArchPress = run {
     x3Stand(X3_LEGS + Muscle.SHOULDERS, 6f, x3BothSides(keys), start = 1.0f, swing = 0.8f)
 }
 
-/** Squat down with the weights at the shoulders, three hops on the spot, then a press overhead. */
+/** A dumbbell held crosswise in both hands, wherever they are. */
+private fun Parts.crossbar(body: Body) {
+    val up = (body.neck - body.hip).unit()
+    val right = up.cross(body.front.across(up))
+    fun hand(side: Float) = body.arms(side, body.neck + right * side * 0.2f - up * 0.03f).hand
+    val a = hand(1f)
+    val b = hand(-1f)
+    val along = (a - b).unit() * 0.07f
+    add(a + along, b - along, 0.028f, 0.028f, IRON)
+    add(a + along, a + along * 1.3f, 0.07f, 0.07f, IRON)
+    add(b - along, b - along * 1.3f, 0.07f, 0.07f, IRON)
+}
+
+/**
+ * A dumbbell held crosswise at the chest through three hops in a wide squat, then on one leg with the other knee
+ * driven up and the weight pressed overhead.
+ */
 private val threeHopPress = run {
-    fun low() = x3Squat(1f, X3_RACK, apart = 0.2f, out = 0.3f)
-    fun air() = upright(V(0f, 1.0f, 0f), arms = X3_RACK, legs = { side, _ -> x3Dangle(side * 0.2f, 0.3f, 0f) })
+    fun low() = x3Squat(1f, clasped, apart = 0.2f, out = 0.3f)
+    fun air() = upright(V(0f, 1.0f, 0f), arms = clasped, legs = { side, _ -> x3Dangle(side * 0.2f, 0.3f, 0f) })
+    fun knee(arms: (Float, V) -> Arm) = upright(
+        V(0.09f, 0.89f, 0f), arms = arms,
+        legs = legs(foot(0.09f, 0f, 0.05f), Leg(V(-0.1f, 0.5f, 0.22f), V(0f, 0.3f, 1f), V(0f, -0.09f, 0.07f))),
+    )
     val keys = listOf(
         0f to low(), 0.06f to low(), 0.14f to air(), 0.22f to low(), 0.3f to air(), 0.38f to low(), 0.46f to air(), 0.54f to low(),
-        0.66f to x3Squat(0f, X3_RACK, 0.2f, 0.3f), 0.8f to x3Squat(0f, X3_OVERHEAD, 0.2f, 0.3f), 0.9f to x3Squat(0f, X3_RACK, 0.2f, 0.3f),
+        0.64f to knee(clasped), 0.76f to knee(X3_OVERHEAD), 0.86f to knee(clasped), 0.94f to x3Squat(0f, clasped, 0.2f, 0.3f),
     )
-    x3Stand(X3_LEGS + Muscle.SHOULDERS, 6f, keys, start = 0.6f)
+    x3Stand(X3_LEGS + Muscle.SHOULDERS, 7f, keys, start = 0.6f, props = { _, body -> crossbar(body) })
 }
 
 /** On one leg with the other heel brought up behind, hammer curls. */
