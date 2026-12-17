@@ -105,7 +105,28 @@ private val releveWeighted = run {
     x3Stand(X3_LEGS + Muscle.CALVES, 5f, listOf(0f to stand, 0.12f to at(1f, 0.1f), 0.3f to at(1f, 0.1f), 0.42f to stand, 0.55f to at(0.62f, 0f), 0.75f to at(0.62f, 0f), 0.9f to stand), start = 0.5f)
 }
 
-/** Sat in a boat, then rolled back over the shoulders until the toes touch the floor behind the head, and up again. */
+/**
+ * Lying back with the hips lifted off the floor: the neck stays down, the torso turns up through [lift] degrees
+ * (0 lying flat, about 80 with the hips over the shoulders) and the straight legs are at [legs] degrees from pointing
+ * ahead along the floor, over 90 meaning past vertical, towards the head.
+ */
+private fun boatPlowRoll(lift: Float, legs: Float): Body {
+    val t = rad(lift)
+    val neck = V(0f, 0.12f, -0.5f + 0.18f * sin(t))
+    val up = V(0f, -sin(t), -cos(t))
+    val hip = neck - up * TORSO
+    val f = rad(legs)
+    val way = V(0f, sin(f), cos(f))
+    val knee = V(0f, cos(f), -sin(f))
+    val curl = ((legs - 100f) / 117f).coerceIn(0f, 1f)
+    return Body(
+        neck, hip, V(0f, cos(t), -sin(t)), neck + V(0f, 0.04f, -0.19f),
+        arms = { side, _ -> Arm(V(side * 0.2f, PALM, neck.z + 0.55f), V(side, 0f, 0f), Grip.FLOOR, V(0f, 0f, 1f)) },
+        legs = { side, _ -> Leg(hip + way * 0.82f + V(side * 0.09f, 0f, 0f), knee, V(0f, mix(0.07f, -0.07f, curl), mix(0.07f, -0.05f, curl))) },
+    )
+}
+
+/** From the boat, down onto the back and the legs over the head into the plow, and back up to the boat. */
 private val boatPlow = run {
     val boat = run {
         val hip = V(0f, 0.13f, 0f)
@@ -117,26 +138,13 @@ private val boatPlow = run {
             legs = { side, _ -> Leg(V(side * 0.09f, 0.6f, 0.62f), V(0f, 1f, -0.6f), V(0f, 0.07f, 0.07f)) },
         )
     }
-    val rolled = run {
-        val hip = V(0f, 0.55f, -0.55f)
-        val up = V(0f, -0.8f, -0.6f)
-        Body(
-            hip + up * TORSO, hip, V(0f, -0.6f, 0.8f), hip + up * TORSO + V(0f, 0.05f, -0.19f),
-            arms = { side, shoulder -> Arm(V(side * 0.14f, PALM, -0.7f), V(side, -0.2f, 0f), Grip.FLOOR, V(0f, 0f, -1f)) },
-            legs = { side, _ -> Leg(V(side * 0.09f, 1.34f, -0.45f), V(0f, 0f, 1f), V(0f, 0.11f, 0f)) },
-        )
-    }
-    val plow = run {
-        val hip = V(0f, 0.72f, -0.52f)
-        val up = V(0f, -1f, -0.1f).unit()
-        val neck = hip + up * TORSO
-        Body(
-            neck, hip, V(0f, -0.1f, 1f).unit(), neck + V(0f, 0.0f, -0.2f),
-            arms = { side, shoulder -> Arm(V(side * 0.16f, PALM, -0.45f), V(side, -0.2f, 0f), Grip.FLOOR, V(0f, 0f, 1f)) },
-            legs = { side, _ -> Leg(V(side * 0.1f, 0.08f, -1.28f), V(0f, 1f, 0f), V(0f, -0.07f, -0.05f)) },
-        )
-    }
-    keyed(X3_CORE, 7f, listOf(0f to boat, 0.1f to boat, 0.28f to rolled, 0.5f to plow, 0.62f to plow, 0.8f to rolled, 0.92f to boat), target = V(0f, 0.4f, -0.2f), height = 1.1f, zoom = 4.4f, start = 1.3f)
+    val lying = boatPlowRoll(0f, 40f)
+    val rising = boatPlowRoll(35f, 100f)
+    val high = boatPlowRoll(60f, 125f)
+    val over = boatPlowRoll(70f, 160f)
+    val lowering = boatPlowRoll(76f, 190f)
+    val plow = boatPlowRoll(80f, 217f)
+    keyed(X3_CORE, 8f, listOf(0f to boat, 0.06f to boat, 0.16f to lying, 0.28f to rising, 0.4f to high, 0.46f to over, 0.52f to lowering, 0.58f to plow, 0.64f to plow, 0.7f to lowering, 0.76f to over, 0.82f to high, 0.88f to rising, 0.93f to lying, 0.98f to boat), target = V(0f, 0.4f, -0.2f), height = 1.1f, zoom = 4.4f, start = 1.3f)
 }
 
 /** On one leg, the other held out behind, a weight pressed from the chest to overhead. */
