@@ -198,13 +198,23 @@ private val threeHopPress = run {
     x3Stand(X3_LEGS + Muscle.SHOULDERS, 7f, keys, start = 0.6f, props = { _, body -> crossbar(body) })
 }
 
-/** On one leg with the other heel brought up behind, hammer curls. */
+/**
+ * On one leg, the other knee driven up in front while both dumbbells are curled up as hammers; the knee and the
+ * weights go back down together. Between the two sides both feet are down, so the standing leg never changes in the air.
+ */
 private val glamourHammer = run {
-    fun at(curled: Boolean) = upright(
-        V(0.09f, 0.89f, 0f), arms = if (curled) X3_HAMMER else X3_DB,
-        legs = legs(foot(0.09f, 0f, 0.05f), Leg(V(-0.08f, 0.5f, -0.3f), V(0f, -0.3f, 1f), V(0f, -0.1f, 0.05f))),
+    fun at(curled: Boolean, knee: Float) = upright(
+        V(0.09f * knee, 0.89f, 0f), arms = if (curled) X3_HAMMER else X3_DB,
+        legs = legs(
+            foot(0.09f, 0f, 0.05f),
+            Leg(
+                V(mix(-0.09f, -0.1f, knee), mix(0.08f, 0.45f, knee), mix(0.05f, 0.27f, knee)),
+                V(0f, 0.3f * knee, 1f), V(0f, mix(-0.035f, -0.09f, knee), 0.07f),
+            ),
+        ),
     )
-    x3Stand(setOf(Muscle.BICEPS, Muscle.LEGS), 4f, x3BothSides(listOf(0f to at(false), 0.12f to at(false), 0.4f to at(true), 0.55f to at(true), 0.85f to at(false))), start = 0.9f, swing = 0.8f)
+    val keys = listOf(0f to at(false, 0f), 0.1f to at(false, 0.4f), 0.2f to at(false, 0.4f), 0.38f to at(true, 1f), 0.5f to at(true, 1f), 0.68f to at(false, 0.4f), 0.8f to at(false, 0.4f), 0.9f to at(false, 0f))
+    x3Stand(setOf(Muscle.BICEPS, Muscle.LEGS), 6f, x3BothSides(keys), start = 0.9f, swing = 0.8f)
 }
 
 /** Sat back with the legs straight up and the arms forward, then folded in to the knees. */
