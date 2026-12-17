@@ -49,7 +49,7 @@ internal fun downDog(knee: Float, left: Boolean): Body {
         arms = handsAt(0.62f, 0.25f),
         legs = { side, _ ->
             val straight = Leg(V(side * 0.1f, 0.13f, -0.55f), V(0f, 0.5f, 1f), V(0f, -0.09f, 0.03f))
-            if ((side > 0) == left) Leg(mix(straight.ankle, V(side * 0.1f, 0.55f, 0.18f), knee), V(0f, 0.3f, 1f), V(0f, -0.1f, 0.05f)) else straight
+            if ((side > 0) == left) Leg(mix(straight.ankle, V(side * 0.1f, 0.18f, -0.25f), knee), V(0f, -0.2f, 1f), V(0f, -0.1f, 0.05f)) else straight
         },
     )
 }
