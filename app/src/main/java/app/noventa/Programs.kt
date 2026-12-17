@@ -340,7 +340,7 @@ private val X3_WORKOUTS = listOf(
 
 /** Sessions logged set by set whose exercises are not drawn yet; each leaves the list when it is. */
 val UNDRAWN = setOf(
-    "x3inc", "x3mmx", "x3decel",
+    "x3inc", "x3decel",
 )
 
 val WORKOUTS: Map<String, Workout> = (listOf(

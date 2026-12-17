@@ -33,7 +33,7 @@ internal enum class Foot { PLANTED, KNEE, SNAP, PUSH, CRESCENT, BACK, CHECK }
  * The fighter's stance with the left arm and the right doing [lead] and [rear], the trunk turned [turn] degrees
  * (negative is the left shoulder ahead), the right leg doing [kick] and sunk [sink] into the knees.
  */
-internal fun fighter(lead: Strike = Strike.GUARD, rear: Strike = Strike.GUARD, turn: Float = -30f, kick: Foot = Foot.PLANTED, leftKick: Foot = Foot.PLANTED, sink: Float = 0.1f): Body {
+internal fun fighter(lead: Strike = Strike.GUARD, rear: Strike = Strike.GUARD, turn: Float = -30f, kick: Foot = Foot.PLANTED, leftKick: Foot = Foot.PLANTED, sink: Float = 0.1f, lean: Float = 6f): Body {
     val front = 0.26f
     fun leg(side: Float, what: Foot, ahead: Float): Leg = when (what) {
         Foot.PLANTED -> if (side > 0) foot(0.14f, front, 0.1f) else tiptoe(-0.14f, -front, 0.04f, 0.35f).let { Leg(it.ankle, V(0f, 0.1f, 1f), it.toe) }
@@ -45,7 +45,7 @@ internal fun fighter(lead: Strike = Strike.GUARD, rear: Strike = Strike.GUARD, t
         Foot.CHECK -> Leg(V(side * 0.1f, 0.5f, 0.4f), V(0f, 0.4f, 1f), V(0f, -0.1f, 0.06f))
     }
     return upright(
-        V(0f, 0.87f - sink, 0f), lean = 6f, twist = turn,
+        V(0f, 0.87f - sink, 0f), lean = lean, twist = turn,
         arms = each(lead.arm(), rear.arm()),
         legs = { side, _ -> leg(side, if (side > 0) leftKick else kick, front) },
     )
