@@ -63,21 +63,30 @@ private val chairLegLift = run {
     x3Stand(ISO, 6f, x3BothSides(listOf(0f to at(0f), 0.25f to at(1f), 0.7f to at(1f), 0.9f to at(0f))), start = 0.8f, swing = 0.9f)
 }
 
-/** On a forearm, the side of the foot, and one arm reaching to the ceiling. */
+/**
+ * A side plank on the forearm: the elbow on the floor right under the lower shoulder, the forearm lying out in front
+ * of the chest, the body straight from the outer edge of the lower foot to the head, the top foot a little ahead of the
+ * lower one and also on the floor, and the top arm going to the ceiling. (A figure lying on its side has the lower
+ * shoulder a body's width under the upper, so the neck sits well above the floor.)
+ */
 private val forearmSideBalance = run {
-    // On the forearm, the elbow under the shoulder and the forearm across the floor in front of the body, the top arm
-    // straight up, the top foot a little ahead of the lower one and also on the floor.
-    fun side(up: Float): Body {
-        val base = sidePlank(1f, V(0.03f, 0.6f, 0f), mix(0.5f, 0.36f, up))
-        return base.withArms { s, shoulder ->
-            if (s > 0) Arm(shoulder + V(0.03f, 0.6f * up, 0.05f), V(0f, 0.2f, -1f), Grip.FIST, V(0f, 0f, 1f))
-            else Arm(V(shoulder.x - 0.27f, PALM + 0.03f, shoulder.z), V(0f, -0.6f, 0f), Grip.FLOOR, V(-1f, 0f, 0f))
-        }.withLegs { s, _ ->
-            val heel = V(0f, 0.1f, TOES)
-            if (s > 0) Leg(heel + V(-0.18f, 0f, 0.05f), V(-1f, 0f, 0f), V(-0.09f, -0.02f, 0f)) else Leg(heel, V(-1f, 0f, 0f), V(-0.09f, -0.02f, 0f))
-        }
-    }
-    x3Floor(ISO, 6f, x3BothSides(listOf(0f to side(0f), 0.25f to side(1f), 0.7f to side(1f), 0.9f to side(0f))), start = 1.4f)
+    val neck = V(0f, 0.58f, 0.46f)
+    val hip = V(0f, 0.33f, 0.03f)
+    val way = (neck - hip).unit()
+    fun side(up: Float): Body = Body(
+        neck, hip, V(-1f, 0f, 0f), neck + way * 0.2f + V(0f, 0.02f, 0f),
+        arms = { s, _ ->
+            // The side that is down (+1 for a body facing -x) is propped; the other goes from the hip to the ceiling.
+            if (s > 0) Arm(V(-0.3f, PALM + 0.03f, 0.54f), V(1f, -1f, 0f), Grip.FLOOR, V(-1f, 0f, 0f))
+            else Arm(mix(V(0.03f, 0.5f, 0.17f), V(0f, 1.34f, 0.36f), up), V(0.4f, 0.2f, -1f), Grip.FIST, V(0f, 1f, 0f))
+        },
+        legs = { s, _ ->
+            val floor = TOES + 0.05f
+            if (s > 0) Leg(V(0f, 0.09f, TOES), V(-1f, 0f, 0f), V(-0.09f, -0.02f, 0f))
+            else Leg(V(-0.2f, 0.09f, floor), V(-1f, 0.5f, 0.3f), V(-0.09f, -0.02f, 0f))
+        },
+    )
+    x3Floor(ISO, 6f, x3BothSides(listOf(0f to side(0f), 0.25f to side(1f), 0.7f to side(1f), 0.9f to side(0f))), zoom = 3.7f, start = 1.4f)
 }
 
 /** Standing on one leg, the other foot held behind in the hand, the body tipped forward and the other arm reaching ahead. */
