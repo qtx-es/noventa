@@ -86,7 +86,10 @@ private fun shotAt(t: Float): Shot {
     val closing = easeOut(t / SLAM)
     val shake = if (t > SLAM) 0.04f * exp(-(t - SLAM) * 9f) * sin((t - SLAM) * 70f) else 0f
     val roam = ((t - SLAM) / (END - SLAM)).coerceIn(0f, 1f)
-    val angle = if (t < SLAM) 0.35f - 0.15f * closing else 0.2f - 0.55f * roam
+    // Round from the side to face it, arriving a moment before the fists cross.
+    val turn = ((t - 0.1f) / (SLAM - 0.3f)).coerceIn(0f, 1f)
+    val smooth = turn * turn * (3f - 2f * turn)
+    val angle = 1.35f * (1f - smooth) - 0.3f * roam
     return Shot(
         V(shake, 1.2f + 0.1f * closing, 0f),
         height = 0.3f + 0.05f * closing,
