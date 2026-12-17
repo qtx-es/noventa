@@ -69,6 +69,13 @@ private fun propped(leg: V): Body {
     )
 }
 
+/** Lying on the back, arms folded on the chest: where the figure passes when it rolls from one side to the other. */
+private val onBack = Body(
+    V(0f, 0.24f, TORSO), V(0f, 0.17f, 0f), V(0f, 1f, 0f), V(0f, 0.26f, TORSO + 0.19f),
+    arms = { s, _ -> Arm(V(s * 0.04f, 0.3f, 0.34f), V(s * 0.8f, 0.4f, 0f), Grip.FIST, V(s * 0.1f, 0f, 1f)) },
+    legs = { s, _ -> Leg(V(s * 0.1f, 0.17f, -0.78f), V(0f, 1f, 0.1f), V(0f, -0.02f, 0.09f)) },
+)
+
 /** Propped up on one side, the upper leg kept straight and moved through a triangle: up behind, forward, and back down. */
 private val tonysTriangle = run {
     // The leg stays straight: every point lies the same distance from the hip.
@@ -87,11 +94,6 @@ private val tonysTriangle = run {
     keys += 0.85f to propped(on(front, low, 0.7f))
     keys += 0.92f to propped(low)
     // Between the sides the figure rolls over onto its back, rather than flipping.
-    val onBack = Body(
-        V(0f, 0.24f, TORSO), V(0f, 0.17f, 0f), V(0f, 1f, 0f), V(0f, 0.26f, TORSO + 0.19f),
-        arms = { s, _ -> Arm(V(s * 0.04f, 0.3f, 0.34f), V(s * 0.8f, 0.4f, 0f), Grip.FIST, V(s * 0.1f, 0f, 1f)) },
-        legs = { s, _ -> Leg(V(s * 0.1f, 0.17f, -0.78f), V(0f, 1f, 0.1f), V(0f, -0.02f, 0.09f)) },
-    )
     // The same roll over the back both ways: A, back, B, back, and round again.
     val half = listOf(0f to onBack) + keys.map { 0.07f + it.first * 0.4f to it.second } + (0.53f to onBack) +
         keys.map { 0.6f + it.first * 0.4f to mirrored(it.second) }
@@ -131,13 +133,39 @@ private val monsterSlalom = run {
     x3Stand(PAP_LEGS, 1.2f, evenly(at(-0.3f, 0f, true), at(-0.15f, 1f, true), at(0.3f, 0f, false), at(0.15f, 1f, false)), start = 0.6f, swing = 0.8f)
 }
 
-/** On one straight arm and the side of the feet, the free hand on the hip, the upper leg lifted and lowered. */
+/**
+ * A side plank on one straight arm: the body is one line from the foot on the floor to the head, the free hand on the hip.
+ * The upper leg is raised sideways, towards the ceiling, by [lift] (0 resting on the lower leg, 1 about 50 degrees up).
+ */
+private fun sideBridge(lift: Float): Body {
+    val s = 0.5f
+    val c = 0.866f
+    val up = V(0f, s, c)
+    val right = V(0f, c, -s)
+    val hip = V(0f, 0.1f + 0.82f * s, 0f)
+    val neck = hip + up * TORSO
+    val low = hip - up * 0.82f
+    val angle = rad(mix(7f, 50f, lift))
+    val way = (up * -kotlin.math.cos(angle) + right * kotlin.math.sin(angle))
+    return Body(
+        neck, hip, V(1f, 0f, 0f), neck + up * 0.2f,
+        arms = { side, sh ->
+            if (side < 0) Arm(V(0.04f, PALM, sh.z + 0.02f), V(-1f, 0f, 0f), Grip.FLOOR, V(1f, 0f, 0.3f))
+            else Arm(hip + right * 0.1f + V(0.07f, 0.04f, 0.04f), V(0f, 1f, -0.3f), Grip.FIST, V(1f, 0f, 0f))
+        },
+        legs = { side, _ ->
+            if (side > 0) Leg(hip + way * 0.82f, V(1f, 0.1f, 0.15f), V(0.09f, 0f, 0f))
+            else Leg(V(0f, low.y, low.z), V(1f, 0f, 0.1f), V(0.09f, -0.02f, 0f))
+        },
+    )
+}
+
 private val sideBridgeLegLift = run {
-    fun at(up: Float): Body = sidePlank(1f, V(0.12f, 0.02f, -0.05f), 0.6f).let { b ->
-        val lifted = b.hip + V(0f, 0.82f * 0.64f, -0.82f * 0.77f)
-        b.withLegs { s, j -> val l = b.legs(s, j); if (s > 0) Leg(mix(l.ankle, lifted, up), l.pole, l.toe) else l }
-    }
-    x3Floor(PAP_LEGS + X3_CORE, 4f, x3BothSides(listOf(0f to at(0f), 0.15f to at(1f), 0.3f to at(0f), 0.45f to at(1f), 0.6f to at(0f), 0.75f to at(1f), 0.9f to at(0f))), start = 1.4f)
+    val keys = listOf(0f to sideBridge(0f), 0.2f to sideBridge(1f), 0.35f to sideBridge(1f), 0.55f to sideBridge(0f), 0.7f to sideBridge(1f), 0.8f to sideBridge(1f), 0.95f to sideBridge(0f))
+    // Between the sides it lowers and rolls over the back, the same way both times.
+    val both = listOf(0f to onBack) + keys.map { 0.07f + it.first * 0.4f to it.second } + (0.53f to onBack) +
+        keys.map { 0.6f + it.first * 0.4f to mirrored(it.second) }
+    x3Floor(PAP_LEGS + X3_CORE, 8f, both, start = 1.4f)
 }
 
 /** On the forearms with the feet on a medicine ball. */
