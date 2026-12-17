@@ -170,7 +170,7 @@ private val fourDirectionSquatHop = run {
             hip, lean = 50f * squat, arms = if (squat > 0.5f) reach else BP_FISTS,
             legs = legs(
                 if (air > 0f) Leg(V(x, 0.3f, z), V(0f, 0.3f, 1f), V(0f, -0.11f, 0.07f)) else foot(x, z, 0.05f),
-                Leg(V(x - 0.2f, mix(0.2f, 0.4f, squat) + 0.2f * air, z - 0.4f), V(0f, 1f, 0.3f), V(0f, -0.08f, 0.06f)),
+                Leg(V(x - 0.2f, mix(0.2f, 0.5f, squat) + 0.2f * air, z - mix(0.4f, 0.95f, squat)), V(0f, mix(-0.2f, -1f, squat), mix(1f, 0f, squat)), V(0f, -0.08f, 0.06f)),
             ),
         )
     }
