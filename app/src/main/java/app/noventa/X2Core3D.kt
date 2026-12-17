@@ -265,6 +265,222 @@ private val coreCircles = run {
     })
 }
 
+/**
+ * Holmsen Screamer Lunge: down into a lunge, then a jump driving the back knee up and through
+ * with the arms flung overhead, landing in the lunge with the other leg in front.
+ */
+private val holmsenScreamerLunge = run {
+    fun lunge(front: Float) = upright(
+        V(0f, 0.6f, 0.05f), lean = 14f,
+        arms = { side, shoulder ->
+            // The arm opposite the front leg reaches ahead and up; the other goes back.
+            val free = if (side == front) V(0f, -0.1f, -0.5f) else V(0f, 0.2f, 0.55f)
+            Arm(shoulder + free, V(side, 0.2f, -0.5f), Grip.FIST, free)
+        },
+        legs = { side, _ ->
+            if (side == front) Leg(V(side * 0.1f, 0.08f, 0.62f), V(0f, 0.3f, 1f), V(0f, -0.04f, 0.13f))
+            else Leg(V(side * 0.1f, 0.14f, -0.66f), V(0f, 0.2f, 1f), V(0f, -0.09f, -0.04f))
+        },
+    )
+    fun jump(knee: Float) = upright(
+        V(0f, 1.0f, 0.05f), lean = 4f,
+        arms = { side, shoulder ->
+            val free = V(side * 0.12f, 0.58f, 0.2f)
+            Arm(shoulder + free, V(side, 0.2f, -0.5f), Grip.FIST, free)
+        },
+        legs = { side, _ ->
+            if (side == knee) Leg(V(side * 0.1f, 0.62f, 0.38f), V(0f, 0.2f, 1f), V(0f, -0.09f, 0.03f))
+            else Leg(V(side * 0.1f, 0.2f, 0f), V(0f, 0.2f, 1f), V(0f, -0.09f, 0.03f))
+        },
+    )
+    keyed(
+        CORE_LEGS, 4.4f,
+        listOf(0f to lunge(1f), 0.1f to lunge(1f), 0.22f to jump(-1f), 0.36f to lunge(-1f), 0.58f to lunge(-1f), 0.72f to jump(1f), 0.86f to lunge(1f)),
+        target = V(0f, 0.65f, 0f), height = 0.7f, zoom = 3.4f, start = 1.4f, swing = 0.55f,
+    )
+}
+
+private val medBallColor = Color(0xFF4F78C8)
+
+/** The ball held against the chest, the elbows bent round it. */
+private fun hugging(up: V, front: V): (Float, V) -> Arm = { side, shoulder ->
+    Arm(shoulder - up * 0.27f + front * 0.3f + V(side * 0.07f, 0f, 0f), V(side, -0.4f, -0.2f), Grip.FIST, V(-side, 0f, 0f))
+}
+
+/**
+ * Med Ball Dreya Roll: standing, down to sit and roll back on to the shoulders with the legs
+ * overhead, then forward to the feet and up in a jump, the ball hugged to the chest throughout.
+ */
+private val medBallDreyaRoll = run {
+    val tall = V(0f, 1f, 0f)
+    val ahead = V(0f, 0f, 1f)
+    val stand = upright(V(0f, 0.89f, 0f), arms = hugging(tall, ahead), legs = feet(0.1f, out = 0f))
+    val squatUp = V(0f, 0.766f, 0.643f)
+    val squat = upright(V(0f, 0.34f, -0.25f), lean = 40f, arms = hugging(squatUp, V(0f, -0.643f, 0.766f)), legs = feet(0.1f, out = 0f))
+    fun rolled(): Body {
+        val hip = V(0f, 0.55f, -0.55f)
+        val up = V(0f, -0.8f, -0.6f)
+        val front = V(0f, -0.6f, 0.8f)
+        return Body(
+            hip + up * TORSO, hip, front, hip + up * TORSO + V(0f, 0.05f, -0.19f),
+            arms = hugging(up, front),
+            legs = { side, _ -> Leg(V(side * 0.09f, 1.34f, -0.45f), V(0f, 0f, 1f), V(0f, 0.11f, 0f)) },
+        )
+    }
+    fun sat(): Body {
+        val hip = V(0f, 0.14f, -0.42f)
+        val up = V(0f, 0.75f, -0.66f)
+        val front = V(0f, 0.66f, 0.75f)
+        return Body(
+            hip + up * TORSO, hip, front, hip + up * (TORSO + 0.2f),
+            arms = hugging(up, front),
+            legs = { side, _ -> Leg(V(side * 0.1f, 0.09f, 0.02f), V(0f, 1f, 0.3f), V(0f, -0.035f, 0.12f)) },
+        )
+    }
+    val jump = upright(
+        V(0f, 1.18f, 0f), arms = hugging(tall, ahead),
+        legs = { side, _ -> Leg(V(side * 0.1f, 0.38f, 0f), V(0f, 0f, 1f), V(0f, -0.11f, 0.07f)) },
+    )
+    keyed(
+        CORE_LEGS, 6f,
+        listOf(0f to stand, 0.1f to squat, 0.22f to sat(), 0.36f to rolled(), 0.44f to rolled(), 0.58f to sat(), 0.7f to squat, 0.8f to jump, 0.9f to squat),
+        target = V(0f, 0.9f, -0.25f), height = 0.8f, zoom = 3.38f, start = 1.35f,
+        props = { _, body ->
+            val up = (body.neck - body.hip).unit()
+            val at = body.neck - up * 0.27f + body.front * 0.3f
+            add(at, at, 0.12f, 0.12f, medBallColor)
+        },
+    )
+}
+
+/** A stability ball, the big one, on the floor or in the hands: [at] is its middle. */
+private const val BIG_BALL = 0.3f
+
+/**
+ * Plank Burpee on Stability Ball: hands on the ball in a plank, the feet jumped in, up to standing
+ * with the ball lifted overhead, and the same way back down to the plank.
+ */
+private val plankBurpeeOnBall = run {
+    val ballZ = plank(0.88f).neck.z + 0.05f
+    val onFloor = V(0f, BIG_BALL, ballZ)
+    val chest = V(0f, 1.12f, ballZ - 0.2f)
+    val over = V(0f, 2.0f, ballZ - 0.5f)
+    fun hands(at: V, top: Boolean): (Float, V) -> Arm = { side, _ ->
+        if (top) Arm(at + V(side * 0.12f, BIG_BALL, 0f), V(side * 0.8f, 0.25f, -0.7f), Grip.FLOOR, V(side * 0.15f, 0f, 1f))
+        else Arm(at + V(side * BIG_BALL, 0f, 0f), V(side, 0f, -0.3f), Grip.FIST, V(0f, 0f, 1f))
+    }
+    val plankPose = plank(0.88f, arms = hands(onFloor, true))
+    val squatPose = upright(V(0f, 0.45f, ballZ - 0.42f), lean = 62f, arms = hands(onFloor, true), legs = feet(0.1f, ballZ - 0.42f, out = 0f))
+    val chestPose = upright(V(0f, 0.89f, ballZ - 0.55f), lean = 8f, arms = hands(chest, false), legs = feet(0.1f, ballZ - 0.55f, out = 0f))
+    val overPose = upright(
+        V(0f, 0.89f, ballZ - 0.55f), arms = hands(over, false),
+        legs = { side, _ -> tiptoe(side * 0.1f, ballZ - 0.55f, 0.07f, 0f) },
+    )
+    val at = listOf(0f, 0.1f, 0.22f, 0.36f, 0.5f, 0.62f, 0.76f, 0.9f)
+    val bodies = listOf(plankPose, squatPose, chestPose, overPose, overPose, chestPose, squatPose, plankPose)
+    val balls = listOf(onFloor, onFloor, chest, over, over, chest, onFloor, onFloor)
+    keyed(
+        CORE_PUSH, 7f, at.zip(bodies),
+        target = V(0f, 0.9f, ballZ - 0.3f), height = 1.5f, zoom = 3.2f, start = 1.3f, swing = 0.6f,
+        props = { x, _ ->
+            var i = 0
+            while (i < at.size - 2 && x >= at[i + 1]) i++
+            val t = ((x - at[i]) / (at[i + 1] - at[i])).coerceIn(0f, 1f)
+            val c = mix(balls[i], balls[i + 1], ease(t))
+            add(c, c, BIG_BALL, BIG_BALL, ballColor)
+        },
+    )
+}
+
+/**
+ * Banana Ball Switch Crunch: lying in a banana with the ball in the hands overhead, up into a V
+ * to pass it to the feet, then back down with the ball between the ankles; and the same again to
+ * pass it back.
+ */
+private val bananaBallSwitchCrunch = run {
+    val radius = 0.2f
+    fun straightLegs(elevation: Float): (Float, V) -> Leg = { side, joint ->
+        val e = rad(elevation)
+        Leg(V(side * 0.09f, joint.y + sin(e) * 0.82f, joint.z + cos(e) * 0.82f), V(0f, cos(e), -sin(e)), V(0f, 0.02f, 0.09f))
+    }
+    val hip = V(0f, 0.125f, 0f)
+    val overhead = { side: Float, shoulder: V -> Arm(shoulder + V(side * 0.12f, 0.06f, -0.6f), V(side, 0.3f, 0f), Grip.FIST, V(0f, 0f, -1f)) }
+    val reach = { side: Float, _: V -> Arm(V(side * 0.12f, 0.64f, 0.38f), V(side, 0.3f, 0f), Grip.FIST, V(0f, 0f, 1f)) }
+    val banana = reclined(10f, hip, overhead, straightLegs(20f))
+    val vee = reclined(55f, hip, reach, straightLegs(45f))
+    val aboveHead = banana.neck + V(0f, 0.12f, -0.78f)
+    val betweenFeet = V(0f, 0.125f + sin(rad(20f)) * 0.82f + 0.04f, cos(rad(20f)) * 0.82f + 0.15f)
+    val inTheVee = V(0f, 0.74f, 0.55f)
+    val at = listOf(0f, 0.1f, 0.26f, 0.4f, 0.5f, 0.6f, 0.76f, 0.9f)
+    val bodies = listOf(banana, banana, vee, banana, banana, banana, vee, banana)
+    val balls = listOf(aboveHead, aboveHead, inTheVee, betweenFeet, betweenFeet, betweenFeet, inTheVee, aboveHead)
+    keyed(
+        CORE, 7f, at.zip(bodies),
+        target = V(0f, 0.32f, 0f), height = 1.2f, zoom = 5f, start = 1.3f, swing = 0.6f,
+        props = { x, _ ->
+            var i = 0
+            while (i < at.size - 2 && x >= at[i + 1]) i++
+            val t = ((x - at[i]) / (at[i + 1] - at[i])).coerceIn(0f, 1f)
+            val c = mix(balls[i], balls[i + 1], ease(t))
+            add(c, c, radius, radius, ballColor)
+        },
+    )
+}
+
+/**
+ * 3-Point Squat Press with Med Ball: the ball at the chest, down into a squat, and up on the feet
+ * pressing it overhead; the feet change between rounds, here the wide stance.
+ */
+private val threePointSquatPress = run {
+    val chestBall = V(0f, 1.1f, 0.2f)
+    val squatBall = V(0f, 0.8f, 0.32f)
+    val overBall = V(0f, 1.95f, 0.02f)
+    val r = 0.12f
+    fun hold(at: V) = { side: Float, _: V -> Arm(at + V(side * 0.11f, 0f, 0f), V(side, -0.3f, -0.4f), Grip.FIST, V(-side, 0f, 0f)) }
+    val up = { side: Float, _: V -> Arm(overBall + V(side * 0.11f, -0.1f, 0f), V(side, 0.2f, -0.5f), Grip.FIST, V(-side, 0f, 0f)) }
+    val stand = upright(V(0f, 0.89f, 0f), arms = hold(chestBall), legs = feet(0.2f, 0f, out = 0.3f))
+    val squat = upright(V(0f, 0.5f, -0.2f), lean = 28f, arms = hold(squatBall), legs = feet(0.2f, 0f, out = 0.3f))
+    val press = upright(V(0f, 0.89f, 0f), arms = up, legs = feet(0.2f, 0f, out = 0.3f))
+    val at = listOf(0f, 0.1f, 0.32f, 0.5f, 0.7f, 0.9f)
+    val bodies = listOf(stand, stand, squat, press, press, stand)
+    val balls = listOf(chestBall, chestBall, squatBall, overBall, overBall, chestBall)
+    keyed(
+        CORE_LEGS, 4.6f, at.zip(bodies),
+        target = V(0f, 1f, 0f), height = 1.1f, zoom = 3.3f, start = 1.3f, swing = 0.6f,
+        props = { x, _ ->
+            var i = 0
+            while (i < at.size - 2 && x >= at[i + 1]) i++
+            val t = ((x - at[i]) / (at[i + 1] - at[i])).coerceIn(0f, 1f)
+            val c = mix(balls[i], balls[i + 1], ease(t))
+            add(c, c, r, r, medBallColor)
+        },
+    )
+}
+
+/** Slo-Mo Balance Climber: forearms on the ball, the knees brought in one at a time, slowly. */
+private val sloMoBalanceClimber = run {
+    val neckZ = plank(0.9f).neck.z
+    val ballZ = neckZ + 0.12f
+    fun climb(lifted: Float, drive: Float) = plank(
+        0.9f,
+        arms = { side, shoulder -> Arm(V(side * 0.1f, 0.6f, shoulder.z + 0.3f), V(side * 0.05f, -0.5f, -1f), Grip.FLOOR, V(0f, 0f, 1f)) },
+        legs = { side, _ ->
+            val heel = V(side * 0.09f, 0.13f, TOES)
+            if (side == lifted) {
+                val knee = V(side * 0.2f, 0.62f, TOES + 0.62f)
+                Leg(mix(heel, V(knee.x, 0.5f, knee.z - 0.05f), drive), mix(V(0f, -0.3f, 1f), V(side * 0.3f, 0.3f, 1f), drive), V(0f, -0.09f, 0.03f))
+            } else Leg(heel, V(0f, -0.3f, 1f), V(0f, -0.09f, 0.03f))
+        },
+    )
+    floor(
+        CORE_LEGS, 6f,
+        listOf(0f to climb(1f, 0f), 0.08f to climb(1f, 0f), 0.22f to climb(1f, 1f), 0.34f to climb(1f, 1f), 0.5f to climb(1f, 0f),
+            0.58f to climb(-1f, 0f), 0.72f to climb(-1f, 1f), 0.84f to climb(-1f, 1f), 0.97f to climb(-1f, 0f)),
+        zoom = 4.4f, start = 1.3f,
+        props = { _, _ -> add(V(0f, 0.325f, ballZ), V(0f, 0.325f, ballZ), 0.325f, 0.325f, ballColor) },
+    )
+}
+
 internal val x2CoreScenes: Map<String, Scene> = mapOf(
     "Sphinx Plank Crunch" to sphinxPlankCrunch,
     "Warrior 3 Cross Crunch" to warrior3CrossCrunch,
@@ -274,4 +490,10 @@ internal val x2CoreScenes: Map<String, Scene> = mapOf(
     "3 Speed Med Ball Push-Up" to medBallPushUp,
     "One Leg Lateral Leap Squat" to lateralLeapSquat,
     "Core Circle" to coreCircles,
+    "Holmsen Screamer Lunge" to holmsenScreamerLunge,
+    "Med Ball Dreya Roll" to medBallDreyaRoll,
+    "Plank Burpee on Stability Ball" to plankBurpeeOnBall,
+    "Banana Ball Switch Crunch" to bananaBallSwitchCrunch,
+    "3-Point Squat Press with Med Ball" to threePointSquatPress,
+    "Slo-Mo Balance Climber" to sloMoBalanceClimber,
 )

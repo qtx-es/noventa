@@ -856,6 +856,51 @@ private val x2Core get() = mapOf(
         pose(at(32, 52), at(58, 66), at(22, 66), at(88, 83)).elbows(at(30, 66)),
         tag = "CIRCLES",
     ),
+    // A lunge, a jump with the knee driven up and the arms overhead, and down into the other lunge.
+    "Holmsen Screamer Lunge" to legs(
+        pose(at(46, 40), at(46, 62), at(58, 40), at(34, 96), foot2 = at(66, 96)),
+        pose(at(50, 24), at(50, 50), at(58, 6), at(50, 78), foot2 = at(66, 58)),
+        pose(at(46, 40), at(46, 62), at(58, 40), at(66, 96), foot2 = at(34, 96)),
+        tag = "SCREAMER", pace = 900,
+    ),
+    // Ball at the chest: down, back on to the shoulders with the legs over, and forward to a jump.
+    "Med Ball Dreya Roll" to legs(
+        pose(at(47, 34), at(47, 60), at(50, 46), at(48, 96)),
+        pose(at(38, 60), at(24, 78), at(44, 66), at(44, 92)),
+        pose(at(28, 82), at(46, 50), at(34, 80), at(46, 26)),
+        pose(at(47, 26), at(47, 52), at(50, 38), at(48, 78)),
+        tag = "ROLL AND JUMP", pace = 1100,
+    ),
+    // Hands on the ball in a plank, the feet jumped in, up with the ball overhead and back down.
+    "Plank Burpee on Stability Ball" to prone(
+        setOf(Muscle.ABS, Muscle.CHEST),
+        pose(at(36, 52), at(60, 66), at(32, 68), at(90, 83)),
+        pose(at(40, 58), at(60, 70), at(32, 68), at(62, 90)),
+        pose(at(47, 30), at(47, 58), at(47, 6), at(48, 96)),
+        tag = "BALL OVERHEAD",
+    ),
+    // In a banana with the ball overhead, up into a V to pass it to the feet, and back down.
+    "Banana Ball Switch Crunch" to prone(
+        ABS,
+        pose(at(30, 78), at(52, 80), at(8, 70), at(88, 70)),
+        pose(at(42, 58), at(52, 82), at(76, 56), at(80, 58)),
+        pose(at(30, 78), at(52, 80), at(8, 70), at(88, 70)),
+        tag = "SWITCH",
+    ),
+    // The ball at the chest, down into a squat, and up pressing it overhead.
+    "3-Point Squat Press with Med Ball" to legs(
+        pose(at(47, 34), at(47, 60), at(52, 46), at(48, 96)),
+        pose(at(38, 50), at(30, 72), at(50, 56), at(52, 96)).copy(knee = at(60, 76)),
+        pose(at(47, 34), at(47, 60), at(50, 6), at(48, 96)),
+        tag = "SQUAT AND PRESS",
+    ),
+    // Forearms on the ball, a knee brought in slowly, then the other.
+    "Slo-Mo Balance Climber" to prone(
+        ABS,
+        pose(at(34, 52), at(60, 66), at(26, 66), at(90, 83)).elbows(at(32, 66)),
+        pose(at(34, 52), at(60, 66), at(26, 66), at(90, 83), foot2 = at(46, 66)).elbows(at(32, 66)),
+        tag = "SLOW KNEES",
+    ),
 )
 
 private val core get() = mapOf(
