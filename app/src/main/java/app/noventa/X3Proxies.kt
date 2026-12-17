@@ -54,4 +54,16 @@ internal val X3_PROXY: Map<String, String> = mapOf(
     "Push-Ups" to "Standard Push-Ups",
     "Pull-Ups" to "Wide Front Pull-Ups",
     "Standard Pull-Ups" to "Wide Front Pull-Ups",
+    // CVX
+    "Press Jacks" to "Squat X-Press",
+    "Atlas Twists" to "Mason Twist",
+    "March and Reach" to "Squat Runs",
+    "Traveling Tire Twist" to "Alternating Side Lunges",
+    "Frog Squat Reach" to "Calf-Raise Squats",
+    "Arc Press Lunge" to "Lunge Kickback Curl Press",
+    "Hop Overs" to "Low Lateral Skaters",
+    "Balance Pull" to "Reverse Grip Bent-Over Rows",
+    "Twist and Pivot" to "Lunge & Reach",
+    "Side Reach Jumps" to "Super Skaters",
+    "Globe Squatters" to "Wall Squats",
 )

@@ -2,6 +2,8 @@
 
 <h3 align="center">Ninety days, one rep at a time.</h3>
 
+<p align="center"><i>“Do your best and forget the rest.”</i></p>
+
 <p align="center">Noventa is a workout diary for following P90X and P90X2, on your Android phone. It knows what is due today, shows
 what you did last time and tells you whether it is working. It works offline, and can keep a copy on a server of
 your own.</p>

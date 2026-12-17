@@ -96,6 +96,7 @@ h1 {
   margin: 0 0 18px; font-weight: 750; color: #f2f4fa;
 }
 .lead { font-size: 1.12rem; color: var(--muted); margin: 0 0 28px; max-width: 34em; }
+.motto { font-style: italic; color: var(--dim); margin: 14px 0 0; }
 .fine { color: var(--dim); font-size: .86rem; margin: 14px 0 0; }
 .cta { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 28px; }
 .btn {
