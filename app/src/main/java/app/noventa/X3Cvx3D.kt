@@ -80,7 +80,7 @@ private val balancePull = run {
     fun at(row: Boolean) = upright(
         V(0.09f, 0.86f, 0f), lean = 75f,
         arms = if (row) hold(-0.3f, -0.05f) else hold(-0.5f, 0.05f),
-        legs = legs(foot(0.09f, 0f, 0.05f), Leg(V(-0.09f, 0.86f, -0.8f), V(0f, 1f, 0.2f), V(0f, -0.1f, -0.03f))),
+        legs = legs(foot(0.09f, 0f, 0.05f), Leg(V(-0.09f, 0.86f, -0.8f), V(0f, -1f, 0f), V(0f, -0.1f, -0.03f))),
     )
     x3Stand(X3_CORE + Muscle.BACK, 4f, x3BothSides(listOf(0f to at(false), 0.15f to at(false), 0.4f to at(true), 0.55f to at(true), 0.85f to at(false))), start = 1.0f, swing = 0.9f, props = withWeight)
 }
