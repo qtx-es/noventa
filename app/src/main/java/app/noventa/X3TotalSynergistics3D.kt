@@ -274,11 +274,35 @@ private val squatRockers = run {
     x3Stand(X3_PLYO, 3.2f, listOf(0f to x3Squat(0f), 0.1f to x3Squat(1f, X3_BACK), 0.3f to x3Squat(1f, X3_BACK), 0.45f to air(), 0.62f to x3Squat(1f, X3_BACK), 0.8f to x3Squat(0.4f, X3_FISTS)), start = 0.8f)
 }
 
-/** Lying on a side, up on the hand into a side plank with the top arm punching to the ceiling. */
+/**
+ * Lying on the side with the legs straight on the floor, the lower hand pushes the trunk up (the hips stay down) while the
+ * upper arm punches ahead; then it comes back down. [rise] is how far the trunk is up, [punch] how far the upper arm is out.
+ */
+private fun sideRise(rise: Float, punch: Float): Body {
+    val a = rad(mix(14f, 52f, rise))
+    val up = V(0f, sin(a), cos(a))
+    val right = V(0f, cos(a), -sin(a))
+    val hip = V(0f, mix(0.28f, 0.2f, rise), 0f)
+    val neck = hip + up * TORSO
+    return Body(
+        neck, hip, V(1f, 0f, 0f), neck + up * 0.2f,
+        arms = { side, sh ->
+            if (side < 0) Arm(V(0.42f, PALM, sh.z + 0.05f), mix(V(-0.6f, 1f, -0.3f), V(-1f, 0.35f, -0.2f), rise), Grip.FLOOR, V(1f, 0f, 0.3f))
+            else Arm(sh + mix(V(0.17f, -0.03f, 0.1f), V(0.58f, 0.04f, 0.14f), punch), V(-0.2f, -0.3f, -1f), Grip.FIST, V(1f, 0f, 0f))
+        },
+        legs = { side, _ ->
+            if (side > 0) Leg(V(0f, 0.33f, -0.8f), V(1f, 0.1f, 0.1f), V(0.09f, -0.03f, 0f))
+            else Leg(V(0f, 0.1f, -0.8f), V(1f, 0f, 0.1f), V(0.09f, -0.02f, 0f))
+        },
+    )
+}
+
 private val sideRisePunch = run {
-    fun at(rise: Float, punch: Float) = sidePlank(1f, mix(V(0.1f, 0f, 0.25f), V(0.03f, 0.6f, 0f), punch), height = mix(0.5f, 0.68f, rise))
-    val left = listOf(0f to at(0f, 0f), 0.1f to at(0f, 0f), 0.4f to at(1f, 0f), 0.5f to at(1f, 1f), 0.62f to at(1f, 0f), 0.85f to at(0f, 0f))
-    x3Floor(X3_CORE + Muscle.SHOULDERS, 7f, x3BothSides(left), start = 1.4f)
+    val keys = listOf(0f to sideRise(0f, 0f), 0.1f to sideRise(0f, 0f), 0.38f to sideRise(1f, 0f), 0.48f to sideRise(1f, 1f), 0.6f to sideRise(1f, 0f), 0.86f to sideRise(0f, 0f))
+    // Between the sides it rolls over the back, the same way both times.
+    val both = listOf(0f to onBack) + keys.map { 0.07f + it.first * 0.4f to it.second } + (0.53f to onBack) +
+        keys.map { 0.6f + it.first * 0.4f to mirrored(it.second) }
+    x3Floor(X3_CORE + Muscle.SHOULDERS, 8f, both, start = 1.4f)
 }
 
 /** A wide squat with the arms out, then onto the left leg with the other lifted sideways and the body tipped over it. */

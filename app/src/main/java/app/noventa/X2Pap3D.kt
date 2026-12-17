@@ -70,7 +70,7 @@ private fun propped(leg: V): Body {
 }
 
 /** Lying on the back, arms folded on the chest: where the figure passes when it rolls from one side to the other. */
-private val onBack = Body(
+internal val onBack = Body(
     V(0f, 0.24f, TORSO), V(0f, 0.17f, 0f), V(0f, 1f, 0f), V(0f, 0.26f, TORSO + 0.19f),
     arms = { s, _ -> Arm(V(s * 0.04f, 0.3f, 0.34f), V(s * 0.8f, 0.4f, 0f), Grip.FIST, V(s * 0.1f, 0f, 1f)) },
     legs = { s, _ -> Leg(V(s * 0.1f, 0.17f, -0.78f), V(0f, 1f, 0.1f), V(0f, -0.02f, 0.09f)) },
