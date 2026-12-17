@@ -326,7 +326,7 @@ private val pedals = listOf(pedal(out, drawn), pedal(under, over), pedal(drawn, 
 
 // --- All of them, by the name of the exercise ---
 
-internal val FIGURES: Map<String, Figure> by lazy { chest + back + shoulders + triceps + biceps + legsAndCalves + abs + core + x2Core + x2TotalBody + x2ShouldersArms + x2BaseBack + x2ChestShouldersTris + x2BalancePower }
+internal val FIGURES: Map<String, Figure> by lazy { chest + back + shoulders + triceps + biceps + legsAndCalves + abs + core + x2Core + x2TotalBody + x2ShouldersArms + x2BaseBack + x2ChestShouldersTris + x2BalancePower + x2ChestBackBalance }
 
 private val chest get() = mapOf(
     "Standard Push-Ups" to pushUp(1f),
@@ -1077,5 +1077,37 @@ private val x2BalancePower get() = (chest + back + shoulders + triceps + biceps 
         "Dumbbell Row to Side Plank" to known.getValue("Reverse Grip Bent-Over Rows"),
         "Dumbbell Super Burpee" to known.getValue("Mule Kick Burpee"),
         "Plank Ball Crunch" to known.getValue("Leg Climbs"),
+    )
+}
+
+/** X2 Chest + Back + Balance drawn from the nearest figures that already exist, until each has its own. */
+private val x2ChestBackBalance get() = (chest + back + shoulders + triceps + biceps + legsAndCalves + abs + core + x2Core + x2TotalBody).let { known ->
+    val wide = known.getValue("Wide Front Pull-Ups")
+    val chin = known.getValue("Chin-Ups")
+    mapOf(
+        "Pull-Up X" to wide,
+        "Plyo Stability Ball Push-Up" to known.getValue("Clap or Plyo Push-Ups"),
+        "Core Crunch Chin-Up" to chin,
+        "Push-Up Side Arm Balance" to known.getValue("One-Arm Balance Push-Ups"),
+        "Lever" to chin,
+        "4-Ball Push-Up" to known.getValue("Decline Push-Ups"),
+        "Chin Pull, Chin-Up" to chin,
+        "Chin Pull, Pull-Up" to wide,
+        "The Impossible/Possible" to known.getValue("Decline Push-Ups"),
+        "\"L\" Pull-Up" to known.getValue("Closed Grip Overhand Pull-Ups"),
+        "3-Ball Plyo Push-Up" to known.getValue("Clap or Plyo Push-Ups"),
+        "Vaulter Pull-Up" to wide,
+        "Elevated Stability Ball Push-Up" to known.getValue("Decline Push-Ups"),
+        "In & Out Pull-Up" to wide,
+        "Swimmer's Push-Up" to known.getValue("Standard Push-Ups"),
+        "4-Grip Pull-Up, Wide Hand Grip" to wide,
+        "4-Grip Pull-Up, Palm to Palm Grip" to known.getValue("Closed Grip Overhand Pull-Ups"),
+        "4-Grip Pull-Up, Overhand Close Pull-Up" to known.getValue("Closed Grip Overhand Pull-Ups"),
+        "4-Grip Pull-Up, Chin-Up" to chin,
+        "Double Wide Push-Up" to known.getValue("Wide Fly Push-Ups"),
+        "Double Wide Pull-Up" to wide,
+        "Chattarocker" to known.getValue("Standard Push-Ups"),
+        "Towel Pull-Up" to known.getValue("Towel Pull-Ups"),
+        "Med Ball Plyo Push-Up" to known.getValue("Clap or Plyo Push-Ups"),
     )
 }
