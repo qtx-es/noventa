@@ -145,7 +145,7 @@ private val x2ChestBackBalance = listOf(
 
 // A Balance Curl opens each of the three rounds.
 private val x2ShouldersArms = listOf(
-    weighted("Balance Curl"), weighted("Arnold Press"), weighted("Overhead Tricep Pull"),
+    weighted("Balance Curl"), weighted("Arnold Press"), r("Overhead Tricep Pull"),
     weighted("Six Direction Shoulder Fly"), weighted("Crazy Eight"), weighted("Y-T Fly"),
     weighted("Rocket Launcher Tricep Kickback"),
 ).let { it + it + it }
