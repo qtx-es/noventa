@@ -184,20 +184,6 @@ fun LiveScreen(model: TrackViewModel, date: LocalDate, workout: Workout, onClose
         }
         if (!beside) Buttons(Modifier.fillMaxWidth())
     }
-    if (cheering) {
-        Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).clickable { cheering = false }) {
-            ExerciseFigure3D(ENCOURAGEMENT, color, Modifier.fillMaxSize(), turnable = false)
-            Text(
-                stringResource(R.string.live_cheer),
-                Modifier.align(Alignment.TopCenter).padding(top = 72.dp, start = 24.dp, end = 24.dp),
-                style = MaterialTheme.typography.headlineLarge,
-                color = MaterialTheme.colorScheme.onBackground,
-                textAlign = TextAlign.Center,
-            )
-            Button(onClick = { cheering = false }, Modifier.align(Alignment.BottomCenter).padding(24.dp).fillMaxWidth().height(56.dp)) {
-                Text(stringResource(R.string.next))
-            }
-        }
-    }
+    if (cheering) Encouragement(color) { cheering = false }
     }
 }
