@@ -43,7 +43,7 @@ internal const val ENCOURAGEMENT = "Do your best"
 
 // The timeline, in seconds: the camera closes in on the figure, and as the fists cross the first word lands.
 private const val SLAM = 1.5f
-private const val WORDS = 0.5f
+private const val WORDS = 0.05f
 private const val EACH = 0.45f
 private const val WORD_COUNT = 7
 private const val END = WORDS + WORD_COUNT * EACH + 0.2f
