@@ -30,7 +30,7 @@ private fun stepUpKeys(arms: (Float, V) -> Arm, top: (Float, V) -> Arm = arms): 
 private val BOX_RED = Color(0xFFC23B32)
 
 /** A plyometric box, solid and red, standing in front of the figure. */
-private fun Parts.box() = add(V(0f, BOX / 2f, BOX_Z), V(0.26f, BOX / 2f, 0.26f), 0f, 0f, BOX_RED, SLAB)
+private fun Parts.box() = add(V(0f, BOX / 2f, BOX_Z), V(0.26f, BOX / 2f, 0.26f), 0f, 0f, BOX_RED, SOLID)
 
 private val stepUpConvict = x3Stand(PAP_LEGS, 3.5f, x3BothSides(stepUpKeys(X3_DB)), start = 0.7f, swing = 0.9f) { _, _ -> box() }
 
