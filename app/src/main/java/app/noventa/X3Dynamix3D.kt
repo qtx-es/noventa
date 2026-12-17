@@ -7,7 +7,7 @@ private val MOBILITY = X3_CORE + X3_LEGS
 private fun asideArm(side: Float, shoulder: V, z: Float = 0f) = Arm(V(side * 0.3f, PALM, shoulder.z + z), V(side * 0.5f, 0.2f, -1f), Grip.FLOOR, V(side * 0.1f, 0f, 1f))
 
 /** Lying on the side with the top leg raised straight out and lowered. */
-private fun onSide(topLeg: Float, bottomLeg: Float = 0f, bent: Float = 0f): Body {
+internal fun onSide(topLeg: Float, bottomLeg: Float = 0f, bent: Float = 0f): Body {
     val hip = V(0f, 0.24f, 0f)
     val neck = hip + V(0f, 0.025f, TORSO)
     return Body(
