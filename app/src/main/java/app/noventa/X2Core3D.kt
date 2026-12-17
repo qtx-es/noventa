@@ -147,12 +147,20 @@ private val halfAngel = run {
             },
         )
     }
-    val rest = pose(8f, 0f)
-    val mid = pose(90f, 24f)
-    val open = pose(168f, 52f)
+    // Sampled along the arc: between two far-apart keys the hand would cut the chord and fold the elbow.
+    fun open(t: Float): Float = when {
+        t < 0.2f -> 0f
+        t < 0.52f -> ease((t - 0.2f) / 0.32f)
+        t < 0.62f -> 1f
+        t < 0.92f -> 1f - ease((t - 0.62f) / 0.3f)
+        else -> 0f
+    }
+    val keys = (0..25).map { i ->
+        val t = i / 25f
+        t to pose(8f + 160f * open(t), 52f * open(t))
+    }
     keyed(
-        setOf(Muscle.ABS, Muscle.LEGS), 4f,
-        listOf(0f to rest, 0.2f to rest, 0.38f to mid, 0.52f to open, 0.62f to open, 0.78f to mid, 0.92f to rest),
+        setOf(Muscle.ABS, Muscle.LEGS), 4f, keys,
         target = V(0f, 0.45f, 0f), height = 0.5f, zoom = 4.3f, start = 1.57f, swing = 0.45f,
     )
 }
@@ -343,8 +351,13 @@ private val medBallDreyaRoll = run {
     val stand = upright(V(0f, 0.89f, 0f), arms = hugged(0f), legs = feet(0.1f, 0f, out = 0f))
     val squat = upright(V(0f, 0.3f, -0.17f), lean = 36f, arms = hugged(36f), legs = flat)
     val sit = upright(V(0f, 0.13f, -0.42f), lean = -38f, arms = hugged(-38f), legs = flat)
+    // Lying and rolled: the upper back is on the floor (neck at the height of a shoulder resting on it).
+    val lying = upright(
+        V(0f, 0.17f, -0.5f), lean = -98f, head = V(0f, 0.15f, -1.15f), arms = hugged(-98f),
+        legs = { side, _ -> Leg(V(side * 0.1f, 0.62f, -0.22f), V(0f, 0.5f, -1f), V(0f, 0.1f, 0.05f)) },
+    )
     val rolled = upright(
-        V(0f, 0.66f, -0.5f), lean = -140f, arms = hugged(-140f),
+        V(0f, 0.52f, -0.55f), lean = -140f, head = V(0f, 0.15f, -0.98f), arms = hugged(-140f),
         legs = { side, _ -> Leg(V(side * 0.1f, 1.0f, -0.28f), V(0f, 0.5f, -1f), V(0f, 0.1f, 0.05f)) },
     )
     val jump = upright(
@@ -353,7 +366,7 @@ private val medBallDreyaRoll = run {
     )
     keyed(
         CORE_LEGS, 6f,
-        listOf(0f to stand, 0.1f to squat, 0.2f to sit, 0.34f to rolled, 0.44f to rolled, 0.58f to sit, 0.68f to squat, 0.8f to jump, 0.92f to stand),
+        listOf(0f to stand, 0.1f to squat, 0.18f to sit, 0.26f to lying, 0.36f to rolled, 0.44f to rolled, 0.52f to lying, 0.6f to sit, 0.68f to squat, 0.8f to jump, 0.92f to stand),
         target = V(0f, 0.7f, -0.3f), height = 0.5f, zoom = 3.3f, start = 1.57f, swing = 0.5f,
         props = { _, body ->
             val up = (body.neck - body.hip).unit()
