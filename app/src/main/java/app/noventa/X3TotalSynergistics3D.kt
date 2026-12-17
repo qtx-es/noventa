@@ -203,8 +203,10 @@ private val threeHopPress = run {
  * weights go back down together. Between the two sides both feet are down, so the standing leg never changes in the air.
  */
 private val glamourHammer = run {
+    // Neutral grip: the forearm up to the shoulder and the dumbbell crosswise to it, pointing ahead.
+    val hammerUp = arms(V(0.05f, -0.99f, 0.1f), V(0.12f, 1f, 0.4f))
     fun at(curled: Boolean, knee: Float) = upright(
-        V(0.09f * knee, 0.89f, 0f), arms = if (curled) X3_HAMMER else X3_DB,
+        V(0.09f * knee, 0.89f, 0f), arms = if (curled) hammerUp else X3_DB,
         legs = legs(
             foot(0.09f, 0f, 0.05f),
             Leg(
@@ -233,16 +235,30 @@ private val brannonBoat = run {
     keyed(X3_CORE, 4.5f, listOf(0f to at(0f), 0.15f to at(0f), 0.4f to at(1f), 0.55f to at(1f), 0.85f to at(0f)), target = V(0f, 0.4f, 0f), height = 1.0f, zoom = 4.4f, start = 1.2f, swing = 0.9f)
 }
 
-/** On one leg, the body tipped forward to the line and the arms spread, the other leg straight back. */
+/**
+ * On one leg, the other knee up in front; then the trunk tips forward as that leg swings back, kept straight, to the
+ * level of the trunk, with the arms out to the sides like wings. [swing] is the angle of the free leg from hanging
+ * straight down, negative towards the back; null is the knee up in front.
+ */
 private val flyingWarrior = run {
-    fun at(tip: Float, fly: Float): Body {
-        val hip = V(0.09f, mix(0.89f, 0.86f, tip), 0f)
-        val bent = Leg(V(-0.08f, 0.62f, 0.3f), V(0f, 0.6f, 1f), V(0f, -0.1f, 0.06f))
-        val back = Leg(V(-0.09f, 0.86f, -0.8f), V(0f, 1f, 0.2f), V(0f, -0.1f, -0.03f))
+    fun at(tip: Float, fly: Float, swing: Float?): Body {
+        val hip = V(0.09f, 0.89f, 0f)
+        val free = if (swing == null) {
+            Leg(V(-0.08f, 0.62f, 0.3f), V(0f, 0.6f, 1f), V(0f, -0.1f, 0.06f))
+        } else {
+            val a = rad(swing)
+            val k = (-swing / 70f).coerceIn(0f, 1f)
+            Leg(V(-0.09f, maxOf(hip.y - 0.8f * cos(a), 0.13f), 0.8f * sin(a)), V(0f, 0.3f, 1f), V(0f, mix(-0.09f, -0.1f, k), mix(0.05f, -0.03f, k)))
+        }
         val reach: (Float, V) -> Arm = if (fly > 0.5f) arms(V(1f, -0.15f, 0.1f), V(1f, -0.1f, 0.05f), grip = Grip.FIST) else arms(V(0.05f, -1f, 0.1f), V(0.05f, -1f, 0.1f), grip = Grip.FIST)
-        return upright(hip, lean = 88f * tip, arms = reach, legs = legs(foot(0.09f, 0f, 0.05f), if (tip > 0.5f) back else bent))
+        return upright(hip, lean = 88f * tip, arms = reach, legs = legs(foot(0.09f, 0f, 0.05f), free))
     }
-    x3Stand(X3_LEGS + Muscle.BACK, 6f, x3BothSides(listOf(0f to at(0f, 0f), 0.12f to at(0f, 0f), 0.36f to at(1f, 0f), 0.5f to at(1f, 1f), 0.62f to at(1f, 1f), 0.8f to at(0f, 0f))), start = 1.2f, swing = 0.9f)
+    val both = upright(V(0f, 0.89f, 0f), arms = arms(V(0.05f, -1f, 0.1f), V(0.05f, -1f, 0.1f), grip = Grip.FIST), legs = legs(foot(0.09f, 0f, 0.05f), foot(-0.09f, 0f, 0.05f)))
+    val keys = listOf(
+        0f to both, 0.06f to at(0f, 0f, null), 0.12f to at(0f, 0f, null), 0.18f to at(0.1f, 0f, -4f), 0.28f to at(0.5f, 0f, -40f), 0.38f to at(1f, 0f, -85f),
+        0.47f to at(1f, 1f, -85f), 0.6f to at(1f, 1f, -85f), 0.68f to at(1f, 0f, -85f), 0.76f to at(0.5f, 0f, -40f), 0.84f to at(0.1f, 0f, -4f), 0.9f to at(0f, 0f, null), 0.96f to both,
+    )
+    x3Stand(X3_LEGS + Muscle.BACK, 8f, x3BothSides(keys), start = 1.2f, swing = 0.9f)
 }
 
 /** Down into a squat, then a jump with the arms thrown up, again and again. */
