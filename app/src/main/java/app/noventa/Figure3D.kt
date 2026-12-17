@@ -112,6 +112,7 @@ private class Painter(val view: TextureView, val scene: Scene, val work: Color, 
             GLES30.glUniform1f(at("height"), scene.height)
             GLES30.glUniform1f(at("zoom"), scene.zoom)
             val start = SystemClock.elapsedRealtime()
+            if (scene.shot != null) introStart = start
             var frames = 0
             var since = start
             while (running) {
@@ -328,3 +329,7 @@ void main() {
     result = vec4(pane(eye, ray, reached, color), 1.0);
 }
 """
+
+/** When the picture of a scene that moves its own camera began, so that whatever goes over it keeps time with it. */
+@Volatile
+internal var introStart = 0L
