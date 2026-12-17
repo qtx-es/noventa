@@ -59,7 +59,7 @@ private fun propped(leg: V): Body {
     return Body(
         neck, hip, V(1f, 0f, 0f), neck + up * 0.2f,
         arms = { s, sh ->
-            if (s < 0) Arm(V(0.05f, PALM, sh.z + 0.02f), V(0.5f, 0.2f, -0.3f), Grip.FLOOR, V(1f, 0f, 0.2f))
+            if (s < 0) Arm(V(0.22f, PALM, sh.z - 0.3f), V(-0.6f, 0.1f, -0.4f), Grip.FLOOR, V(1f, 0f, 0.3f))
             else Arm(hip + V(0.08f, 0.2f, 0.12f), V(0.3f, 1f, -0.6f), Grip.FIST, V(1f, 0f, 0f))
         },
         legs = { s, _ ->
@@ -86,7 +86,15 @@ private val tonysTriangle = run {
     keys += 0.75f to propped(on(front, low, 0.35f))
     keys += 0.85f to propped(on(front, low, 0.7f))
     keys += 0.92f to propped(low)
-    x3Floor(PAP_LEGS, 4f, x3BothSides(keys), start = 1.2f)
+    // Between the sides the figure rolls over onto its back, rather than flipping.
+    val onBack = Body(
+        V(0f, 0.24f, TORSO), V(0f, 0.17f, 0f), V(0f, 1f, 0f), V(0f, 0.26f, TORSO + 0.19f),
+        arms = { s, _ -> Arm(V(s * 0.28f, PALM, 0.2f), V(s * 0.5f, -0.2f, -0.3f), Grip.FLOOR, V(s * 0.2f, 0f, 1f)) },
+        legs = { s, _ -> Leg(V(s * 0.1f, 0.17f, -0.78f), V(0f, 1f, 0.1f), V(0f, -0.02f, 0.09f)) },
+    )
+    val half = keys.map { it.first * 0.44f to it.second } + (0.5f to onBack) +
+        keys.map { 0.56f + it.first * 0.44f to mirrored(it.second) }
+    x3Floor(PAP_LEGS, 5f, half, start = 1.2f)
 }
 
 /** A squat that turns to take the ball down to the outside of the opposite foot. */
