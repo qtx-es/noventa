@@ -167,33 +167,38 @@ private val balanceArchPress = run {
     x3Stand(X3_LEGS + Muscle.SHOULDERS, 6f, x3BothSides(keys), start = 1.0f, swing = 0.8f)
 }
 
-/** A dumbbell held crosswise in both hands, wherever they are. */
+/** A dumbbell held crosswise in both hands: always the same length, however the hands move. */
 private fun Parts.crossbar(body: Body) {
     val up = (body.neck - body.hip).unit()
     val right = up.cross(body.front.across(up))
     fun hand(side: Float) = body.arms(side, body.neck + right * side * 0.2f - up * 0.03f).hand
     val a = hand(1f)
     val b = hand(-1f)
-    val along = (a - b).unit() * 0.07f
-    add(a + along, b - along, 0.028f, 0.028f, IRON)
-    add(a + along, a + along * 1.3f, 0.07f, 0.07f, IRON)
-    add(b - along, b - along * 1.3f, 0.07f, 0.07f, IRON)
+    val middle = mix(a, b, 0.5f)
+    val along = (a - b).unit()
+    add(middle + along * 0.2f, middle - along * 0.2f, 0.028f, 0.028f, IRON)
+    add(middle + along * 0.2f, middle + along * 0.26f, 0.07f, 0.07f, IRON)
+    add(middle - along * 0.2f, middle - along * 0.26f, 0.07f, 0.07f, IRON)
 }
+
+/** Both hands on the dumbbell, about 34 cm apart: at the chest, and overhead. */
+private val holdAtChest: (Float, V) -> Arm = { side, shoulder -> Arm(shoulder + V(-side * 0.03f, -0.13f, 0.34f), V(side, -0.5f, 0f), Grip.FIST, V(1f, 0f, 0f)) }
+private val holdOverhead: (Float, V) -> Arm = { side, shoulder -> Arm(shoulder + V(-side * 0.03f, 0.56f, 0.08f), V(side, 0.2f, -0.5f), Grip.FIST, V(1f, 0f, 0f)) }
 
 /**
  * A dumbbell held crosswise at the chest through three hops in a wide squat, then on one leg with the other knee
  * driven up and the weight pressed overhead.
  */
 private val threeHopPress = run {
-    fun low() = x3Squat(1f, clasped, apart = 0.2f, out = 0.3f)
-    fun air() = upright(V(0f, 1.0f, 0f), arms = clasped, legs = { side, _ -> x3Dangle(side * 0.2f, 0.3f, 0f) })
+    fun low() = x3Squat(1f, holdAtChest, apart = 0.2f, out = 0.3f)
+    fun air() = upright(V(0f, 1.0f, 0f), arms = holdAtChest, legs = { side, _ -> x3Dangle(side * 0.2f, 0.3f, 0f) })
     fun knee(arms: (Float, V) -> Arm) = upright(
         V(0.09f, 0.89f, 0f), arms = arms,
         legs = legs(foot(0.09f, 0f, 0.05f), Leg(V(-0.1f, 0.5f, 0.22f), V(0f, 0.3f, 1f), V(0f, -0.09f, 0.07f))),
     )
     val keys = listOf(
         0f to low(), 0.06f to low(), 0.14f to air(), 0.22f to low(), 0.3f to air(), 0.38f to low(), 0.46f to air(), 0.54f to low(),
-        0.64f to knee(clasped), 0.76f to knee(X3_OVERHEAD), 0.86f to knee(clasped), 0.94f to x3Squat(0f, clasped, 0.2f, 0.3f),
+        0.64f to knee(holdAtChest), 0.76f to knee(holdOverhead), 0.86f to knee(holdAtChest), 0.94f to x3Squat(0f, holdAtChest, 0.2f, 0.3f),
     )
     x3Stand(X3_LEGS + Muscle.SHOULDERS, 7f, keys, start = 0.6f, props = { _, body -> crossbar(body) })
 }
