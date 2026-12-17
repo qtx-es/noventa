@@ -1,5 +1,8 @@
 package app.noventa
 
+import kotlin.math.cos
+import kotlin.math.sin
+
 /* P90X3 Isometrix: balance and strength holds, drawn as the move into the hold and out. The figure looks towards +z. */
 
 private val ISO = X3_CORE + X3_LEGS
@@ -75,10 +78,14 @@ private val forearmSideBalance = run {
     val way = (neck - hip).unit()
     fun side(up: Float): Body = Body(
         neck, hip, V(-1f, 0f, 0f), neck + way * 0.2f + V(0f, 0.02f, 0f),
-        arms = { s, _ ->
-            // The side that is down (+1 for a body facing -x) is propped; the other goes from the hip to the ceiling.
+        arms = { s, shoulder ->
+            // The side that is down (+1 for a body facing -x) is propped; the other swings, nearly straight, from lying
+            // along the body to the ceiling, in the plane of the body, so it never goes behind the back.
             if (s > 0) Arm(V(-0.3f, PALM + 0.03f, 0.54f), V(1f, -1f, 0f), Grip.FLOOR, V(-1f, 0f, 0f))
-            else Arm(mix(V(0.03f, 0.5f, 0.17f), V(0f, 1.34f, 0.36f), up), V(0.4f, 0.2f, -1f), Grip.FIST, V(0f, 1f, 0f))
+            else {
+                val angle = rad(mix(-18f, 90f, up))
+                Arm(shoulder + V(0f, sin(angle), -cos(angle)) * 0.59f, V(0.6f, 1f, 0f), Grip.FIST, V(0f, 1f, 0f))
+            }
         },
         legs = { s, _ ->
             val floor = TOES + 0.05f
@@ -86,7 +93,7 @@ private val forearmSideBalance = run {
             else Leg(V(-0.2f, 0.09f, floor), V(-1f, 0.5f, 0.3f), V(-0.09f, -0.02f, 0f))
         },
     )
-    x3Floor(ISO, 6f, x3BothSides(listOf(0f to side(0f), 0.25f to side(1f), 0.7f to side(1f), 0.9f to side(0f))), zoom = 3.7f, start = 1.4f)
+    x3Floor(ISO, 6f, x3BothSides(listOf(0f to side(0f), 0.13f to side(0.5f), 0.26f to side(1f), 0.7f to side(1f), 0.8f to side(0.5f), 0.9f to side(0f))), zoom = 3.7f, start = 1.4f)
 }
 
 /** Standing on one leg, the other foot held behind in the hand, the body tipped forward and the other arm reaching ahead. */
