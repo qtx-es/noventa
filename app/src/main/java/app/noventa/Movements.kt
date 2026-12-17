@@ -326,7 +326,7 @@ private val pedals = listOf(pedal(out, drawn), pedal(under, over), pedal(drawn, 
 
 // --- All of them, by the name of the exercise ---
 
-internal val FIGURES: Map<String, Figure> by lazy { chest + back + shoulders + triceps + biceps + legsAndCalves + abs + core + x2Core + x2TotalBody + x2ShouldersArms + x2BaseBack + x2ChestShouldersTris + x2BalancePower + x2ChestBackBalance }
+internal val FIGURES: Map<String, Figure> by lazy { chest + back + shoulders + triceps + biceps + legsAndCalves + abs + core + x2Core + x2TotalBody + x2ShouldersArms + x2BaseBack + x2ChestShouldersTris + x2BalancePower + x2ChestBackBalance + x2VSculpt }
 
 private val chest get() = mapOf(
     "Standard Push-Ups" to pushUp(1f),
@@ -1109,5 +1109,38 @@ private val x2ChestBackBalance get() = (chest + back + shoulders + triceps + bic
         "Chattarocker" to known.getValue("Standard Push-Ups"),
         "Towel Pull-Up" to known.getValue("Towel Pull-Ups"),
         "Med Ball Plyo Push-Up" to known.getValue("Clap or Plyo Push-Ups"),
+    )
+}
+
+/** X2 V Sculpt drawn from the nearest figures that already exist, until each has its own. */
+private val x2VSculpt get() = (chest + back + shoulders + triceps + biceps + legsAndCalves + abs + core + x2Core + x2TotalBody).let { known ->
+    val wide = known.getValue("Wide Front Pull-Ups")
+    val chin = known.getValue("Chin-Ups")
+    val curl = known.getValue("Standing Bicep Curls")
+    mapOf(
+        "Around the World Pull-Up" to wide,
+        "Alt Hammer Curl" to known.getValue("Hammer Curls"),
+        "Med Ball Renegade Row" to known.getValue("Lawnmowers"),
+        "Band Bicep Curl" to curl,
+        "Pull-Up X" to wide,
+        "Med Ball Renegade Curl" to known.getValue("Lawnmowers"),
+        "Wide Leg Row Twist" to known.getValue("Reverse Grip Bent-Over Rows"),
+        "Balance Dumbbell Curl" to curl,
+        "Switch Grip Pull-Up" to known.getValue("Switch Grip Pull-Ups"),
+        "Roman Band Curl" to curl,
+        "21 Pull-Up, 7 Low" to wide,
+        "21 Pull-Up, 7 High" to wide,
+        "21 Pull-Up, 7 Full-Range" to wide,
+        "Entman's Chin-Up" to chin,
+        "Ball Preacher" to known.getValue("One-Arm Concentration Curls"),
+        "Stability Ball Lawnmower" to known.getValue("Lawnmowers"),
+        "Renegade Roman Curl" to known.getValue("Lawnmowers"),
+        "Zip Kip Pull-Up" to known.getValue("Max Rep Pull-Ups"),
+        "High-Rep Balance Curl" to curl,
+        "Straight Arm Pullover" to known.getValue("Floor Flys"),
+        "Renegade Hammer Curl" to known.getValue("Lawnmowers"),
+        "Zip Kip Chin-Up" to chin,
+        "Close Body Curl" to curl,
+        "Cross Fugly Pull-Up" to known.getValue("Max Rep Pull-Ups"),
     )
 }
