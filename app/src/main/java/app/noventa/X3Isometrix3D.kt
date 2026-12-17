@@ -54,11 +54,16 @@ private val chairLegLift = run {
 
 /** On a forearm, the side of the foot, and one arm reaching to the ceiling. */
 private val forearmSideBalance = run {
+    // On the forearm, the elbow under the shoulder and the forearm across the floor in front of the body, the top arm
+    // straight up, the top foot a little ahead of the lower one and also on the floor.
     fun side(up: Float): Body {
-        val base = sidePlank(1f, V(0.03f, 0.6f, 0f), 0.5f)
+        val base = sidePlank(1f, V(0.03f, 0.6f, 0f), mix(0.5f, 0.36f, up))
         return base.withArms { s, shoulder ->
             if (s > 0) Arm(shoulder + V(0.03f, 0.6f * up, 0.05f), V(0f, 0.2f, -1f), Grip.FIST, V(0f, 0f, 1f))
-            else Arm(V(-0.04f, PALM, shoulder.z + 0.3f), V(0f, -0.5f, -1f), Grip.FLOOR, V(0f, 0f, 1f))
+            else Arm(V(shoulder.x - 0.27f, PALM + 0.03f, shoulder.z), V(0f, -0.6f, 0f), Grip.FLOOR, V(-1f, 0f, 0f))
+        }.withLegs { s, _ ->
+            val heel = V(0f, 0.1f, TOES)
+            if (s > 0) Leg(heel + V(-0.18f, 0f, 0.05f), V(-1f, 0f, 0f), V(-0.09f, -0.02f, 0f)) else Leg(heel, V(-1f, 0f, 0f), V(-0.09f, -0.02f, 0f))
         }
     }
     x3Floor(ISO, 6f, x3BothSides(listOf(0f to side(0f), 0.25f to side(1f), 0.7f to side(1f), 0.9f to side(0f))), start = 1.4f)
