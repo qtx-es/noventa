@@ -45,9 +45,9 @@ internal const val ENCOURAGEMENT = "Do your best"
 private const val SLAM = 1.5f
 private const val WORDS = 0.05f
 private const val EACH = 0.45f
-private const val WORD_COUNT = 7
-// A breath between BEST and AND.
-private const val PAUSE = 0f
+private const val WORD_COUNT = 6
+// A breath between BEST and FORGET.
+private const val PAUSE = 0.45f
 private fun startOf(word: Int) = WORDS + word * EACH + if (word >= 3) PAUSE else 0f
 // REST stays on a second longer than the others before it goes.
 private const val LAST_HOLD = 1f
@@ -126,7 +126,7 @@ private fun lerpColor(a: Color, b: Color, t: Float) = Color(
 
 @Composable
 internal fun Encouragement(color: Color, onDone: () -> Unit) {
-    val words = stringResource(R.string.live_cheer).uppercase().split(" ")
+    val words = stringResource(R.string.live_cheer).uppercase().split(" ").filter { it != "AND" }
     var t by remember { mutableFloatStateOf(0f) }
     remember { introStart = 0L }
     LaunchedEffect(Unit) {
