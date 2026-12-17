@@ -2,7 +2,7 @@
 
 <h3 align="center">Ninety days, one rep at a time.</h3>
 
-<p align="center">Noventa is a workout diary for following P90X, on your Android phone. It knows what is due today, shows
+<p align="center">Noventa is a workout diary for following P90X and P90X2, on your Android phone. It knows what is due today, shows
 what you did last time and tells you whether it is working. It works offline, and can keep a copy on a server of
 your own.</p>
 
@@ -14,6 +14,16 @@ your own.</p>
 <p align="center"><img src="docs/readme-hero.png" alt="Noventa: logging reps and weights, the calendar with today's session and the progress of a training block" width="760"></p>
 
 <p align="center"><sub>Independent project, not affiliated with, sponsored or endorsed by BODi (Beachbody). Screenshots use made-up data.</sub></p>
+
+## ✨ New in 2.0
+
+- **P90X2:** the thirteen-week plan (Foundation, Strength, Performance and a recovery week) and all its sessions,
+  from X2 Core to V Sculpt, written down set by set as on the worksheets.
+- **Over 240 animated exercises:** every one of the P90X2 sessions logged set by set is drawn too, with the
+  balance work, the ball, the boxes, the towel and the bands.
+- P.A.P. Lower, P.A.P. Upper, X2 Ab Ripper, Yoga and Recovery + Mobility are in the plan to tick off.
+
+<p align="center"><img src="docs/x2.png" alt="Step by step with the 1-Leg Plyo Squat Reach from P90X2" width="250"></p>
 
 ## ✨ New in 1.6
 
@@ -42,7 +52,7 @@ your own.</p>
 Press **Step by step** on a session and follow it one set at a time, with your
 reps and weight right under the movement.
 
-- **All 120 exercises** of the sessions logged set by set are drawn and animated,
+- **Over 240 exercises** of the sessions logged set by set are drawn and animated,
   with the working muscles in the colour of the session.
 - **Variants look different:** the width of the hands on push-ups and pull-ups,
   the grip, curls *in* and *out*, toes turned in or out on calf raises.
