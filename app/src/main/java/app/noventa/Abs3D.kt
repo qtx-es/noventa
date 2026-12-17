@@ -302,29 +302,18 @@ private val rowYourBoat = scene(3.4f, zoom = 4.8f, start = 0.9f) { x ->
     )
 }
 
-/** Face down, arms and legs lifted, apart like an X, together, then bent to one side like a banana and to the other. */
+/** Face down with arms and legs lifted wide in an X, over to the back, hollow like a banana, and back over. */
 private val supermanBananaX = run {
-    fun held(lift: Float, wide: Float, bend: Float = 0f): Body {
-        val hip = V(0f, 0.13f, 0f)
-        val up = V(0f, 0.2f * lift, 1f).unit()
-        val neck = hip + up * TORSO + V(0.1f * bend, 0.01f, 0f)
-        return Body(
-            neck, hip, V(0f, -up.z, up.y), neck + V(0f, 0.05f + 0.07f * lift, 0.19f),
-            arms = { side, shoulder ->
-                Arm(shoulder + V(side * (0.08f + 0.4f * wide) + 0.34f * bend, mix(-0.08f, 0.2f, lift), 0.64f - 0.12f * wide - 0.08f * abs(bend)), V(side, 0.2f, 0f), Grip.FIST, V(0f, 0f, 1f))
-            },
-            legs = { side, _ ->
-                Leg(V(side * (0.14f + 0.3f * wide) + 0.36f * bend, mix(0.08f, 0.36f, lift), -0.83f + 0.06f * wide + 0.1f * abs(bend)), V(0f, -1f, 0f), V(0f, -0.01f, -0.11f))
-            },
-        )
-    }
+    fun wide(roll: Float) = stretched(roll, 0.34f, 0.38f, apart = 2.6f, legApart = 2.4f)
+    fun banana(roll: Float) = stretched(roll, 0.3f, 0.34f, apart = 0.3f, legApart = 0.6f)
+    val half = PI.toFloat() / 2f
     keyed(
-        setOf(Muscle.ABS, Muscle.BACK), 8f,
+        setOf(Muscle.ABS, Muscle.BACK), 10f,
         listOf(
-            0f to held(0f, 0f), 0.06f to held(0f, 0f), 0.18f to held(1f, 0f), 0.3f to held(1f, 1f), 0.42f to held(1f, 0f),
-            0.54f to held(1f, 0f, 1f), 0.7f to held(1f, 0f, -1f), 0.82f to held(1f, 0f), 0.94f to held(0f, 0f),
+            0f to wide(0f), 0.14f to wide(0f), 0.22f to banana(half), 0.32f to banana(2 * half),
+            0.52f to banana(2 * half), 0.62f to banana(half), 0.7f to wide(0f), 0.9f to wide(0f),
         ),
-        target = V(0f, 0.25f, 0.05f), height = 1.3f, zoom = 4.2f, start = 1.2f,
+        target = V(0f, 0.25f, 0.05f), height = 1.3f, zoom = 4.2f, start = 1.3f,
     )
 }
 

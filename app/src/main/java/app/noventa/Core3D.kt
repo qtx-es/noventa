@@ -157,7 +157,7 @@ private val reachHighAndUnder = run {
  * Stretched out along the floor, rolled [roll] radians from face down, with arms
  * overhead and legs held off the floor.
  */
-private fun stretched(roll: Float, arm: Float = 0.24f, leg: Float = 0.3f, apart: Float = 0.9f): Body {
+internal fun stretched(roll: Float, arm: Float = 0.24f, leg: Float = 0.3f, apart: Float = 0.9f, legApart: Float = 1.1f): Body {
     // On its side one shoulder is under the other, so it rides higher.
     val hip = V(0f, 0.185f + 0.09f * kotlin.math.abs(sin(roll)), 0f)
     val neck = hip + V(0f, 0.025f, TORSO)
@@ -165,7 +165,7 @@ private fun stretched(roll: Float, arm: Float = 0.24f, leg: Float = 0.3f, apart:
     return Body(
         neck, hip, front, neck + V(0f, 0.04f, 0.19f),
         arms = { side, shoulder -> Arm(V(shoulder.x * apart, arm, shoulder.z + 0.64f), V(shoulder.x, 0.3f, 0f), Grip.FIST, V(0f, 0f, 1f)) },
-        legs = { side, joint -> Leg(V(joint.x * 1.1f, leg, -0.84f), -front, V(0f, 0f, -0.11f)) },
+        legs = { side, joint -> Leg(V(joint.x * legApart, leg, -0.84f), -front, V(0f, 0f, -0.11f)) },
     )
 }
 
