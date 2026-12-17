@@ -12,7 +12,7 @@ private val X3_SAME_AS = mapOf(
     "Push-Ups" to "Standard Push-Ups",
     "Pull-Ups" to "Wide Front Pull-Ups",
     "Standard Pull-Ups" to "Wide Front Pull-Ups",
-    "Standard Push-Ups" to "Standard Push-Ups",
+    "Fifer Scissor Twist" to "Scissor Twist",
 )
 
 internal fun x3Aliased(base: Map<String, Scene>): Map<String, Scene> =
