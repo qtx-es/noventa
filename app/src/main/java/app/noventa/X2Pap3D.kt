@@ -64,7 +64,7 @@ private fun propped(leg: V): Body {
         },
         legs = { s, _ ->
             if (s > 0) Leg(hip + leg, V(1f, 0.3f, 0.2f), V(0.09f, 0f, 0f))
-            else Leg(V(0.14f, 0.1f, -0.66f), V(1f, 0.1f, 0.3f), V(0.09f, 0f, 0f))
+            else Leg(V(0.12f, 0.1f, -0.73f), V(1f, 0.1f, 0.15f), V(0.09f, 0f, 0f))
         },
     )
 }
