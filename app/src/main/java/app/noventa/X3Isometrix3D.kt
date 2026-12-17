@@ -127,11 +127,34 @@ private val treePose = run {
     x3Stand(ISO, 7f, x3BothSides(listOf(0f to at(0f), 0.3f to at(1f), 0.75f to at(1f), 0.92f to at(0f))), start = 0.7f, swing = 1.0f)
 }
 
-/** On the hand with the body sideways, one arm up: the plank turned over. */
+/**
+ * A side plank on a straight arm: the hand flat on the floor right under the lower shoulder, the body straight from the
+ * outer edge of the lower foot, the top foot a little ahead of the lower one on the floor, the top arm to the ceiling.
+ * It is reached by turning over from a plank, the free arm going out to the side and then up.
+ */
 private val sideArmBalance = run {
     val top = plank(0.62f)
-    fun side(up: Float) = sidePlank(1f, V(0.03f * up, 0.6f * up, 0f))
-    x3Floor(ISO, 7f, x3BothSides(listOf(0f to top, 0.25f to side(1f), 0.75f to side(1f), 0.92f to top)), start = 1.4f)
+    // Still a plank, the free hand held out to the side at shoulder height.
+    val out = plank(
+        0.62f,
+        arms = { side, _ -> if (side > 0) Arm(V(0.29f, PALM, 0.47f), V(0.8f, 0.25f, -0.7f), Grip.FLOOR, V(0.15f, 0f, 1f)) else Arm(V(-0.85f, 0.62f, 0.45f), V(0f, -1f, -0.3f), Grip.FIST, V(-1f, 0f, 0f)) },
+    )
+    val neck = V(0f, 0.8f, 0.384f)
+    val hip = V(0f, 0.48f, 0f)
+    val way = (neck - hip).unit()
+    val side = Body(
+        neck, hip, V(-1f, 0f, 0f), neck + way * 0.2f + V(0f, 0.02f, 0f),
+        arms = { s, shoulder ->
+            // The side that is down (+1 for a body facing -x) holds the body up on a straight arm.
+            if (s > 0) Arm(V(-0.04f, PALM, 0.49f), V(1f, 0f, 0f), Grip.FLOOR, V(-1f, 0f, 0f))
+            else Arm(shoulder + V(0f, 0.6f, 0.03f), V(0.5f, 0.3f, -1f), Grip.FIST, V(0f, 1f, 0f))
+        },
+        legs = { s, _ ->
+            if (s > 0) Leg(V(0f, 0.09f, TOES), V(-1f, 0f, 0f), V(-0.09f, -0.02f, 0f))
+            else Leg(V(-0.2f, 0.09f, TOES + 0.05f), V(-1f, 0.5f, 0.3f), V(-0.09f, -0.02f, 0f))
+        },
+    )
+    x3Floor(ISO, 7f, x3BothSides(listOf(0f to top, 0.1f to out, 0.26f to side, 0.72f to side, 0.86f to out, 0.96f to top)), zoom = 3.7f, start = 1.4f)
 }
 
 /** On one leg, the body tipped forward level with the floor, the other leg out behind and the arms ahead. */
