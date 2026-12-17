@@ -176,10 +176,15 @@ private val fourDirectionSquatHop = run {
     }
     val spots = listOf(V(0f, 0f, 0.75f), V(0.75f, 0f, 0f), V(0f, 0f, -0.75f), V(-0.75f, 0f, 0f))
     val keys = spots.flatMapIndexed { i, s ->
-        val prev = spots[(i + 3) % 4]
+        val next = spots[(i + 1) % 4]
         val t = i * 0.25f
-        val mid = V((s.x + prev.x) / 2f, 0f, (s.z + prev.z) / 2f)
-        listOf(t to landed(mid.x, mid.z, 0.2f, 1f), t + 0.07f to landed(s.x, s.z, 1f, 0f), t + 0.17f to landed(s.x, s.z, 1f, 0f))
+        val mid = V((s.x + next.x) / 2f, 0f, (s.z + next.z) / 2f)
+        listOf(
+            t to landed(s.x, s.z, 1f, 0f),
+            t + 0.15f to landed(s.x, s.z, 1f, 0f),
+            t + 0.18f to landed(s.x, s.z, 0.3f, 1f),
+            t + 0.215f to landed(mid.x, mid.z, 0.2f, 1.6f),
+        )
     }
     keyed(
         BP_LEGS, 8f, keys,
