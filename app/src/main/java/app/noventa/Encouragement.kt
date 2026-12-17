@@ -1,6 +1,13 @@
 package app.noventa
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.tween
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
@@ -47,39 +54,60 @@ internal const val ENCOURAGEMENT = "Do your best"
 private val CHEER_RED = Color(0xFFFF3B30)
 
 /**
- * The opening message: the words come one by one in red, then the whole message jumps over the figure, and two
- * seconds later the session starts. [onDone] is called then, or at once if it is skipped.
+ * The opening message: the words come one at a time in red, each one big in the middle of the screen and zooming
+ * in as if from far behind, the next one taking its place. When the last is gone the whole message comes up over
+ * the figure; two seconds later [onDone] starts the session. It is also called at once if it is skipped.
  */
 @Composable
 internal fun Encouragement(color: Color, onDone: () -> Unit) {
     val words = stringResource(R.string.live_cheer).uppercase().split(" ")
-    var shown by remember { mutableIntStateOf(0) }
-    val whole = shown >= words.size
+    var word by remember { mutableIntStateOf(0) }
+    var whole by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) {
-        while (shown < words.size) {
-            delay(450)
-            shown++
+        while (word < words.lastIndex) {
+            delay(650)
+            word++
         }
+        delay(650)
+        whole = true
         delay(2000)
         onDone()
     }
-    // Once complete the message drops from the top to the figure's chest, bouncing, and grows.
-    val height by animateFloatAsState(if (whole) 0f else -0.75f, spring(Spring.DampingRatioMediumBouncy, Spring.StiffnessLow), label = "height")
-    val size by animateFloatAsState(if (whole) 1.15f else 1f, spring(Spring.DampingRatioHighBouncy, Spring.StiffnessMedium), label = "size")
     Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).clickable(onClick = onDone)) {
         ExerciseFigure3D(ENCOURAGEMENT, color, Modifier.fillMaxSize(), turnable = false)
-        Text(
-            buildAnnotatedString {
-                words.forEachIndexed { i, word ->
-                    withStyle(SpanStyle(color = if (i < shown) CHEER_RED else Color.Transparent)) { append(word) }
-                    if (i < words.lastIndex) append(" ")
-                }
-            },
-            Modifier.align(BiasAlignment(0f, height)).fillMaxWidth().padding(horizontal = 24.dp).scale(size),
-            style = MaterialTheme.typography.displaySmall,
-            fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
-            textAlign = TextAlign.Center,
-        )
+        if (whole) {
+            // The whole message pops up over the figure's chest.
+            val pop = remember { Animatable(0.5f) }
+            LaunchedEffect(Unit) { pop.animateTo(1f, spring(Spring.DampingRatioMediumBouncy, Spring.StiffnessMedium)) }
+            Text(
+                words.joinToString(" "),
+                Modifier.align(BiasAlignment(0f, -0.25f)).fillMaxWidth().padding(horizontal = 24.dp).scale(pop.value),
+                style = MaterialTheme.typography.displaySmall,
+                fontWeight = FontWeight.Bold,
+                color = CHEER_RED,
+                textAlign = TextAlign.Center,
+            )
+        } else {
+            // Each word grows from small and faint to full size, coming towards the viewer.
+            key(word) {
+                val zoom = remember { Animatable(0f) }
+                LaunchedEffect(Unit) { zoom.animateTo(1f, tween(420, easing = FastOutSlowInEasing)) }
+                Text(
+                    words[word],
+                    Modifier.align(Alignment.Center).fillMaxWidth().graphicsLayer {
+                        val size = 0.1f + 0.9f * zoom.value
+                        scaleX = size
+                        scaleY = size
+                        alpha = zoom.value
+                    },
+                    style = MaterialTheme.typography.displayLarge,
+                    fontWeight = FontWeight.Bold,
+                    color = CHEER_RED,
+                    textAlign = TextAlign.Center,
+                    maxLines = 1,
+                )
+            }
+        }
         TextButton(onClick = onDone, Modifier.align(Alignment.TopEnd).padding(top = 32.dp, end = 8.dp)) { Text(stringResource(R.string.live_skip)) }
     }
 }
