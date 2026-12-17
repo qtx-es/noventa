@@ -52,6 +52,7 @@ private fun weighted(name: String) = Exercise(name, weighted = true)
 private fun timed(name: String) = Exercise(name, seconds = true)
 private fun sided(name: String) = Exercise(name, sides = true)
 private fun r(name: String) = Exercise(name)
+private fun sidedWeighted(name: String) = Exercise(name, weighted = true, sides = true)
 
 // The sessions below follow the order of the P90X worksheets.
 
@@ -100,7 +101,100 @@ private val coreSynergistics = listOf(
     r("Steam Engine"), r("Dreya Rolls"), r("Plank to Chaturanga Iso"), r("Halfback"), r("Table Dip Leg Raises"),
 )
 
-val WORKOUTS: Map<String, Workout> = listOf(
+// The P90X2 sessions follow its worksheets. The bands of V Sculpt are not logged, and the three
+// sessions without a worksheet (the two P.A.P. ones and the Ab Ripper) are only ticked for now.
+
+private val x2Core = listOf(
+    r("Sphinx Plank Crunch"), sided("Warrior 3 Cross Crunch"), sided("Single Leg Walk Out to Sphinx"),
+    sided("Half Angel"), r("Roller Boat"), r("3 Speed Med Ball Push-Up"), r("One Leg Lateral Leap Squat"),
+    Exercise("Core Circle", seconds = true, sides = true), sided("Holmsen Screamer Lunge"),
+    weighted("Med Ball Dreya Roll"), sided("Plank Burpee on Stability Ball"), r("Banana Ball Switch Crunch"),
+    r("3-Point Squat Press with Med Ball"), r("Slo-Mo Balance Climber"), r("X2 Diver"),
+    sided("Ryan Sphinx Twist Crunch"), r("One Leg Med Ball Burpee"),
+)
+
+// Two rounds of the same twelve.
+private val x2TotalBody = listOf(
+    sidedWeighted("1-Arm Chest Press"), r("4-Position Pull-Up"), r("Push-Up Side Arm Balance"),
+    sidedWeighted("Switch Lunge Press"), sidedWeighted("Warrior 3 Kickback"), sidedWeighted("Warrior 3 Curl"),
+    r("Boing Push-Up"), r("Crunchy Lever Pull-Up"), r("Mule Kick Burpee"),
+    weighted("Swimmer's Curl Press in Half Chair"), sidedWeighted("Balance Kickback on Stability Ball"),
+    weighted("Rocket Launcher Preacher Curl"),
+).let { it + it }
+
+private val x2BalancePower = listOf(
+    r("Sphinx to Plank Plyo Bounce"), r("1-Leg Plyo Squat Reach"), r("Russian Twist"), r("Sphinx to Plank Roll Up"),
+    sided("4-Direction 1-Leg Squat Hop"), sided("Forearm Alt Side Plank"),
+    r("Decline Sphinx Plank Press"), r("Weighted Katherine"), r("Plank X Crunch"), weighted("Renegade Row Half Lolasana"),
+    r("Glute Bridge Roll Out"), r("Over/Under Boat"),
+    sidedWeighted("Warrior Row Press"), sided("Split Lunge"), sidedWeighted("Crawly Crab Press"),
+    r("Lateral Plyo Push-Up"), sidedWeighted("Lunge Kneel Knee Raise"), r("X Plank Spider Twist"),
+    sidedWeighted("Dumbbell Row to Side Plank"), sidedWeighted("Dumbbell Super Burpee"), r("Plank Ball Crunch"),
+)
+
+private val x2ChestBackBalance = listOf(
+    r("Pull-Up X"), r("Plyo Stability Ball Push-Up"), r("Core Crunch Chin-Up"), r("Push-Up Side Arm Balance"),
+    r("Lever"), r("4-Ball Push-Up"), r("Chin Pull, Chin-Up"), r("Chin Pull, Pull-Up"),
+    r("The Impossible/Possible"), r("\"L\" Pull-Up"), r("3-Ball Plyo Push-Up"),
+    r("Vaulter Pull-Up"), r("Elevated Stability Ball Push-Up"), r("In & Out Pull-Up"), r("Swimmer's Push-Up"),
+    r("4-Grip Pull-Up, Wide Hand Grip"), r("4-Grip Pull-Up, Palm to Palm Grip"),
+    r("4-Grip Pull-Up, Overhand Close Pull-Up"), r("4-Grip Pull-Up, Chin-Up"),
+    r("Double Wide Push-Up"), r("Double Wide Pull-Up"), r("Chattarocker"), r("Towel Pull-Up"),
+    r("Med Ball Plyo Push-Up"),
+)
+
+// A Balance Curl opens each of the three rounds.
+private val x2ShouldersArms = listOf(
+    weighted("Balance Curl"), weighted("Arnold Press"), weighted("Overhead Tricep Pull"),
+    weighted("Six Direction Shoulder Fly"), weighted("Crazy Eight"), weighted("Y-T Fly"),
+    weighted("Rocket Launcher Tricep Kickback"),
+).let { it + it + it }
+
+private val x2BaseBack = listOf(
+    r("No Kip Pull-Up"), r("Plyo Frog Squat"), r("Wide Leg Close Grip Chin-Up"), r("Chair Jump"), r("Chin Pull"),
+    weighted("Plyo Lunge Press"), r("V Pull-Up"), r("Surfer Spin"), r("Kippy Cross Fugly Pull"),
+    r("Jack-in-the-Box Knee Tuck"),
+).let { it + it }
+
+// The Callahan Press is done with one leg raised in the first round and the other in the second.
+private val x2ChestShouldersTris = listOf(
+    r("Chattarocker Push-Up"), weighted("Strip Press 1"), weighted("Strip Press 2"), weighted("Strip Press 3"),
+    weighted("Tricep Extension on Stability Ball"), r("3-Ball Extravaganza"), weighted("Callahan Press, Left Leg"),
+    weighted("Iron Man Kickback"), r("Push-Up Side Arm Balance"), r("X2 Circle Fly"), r("3-Ball Dip"),
+).let { round -> round + round.map { if (it.name == "Callahan Press, Left Leg") weighted("Callahan Press, Right Leg") else it } }
+
+private val x2VSculpt = listOf(
+    r("Around the World Pull-Up"), weighted("Alt Hammer Curl"), weighted("Med Ball Renegade Row"),
+    r("Band Bicep Curl"), r("Pull-Up X"), weighted("Med Ball Renegade Curl"), r("Wide Leg Row Twist"),
+    weighted("Balance Dumbbell Curl"), r("Switch Grip Pull-Up"), r("Roman Band Curl"),
+    r("21 Pull-Up, 7 Low"), r("21 Pull-Up, 7 High"), r("21 Pull-Up, 7 Full-Range"),
+    r("Entman's Chin-Up"), weighted("Ball Preacher"), weighted("Stability Ball Lawnmower"),
+    weighted("Renegade Roman Curl"), r("Zip Kip Pull-Up"), weighted("High-Rep Balance Curl"),
+    weighted("Straight Arm Pullover"), weighted("Renegade Hammer Curl"), r("Zip Kip Chin-Up"),
+    weighted("Close Body Curl"), r("Cross Fugly Pull-Up"),
+)
+
+private val X2_WORKOUTS = listOf(
+    Workout("x2core", "X2 Core", "X2 Core", x2Core),
+    Workout("plyocide", "Plyocide", "Plyocide"),
+    Workout("x2rec", "X2 Recovery + Mobility", "Recov"),
+    Workout("x2total", "X2 Total Body", "X2 Total", x2TotalBody),
+    Workout("x2yoga", "X2 Yoga", "X2 Yoga"),
+    Workout("x2bp", "X2 Balance + Power", "B+P", x2BalancePower),
+    Workout("x2cbb", "X2 Chest + Back + Balance", "CBB", x2ChestBackBalance),
+    Workout("x2sa", "X2 Shoulders + Arms", "X2 S+A", x2ShouldersArms),
+    Workout("x2base", "X2 Base + Back", "Base", x2BaseBack),
+    Workout("x2cst", "X2 Chest + Shoulders + Tris", "X2 CST", x2ChestShouldersTris),
+    Workout("x2vs", "X2 V Sculpt", "V Sculpt", x2VSculpt),
+    Workout("x2pl", "X2 P.A.P. Lower", "PAP L"),
+    Workout("x2pu", "X2 P.A.P. Upper", "PAP U"),
+    Workout("x2ar", "X2 Ab Ripper", "X2 ARX"),
+)
+
+/** Sessions logged set by set whose exercises are not drawn yet; each leaves the list when it is. */
+val UNDRAWN = setOf("x2core", "x2total", "x2bp", "x2cbb", "x2sa", "x2base", "x2cst", "x2vs")
+
+val WORKOUTS: Map<String, Workout> = (listOf(
     Workout("cb", "Chest & Back", "C&B", chestBack),
     Workout("sa", "Shoulders & Arms", "S&A", shouldersArms),
     Workout("lb", "Legs & Back", "L&B", legsBack),
@@ -146,7 +240,7 @@ val WORKOUTS: Map<String, Workout> = listOf(
     Workout("stretch", "X Stretch", "Stretch"),
     Workout("hiit", "Cardio HIIT (20-25 min)", "HIIT", reps("Minutes", "Meters")),
     Workout("liss", "Easy cardio (30 min)", "Easy", reps("Minutes", "Meters")),
-).associateBy { it.id }
+) + X2_WORKOUTS).associateBy { it.id }
 
 private fun week(vararg days: String) = days.map { day -> day.split('+').filter { it.isNotBlank() } }
 
@@ -172,6 +266,12 @@ private val doublesPhase3b =
 private val cardioPhase1 = week("cb+arx", "hiit", "sa+arx", "yoga+liss", "lb+arx", "plyo", "")
 private val cardioPhase2 = week("cst+arx", "hiit", "bb+arx", "yoga+liss", "lb+arx", "plyo", "")
 
+// P90X2: Foundation, Strength and Performance, each followed by a recovery week as in the classic plan.
+private val x2Foundation = week("x2core", "plyocide", "x2rec", "x2total+x2ar", "x2yoga", "x2bp", "")
+private val x2Strength = week("x2cbb+x2ar", "plyocide", "x2rec", "x2sa+x2ar", "x2yoga", "x2base+x2ar", "")
+private val x2Performance = week("x2pl", "x2pu", "x2yoga", "x2rec", "x2pl", "x2pu", "")
+private val x2Recovery = week("x2rec", "x2yoga", "x2rec", "x2yoga", "x2rec", "x2yoga", "")
+
 /** The plans that come with the app; anyone's own ones are stored with their data. */
 val PROGRAMS: List<Program> = listOf(
     Program(
@@ -188,6 +288,11 @@ val PROGRAMS: List<Program> = listOf(
         "doubles", "P90X Doubles (13 weeks)",
         listOf(phase1, doublesPhase2, doublesPhase3a, doublesPhase3b, recovery),
         listOf(0, 0, 0, 4, 1, 1, 1, 4, 2, 3, 2, 3, 4),
+    ),
+    Program(
+        "x2", "P90X2 (13 weeks)",
+        listOf(x2Foundation, x2Strength, x2Performance, x2Recovery),
+        listOf(0, 0, 0, 3, 1, 1, 1, 3, 2, 2, 2, 2, 3),
     ),
 )
 

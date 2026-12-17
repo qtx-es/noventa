@@ -141,6 +141,7 @@
     <string name="previous">이전</string>
     <string name="program_cardio">예시: P90X + 유산소</string>
     <string name="program_classic">P90X 클래식 (13주)</string>
+    <string name="program_x2">P90X2 (13주)</string>
     <string name="program_doubles">P90X 더블 (13주)</string>
     <string name="program_lean">P90X 린 (13주)</string>
     <string name="progress_title">진행 상황</string>

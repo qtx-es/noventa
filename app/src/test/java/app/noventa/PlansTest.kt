@@ -125,4 +125,22 @@ class PlansTest {
         // A missed session ends it.
         assertEquals(0, trainingStreak(data, monday.plusDays(16)))
     }
+
+    @Test
+    fun everyPlanUsesKnownSessionsAndFillsThirteenWeeks() {
+        for (plan in PROGRAMS) {
+            assertEquals(plan.id, 13, plan.order.size)
+            assertTrue(plan.id, plan.days.flatten().all { it in WORKOUTS })
+            assertTrue(plan.id, parsePlan(plan.toJson()) == plan)
+        }
+    }
+
+    @Test
+    fun x2SessionsFollowTheirWorksheets() {
+        assertEquals(17, WORKOUTS.getValue("x2core").exercises.size)
+        assertEquals(24, WORKOUTS.getValue("x2total").sequence.size)
+        assertEquals(21, WORKOUTS.getValue("x2sa").sequence.size)
+        assertEquals(12, WORKOUTS.getValue("x2cst").exercises.size)
+        assertTrue(Exercise("Core Circle", seconds = true, sides = true) in WORKOUTS.getValue("x2core").exercises)
+    }
 }

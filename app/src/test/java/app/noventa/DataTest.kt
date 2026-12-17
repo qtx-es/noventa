@@ -206,7 +206,7 @@ class DataTest {
 
     @Test
     fun everyExerciseFollowedSetBySetHasItsDrawing() {
-        val missing = WORKOUTS.values.filter { it.id !in CARDIO }
+        val missing = WORKOUTS.values.filter { it.id !in CARDIO && it.id !in UNDRAWN }
             .flatMap { it.exercises }.map { it.name }.distinct().filterNot(::hasFigure)
         assertEquals(emptyList<String>(), missing)
         // And there is no drawing of something no session has.

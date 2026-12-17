@@ -47,6 +47,7 @@ fun Context.programName(program: Program): String = when (program.id) {
     "classic" -> getString(R.string.program_classic)
     "lean" -> getString(R.string.program_lean)
     "doubles" -> getString(R.string.program_doubles)
+    "x2" -> getString(R.string.program_x2)
     else -> program.name
 }
 

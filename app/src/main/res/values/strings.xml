@@ -141,6 +141,7 @@
     <string name="previous">Back</string>
     <string name="program_cardio">Example: P90X + cardio</string>
     <string name="program_classic">P90X Classic (13 weeks)</string>
+    <string name="program_x2">P90X2 (13 weeks)</string>
     <string name="program_doubles">P90X Doubles (13 weeks)</string>
     <string name="program_lean">P90X Lean (13 weeks)</string>
     <string name="progress_title">PROGRESS</string>
