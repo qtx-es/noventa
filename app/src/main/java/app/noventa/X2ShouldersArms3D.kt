@@ -127,7 +127,7 @@ private val yTFly = run {
     fun over(hand: (Float) -> V): Body = Body(
         neck = V(0f, 0.58f, 0.3f), hip = V(0f, 0.62f, -0.2f), front = V(0f, -1f, 0f), head = V(0f, 0.6f, 0.5f),
         arms = { side, shoulder -> Arm(shoulder + hand(side), V(side, 0.2f, -0.2f), Grip.DUMBBELL, V(1f, 0f, 0f)) },
-        legs = { side, _ -> Leg(V(side * 0.1f, 0.1f, -0.8f), V(0f, 1f, 0f), V(0f, -0.09f, -0.03f)) },
+        legs = { side, _ -> Leg(V(side * 0.1f, 0.1f, -0.88f), V(0f, -1f, 0f), V(0f, -0.09f, -0.03f)) },
     )
     val hang = over { side -> V(side * 0.02f, -0.5f, 0.06f) }
     val y = over { side -> V(side * 0.38f, 0.05f, 0.5f) }
