@@ -115,26 +115,46 @@ private val singleLegWalkOut = run {
 }
 
 /**
- * Half Angel: on the side with the hips on the floor and the legs stacked, the trunk propped
- * up on the bottom hand, and the top arm sweeping from the hip up and over the head.
+ * Half Angel: a side plank on the bottom hand, the body one straight diagonal from the stacked
+ * feet to the shoulder. The top arm and top leg open together like a jumping jack on its side:
+ * the arm from the hip, up past the vertical to overhead, the leg lifting off the bottom one.
  */
 private val halfAngel = run {
     val side = 1f
+    val length = SHIN + THIGH + TORSO
+    val sine = (0.78f - 0.1f) / length
+    val up = V(0f, sine, kotlin.math.sqrt(1f - sine * sine))
     val front = V(-side, 0f, 0f)
-    val hip = V(0f, 0.17f, 0f)
-    val neck = hip + V(0f, 0.36f, 0.34f)
-    fun body(free: V) = Body(
-        neck, hip, front, neck + V(0f, 0.1f, 0.18f),
-        arms = { s, shoulder ->
-            if (s == side) Arm(shoulder + free, V(0f, 0.2f, -1f), Grip.FIST, free)
-            else Arm(V(-side * 0.05f, PALM, shoulder.z + 0.02f), V(0f, 0.2f, -1f), Grip.FLOOR, V(-side, 0f, 0.3f))
-        },
-        legs = { s, _ -> Leg(V(0f, 0.09f + (if (s == side) 0.1f else 0f), -0.82f), front, V(-side * 0.09f, -0.02f, 0f)) },
+    val neck = V(0f, 0.1f, TOES) + up * length
+    val hip = neck - up * TORSO
+    val feetWay = V(0f, -up.y, -up.z)
+    val above = V(0f, up.z, -up.y)
+    fun pose(arm: Float, leg: Float): Body {
+        // arm: 0 along the body at the hip, 90 vertical, 180 overhead past the head.
+        val a = rad(arm)
+        val free = feetWay * (0.7f * cos(a)) + above * (0.7f * sin(a))
+        val l = rad(leg)
+        val way = feetWay * cos(l) + above * sin(l)
+        return Body(
+            neck, hip, front, neck + up * 0.2f,
+            arms = { s, shoulder ->
+                if (s != side) Arm(shoulder + free, V(0f, 0.2f, -1f), Grip.FIST, free)
+                else Arm(V(-side * 0.04f, PALM, neck.z), V(0f, 0.2f, -1f), Grip.FLOOR, V(-side, 0f, 0.3f))
+            },
+            legs = { s, _ ->
+                if (s != side) Leg(hip + way * (THIGH + SHIN), front, V(-side * 0.09f, 0.02f, 0f))
+                else Leg(V(0f, 0.1f, TOES), front, V(-side * 0.09f, -0.02f, 0f))
+            },
+        )
+    }
+    val rest = pose(8f, 0f)
+    val mid = pose(90f, 24f)
+    val open = pose(168f, 52f)
+    keyed(
+        setOf(Muscle.ABS, Muscle.LEGS), 4f,
+        listOf(0f to rest, 0.2f to rest, 0.38f to mid, 0.52f to open, 0.62f to open, 0.78f to mid, 0.92f to rest),
+        target = V(0f, 0.45f, 0f), height = 0.5f, zoom = 4.3f, start = 1.57f, swing = 0.45f,
     )
-    val rest = body(V(0.12f, -0.3f, -0.48f))
-    val up = body(V(0.05f, 0.58f, 0.05f))
-    val over = body(V(0.1f, -0.12f, 0.58f))
-    floor(CORE, 5f, listOf(0f to rest, 0.12f to rest, 0.3f to up, 0.5f to over, 0.62f to over, 0.8f to up, 0.95f to rest), start = 1.4f)
 }
 
 /** On the back or sitting, the head towards -z: the trunk [angle] degrees up from the floor (below 0, rolled on to the shoulders). */
@@ -308,43 +328,33 @@ private fun hugging(up: V, front: V): (Float, V) -> Arm = { side, shoulder ->
 }
 
 /**
- * Med Ball Dreya Roll: standing, down to sit and roll back on to the shoulders with the legs
- * overhead, then forward to the feet and up in a jump, the ball hugged to the chest throughout.
+ * Med Ball Dreya Roll: from a deep squat, down to sit and roll back, tucked, on to the upper back
+ * with the knees to the chest, and forward again to the squat and up in a jump; the ball is hugged
+ * to the chest all the way. The trunk is leaned back with a negative lean.
  */
 private val medBallDreyaRoll = run {
-    val tall = V(0f, 1f, 0f)
-    val ahead = V(0f, 0f, 1f)
-    val stand = upright(V(0f, 0.89f, 0f), arms = hugging(tall, ahead), legs = feet(0.1f, out = 0f))
-    val squatUp = V(0f, 0.766f, 0.643f)
-    val squat = upright(V(0f, 0.34f, -0.25f), lean = 40f, arms = hugging(squatUp, V(0f, -0.643f, 0.766f)), legs = feet(0.1f, out = 0f))
-    fun rolled(): Body {
-        val hip = V(0f, 0.55f, -0.55f)
-        val up = V(0f, -0.8f, -0.6f)
-        val front = V(0f, -0.6f, 0.8f)
-        return Body(
-            hip + up * TORSO, hip, front, hip + up * TORSO + V(0f, 0.05f, -0.19f),
-            arms = hugging(up, front),
-            legs = { side, _ -> Leg(V(side * 0.09f, 1.34f, -0.45f), V(0f, 0f, 1f), V(0f, 0.11f, 0f)) },
-        )
+    fun hugged(lean: Float): (Float, V) -> Arm {
+        val a = rad(lean)
+        val up = V(0f, cos(a), sin(a))
+        val front = V(0f, -sin(a), cos(a))
+        return hugging(up, front)
     }
-    fun sat(): Body {
-        val hip = V(0f, 0.14f, -0.42f)
-        val up = V(0f, 0.75f, -0.66f)
-        val front = V(0f, 0.66f, 0.75f)
-        return Body(
-            hip + up * TORSO, hip, front, hip + up * (TORSO + 0.2f),
-            arms = hugging(up, front),
-            legs = { side, _ -> Leg(V(side * 0.1f, 0.09f, 0.02f), V(0f, 1f, 0.3f), V(0f, -0.035f, 0.12f)) },
-        )
-    }
+    val flat = feet(0.1f, 0.05f, out = 0f)
+    val stand = upright(V(0f, 0.89f, 0f), arms = hugged(0f), legs = feet(0.1f, 0f, out = 0f))
+    val squat = upright(V(0f, 0.3f, -0.17f), lean = 36f, arms = hugged(36f), legs = flat)
+    val sit = upright(V(0f, 0.13f, -0.42f), lean = -38f, arms = hugged(-38f), legs = flat)
+    val rolled = upright(
+        V(0f, 0.66f, -0.5f), lean = -140f, arms = hugged(-140f),
+        legs = { side, _ -> Leg(V(side * 0.1f, 1.0f, -0.28f), V(0f, 0.5f, -1f), V(0f, 0.1f, 0.05f)) },
+    )
     val jump = upright(
-        V(0f, 1.18f, 0f), arms = hugging(tall, ahead),
+        V(0f, 1.18f, 0f), arms = hugged(0f),
         legs = { side, _ -> Leg(V(side * 0.1f, 0.38f, 0f), V(0f, 0f, 1f), V(0f, -0.11f, 0.07f)) },
     )
     keyed(
         CORE_LEGS, 6f,
-        listOf(0f to stand, 0.1f to squat, 0.22f to sat(), 0.36f to rolled(), 0.44f to rolled(), 0.58f to sat(), 0.7f to squat, 0.8f to jump, 0.9f to squat),
-        target = V(0f, 0.9f, -0.25f), height = 0.8f, zoom = 3.38f, start = 1.35f,
+        listOf(0f to stand, 0.1f to squat, 0.2f to sit, 0.34f to rolled, 0.44f to rolled, 0.58f to sit, 0.68f to squat, 0.8f to jump, 0.92f to stand),
+        target = V(0f, 0.7f, -0.3f), height = 0.5f, zoom = 3.3f, start = 1.57f, swing = 0.5f,
         props = { _, body ->
             val up = (body.neck - body.hip).unit()
             val at = body.neck - up * 0.27f + body.front * 0.3f
@@ -504,18 +514,47 @@ private val x2Diver = run {
 }
 
 /**
- * Ryan Sphinx Twist Crunch: from the plank on the hands, turned on to one hand with the other
- * arm to the ceiling, then the elbow brought in under the body to the knee; then the other side.
+ * Ryan Sphinx Twist Crunch: in the plank on the hands, the trunk turns about its own length with
+ * the hips square, one hand staying planted and the other arm going to the ceiling; then the
+ * trunk comes round and down, the elbow and the same-side knee drawn in together; then the other side.
  */
 private val ryanSphinxTwistCrunch = run {
-    val plankPose = plank(0.62f, apart = 0.28f)
-    fun high(side: Float) = sidePlank(side, V(side * 0.03f, 0.6f, 0f))
-    fun under(side: Float) = sidePlank(side, V(-side * 0.3f, -0.42f, -0.06f), height = 0.7f)
-    fun half(side: Float) = listOf(plankPose, high(side), under(side), under(side), high(side))
+    val base = plank(0.7f, apart = 0.28f)
+    val spine = (base.neck - base.hip).unit()
+    val across = V(1f, 0f, 0f)
+    // [top] is the side of the free arm, +1 or -1; [turn] how far the chest has opened, in degrees.
+    fun twisted(top: Float, turn: Float, free: V?, knee: Float): Body {
+        val t = rad(turn)
+        val front = base.front * cos(t) + across * (top * sin(t))
+        return Body(
+            base.neck, base.hip, front, base.neck + spine * 0.2f - front * 0.05f,
+            arms = { side, shoulder ->
+                if (side == top && free != null) Arm(shoulder + free, V(side * 0.2f, 0.1f, -1f), Grip.FIST, V(0f, 1f, 0f))
+                else Arm(V(side * 0.29f, PALM, base.neck.z + 0.02f), V(side * 0.8f, 0.25f, -0.7f), Grip.FLOOR, V(side * 0.15f, 0f, 1f))
+            },
+            legs = { side, joint ->
+                if (side == top && knee > 0f) {
+                    val foot = base.legs(side, joint)
+                    Leg(mix(foot.ankle, V(side * 0.17f, 0.3f, TOES + 0.48f), knee), V(side, 0.3f, 1f), foot.toe)
+                } else base.legs(side, joint)
+            },
+            hips = if (turn > 0f) across else null,
+        )
+    }
+    fun half(top: Float): List<Body> = listOf(
+        twisted(top, 0f, null, 0f),
+        twisted(top, 105f, V(top * 0.02f, 0.62f, 0f), 0f),
+        twisted(top, 105f, V(top * 0.02f, 0.62f, 0f), 0f),
+        twisted(top, 35f, V(-top * 0.2f, -0.5f, 0.12f), 1f),
+        twisted(top, 35f, V(-top * 0.2f, -0.5f, 0.12f), 1f),
+        twisted(top, 0f, null, 0f),
+    )
     val bodies = half(1f) + half(-1f)
+    val times = listOf(0f, 0.14f, 0.3f, 0.52f, 0.66f, 0.92f)
+    val keys = times.map { it * 0.5f }.zip(half(1f)) + times.map { 0.5f + it * 0.5f }.zip(half(-1f))
     keyed(
-        CORE, 11f, bodies.mapIndexed { i, body -> i / bodies.size.toFloat() to body },
-        target = V(0f, 0.32f, 0f), height = 1.2f, zoom = 5f, start = 1.3f,
+        CORE_PUSH, 12f, keys,
+        target = V(0f, 0.55f, 0.05f), height = 0.9f, zoom = 3.7f, start = 0.7f, swing = 0.6f,
     )
 }
 

@@ -820,11 +820,11 @@ private val x2Core get() = mapOf(
         pose(at(72, 70), at(46, 76), at(82, 86), at(14, 86)).elbows(at(72, 86)),
         pace = 1800, tag = "WALK OUT",
     ),
-    // On its side, propped on one hand with the legs together; the top arm sweeps overhead and back.
+    // High side plank on one straight arm; the top arm goes overhead as the top leg lifts, like a side jack.
     "Half Angel" to prone(
         ABS,
-        pose(at(28, 66), at(52, 78), at(30, 88), at(86, 86)).copy(hand2 = at(46, 82)),
-        pose(at(28, 66), at(52, 78), at(30, 88), at(86, 86)).copy(hand2 = at(14, 72)),
+        pose(at(28, 50), at(56, 68), at(28, 88), at(86, 86)).copy(hand2 = at(52, 76)),
+        pose(at(28, 50), at(56, 68), at(28, 88), at(86, 86)).copy(hand2 = at(30, 12)),
         tag = "ARM OVERHEAD",
     ),
     // Rocking from the back, knees in and hands on the shins, up to a V and down again.
