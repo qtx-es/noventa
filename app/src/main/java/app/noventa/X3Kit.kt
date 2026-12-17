@@ -86,3 +86,30 @@ internal fun x3Ready(shift: Float = 0f, depth: Float = 0.5f): Body {
         legs = { side, _ -> tiptoe(shift + side * 0.22f, 0f, 0.04f, 0.25f) },
     )
 }
+
+/** On the back, the head towards -z: the legs given by their ankles and the arms where they are. */
+internal fun x3Supine(
+    hipUp: Float = 0f,
+    arms: (Float, V) -> Arm = { side, shoulder -> Arm(V(side * 0.3f, PALM, shoulder.z - 0.1f), V(side * 0.5f, -0.2f, 0.3f), Grip.FLOOR, V(side * 0.2f, 0f, -1f)) },
+    legs: (Float, V) -> Leg,
+): Body {
+    val hip = V(0f, 0.13f + hipUp, 0f)
+    val up = V(0f, -hipUp * 0.6f, -1f).unit()
+    val neck = hip + up * TORSO
+    return Body(neck, hip, V(0f, 1f, 0f), neck + V(0f, 0.04f, -0.19f), arms, legs)
+}
+
+/** On the belly, the head towards +z. */
+internal fun x3Prone(
+    arms: (Float, V) -> Arm = { side, shoulder -> Arm(V(side * 0.3f, PALM, shoulder.z + 0.2f), V(side * 0.6f, 0.2f, -1f), Grip.FLOOR, V(side * 0.15f, 0f, 1f)) },
+    legs: (Float, V) -> Leg,
+    chest: Float = 0f,
+): Body {
+    val hip = V(0f, 0.12f, 0f)
+    val up = V(0f, 0.3f * chest, 1f).unit()
+    val neck = hip + up * TORSO
+    return Body(neck, hip, V(0f, -1f, 0f), neck + V(0f, 0.04f + 0.08f * chest, 0.19f), arms, legs)
+}
+
+/** A leg lying straight along the floor behind the hips. */
+internal fun x3Flat(side: Float, apart: Float = 0.1f) = Leg(V(side * apart, 0.09f, 0.8f), V(0f, 1f, 0f), V(0f, 0.09f, 0.03f))
