@@ -15,13 +15,22 @@ your own.</p>
 
 <p align="center"><sub>Independent project, not affiliated with, sponsored or endorsed by BODi (Beachbody). Screenshots use made-up data.</sub></p>
 
+## ✨ New in 2.1
+
+- **X2 Ab Ripper**, with its eleven exercises logged by reps and drawn in 3D: Scissor Twist, Row Your Boat,
+  Superman Banana X, Oblique Roll Crunch, Roll V Hold, Abrinome, Gate Bridge Lift, Phelon Twist, Scissor Clapper,
+  Tornado and Balance Bike Crunch. It sits in the P90X2 plan after Total Body, Chest + Back + Balance, Shoulders + Arms
+  and Base + Back.
+- **Better figures in X2 Balance + Power:** the 1-Leg Plyo Squat Reach and the 4-Direction 1-Leg Squat Hop have
+  their knees the right way round, and the hops go the four ways.
+
 ## ✨ New in 2.0
 
 - **P90X2:** the thirteen-week plan (Foundation, Strength, Performance and a recovery week) and all its sessions,
   from X2 Core to V Sculpt, written down set by set as on the worksheets.
 - **Over 240 animated exercises:** every one of the P90X2 sessions logged set by set is drawn too, with the
   balance work, the ball, the boxes, the towel and the bands.
-- P.A.P. Lower, P.A.P. Upper, X2 Ab Ripper, Yoga and Recovery + Mobility are in the plan to tick off.
+- P.A.P. Lower, P.A.P. Upper, Yoga and Recovery + Mobility are in the plan to tick off.
 
 <p align="center"><img src="docs/x2.png" alt="Step by step with the 1-Leg Plyo Squat Reach from P90X2" width="250"></p>
 
@@ -52,7 +61,7 @@ your own.</p>
 Press **Step by step** on a session and follow it one set at a time, with your
 reps and weight right under the movement.
 
-- **Over 240 exercises** of the sessions logged set by set are drawn and animated,
+- **Over 250 exercises** of the sessions logged set by set are drawn and animated,
   with the working muscles in the colour of the session.
 - **Variants look different:** the width of the hands on push-ups and pull-ups,
   the grip, curls *in* and *out*, toes turned in or out on calf raises.
@@ -98,7 +107,7 @@ and you can work in **kg and km or lb and miles**.
   and one tap repeats the whole set. Any other number can be typed.
 - **Metric or US units:** kg, km and metres, or lb, miles and yards, everywhere.
   The log is kept in metric, so changing units rewrites nothing.
-- Exercise lists follow the P90X worksheets, **in the order they are done**:
+- Exercise lists follow the P90X and P90X2 worksheets, **in the order they are done**:
   swapped pairs, trios done twice, legs between pull-ups. Optional sets do not
   count against you.
 - Times are logged in seconds, and one-sided exercises right and left.
@@ -136,6 +145,7 @@ and you can work in **kg and km or lb and miles**.
 | **P90X Classic** | 13 weeks | Three blocks with a recovery week after the first two, and one to finish |
 | **P90X Lean** | 13 weeks | More Cardio X and core, less heavy lifting |
 | **P90X Doubles** | 13 weeks | Classic, plus Cardio X in the morning from week 5 |
+| **P90X2** | 13 weeks | Foundation, Strength and Performance, each followed by a recovery week as in the Classic plan |
 
 **Make your own** by copying any of them. A plan is a few *types of week* (A, B,
 C…) and the order they are done in, so changing week A changes every week that
