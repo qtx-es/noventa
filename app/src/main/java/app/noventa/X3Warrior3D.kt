@@ -76,15 +76,19 @@ private val elevatorPushUps = run {
 
 /** Two uppercuts, then a sprawl to the floor and back up to the guard. */
 private val doubleUppercutSprawls = run {
-    val low = lowPlank()
+    val plankHigh = plank(0.6f)
+    // Squatting with both hands on the floor in front of the feet, the knees forward and out.
     val crouch = upright(
-        V(0f, 0.45f, -0.25f), lean = 60f,
-        arms = { side, _ -> Arm(V(side * 0.22f, PALM, 0.3f), V(side, 0.2f, -0.3f), Grip.FLOOR, V(side * 0.15f, 0f, 1f)) },
-        legs = { side, _ -> tiptoe(side * 0.12f, -0.1f, 0.06f) },
+        V(0f, 0.5f, -0.3f), lean = 55f,
+        arms = { side, _ -> Arm(V(side * 0.22f, PALM, 0.3f), V(side * 0.6f, 0.2f, -1f), Grip.FLOOR, V(side * 0.15f, 0f, 1f)) },
+        legs = feet(0.22f, 0f, 0.6f),
     )
+    val guard = fighter()
+    val leftUp = fighter(Strike.UPPERCUT, Strike.GUARD, -20f)
+    val rightUp = fighter(Strike.GUARD, Strike.UPPERCUT, 10f)
     val keys = listOf(
-        0f to fighter(), 0.12f to fighter(Strike.UPPERCUT, Strike.GUARD, -20f), 0.2f to fighter(), 0.28f to fighter(Strike.GUARD, Strike.UPPERCUT, 10f),
-        0.38f to fighter(), 0.5f to crouch, 0.6f to low, 0.7f to crouch, 0.85f to fighter(),
+        0f to guard, 0.06f to leftUp, 0.1f to leftUp, 0.15f to guard, 0.2f to rightUp, 0.24f to rightUp, 0.29f to guard,
+        0.4f to crouch, 0.5f to plankHigh, 0.56f to plankHigh, 0.66f to crouch, 0.8f to guard,
     )
     fight(6f, x3BothSides(keys), start = 0.9f)
 }

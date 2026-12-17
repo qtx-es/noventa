@@ -10,7 +10,7 @@ internal val FIGHT_MUSCLES = X3_PUSH + X3_CORE + Muscle.LEGS
 private val GUARD = arms(V(0.25f, -0.85f, 0.45f), V(-0.05f, 0.85f, 0.5f), grip = Grip.FIST)
 private val STRAIGHT = arms(V(0.1f, -0.05f, 1f), V(0.05f, 0f, 1f), grip = Grip.FIST)
 private val HOOK = arms(V(0.95f, 0f, 0.25f), V(-0.6f, 0f, 0.75f), grip = Grip.FIST)
-private val UPPERCUT = arms(V(0.1f, -0.6f, 0.75f), V(0.05f, 0.9f, 0.4f), grip = Grip.FIST)
+private val UPPERCUT = arms(V(0.1f, -0.45f, 0.85f), V(0.05f, 0.95f, 0.5f), grip = Grip.FIST)
 private val ELBOW = arms(V(0.3f, 0f, 1f), V(-0.35f, 0.3f, -0.85f), grip = Grip.FIST)
 private val ELBOW_DOWN = arms(V(0.3f, -0.1f, 0.2f), V(0.05f, -1f, 0.4f), grip = Grip.FIST)
 
