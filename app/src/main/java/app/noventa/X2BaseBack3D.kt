@@ -1,5 +1,8 @@
 package app.noventa
 
+import kotlin.math.cos
+import kotlin.math.sin
+
 /*
  * X2 Base + Back in three dimensions: pull-ups on the bar and plyometric legs. The figure looks
  * towards +z; side +1 is its left.
@@ -111,23 +114,35 @@ private val chairJump = run {
     )
 }
 
+/** [v], given for a body facing +z, turned by [yaw] degrees round the vertical so that it follows a turned body. */
+private fun yawed(v: V, yaw: Float): V {
+    val r = rad(yaw)
+    return V(v.x * cos(r) + v.z * sin(r), v.y, -v.x * sin(r) + v.z * cos(r))
+}
+
 /**
  * A wide, low stance with the torso leaning and turned, one arm leading and the other behind like a surfer on a board;
- * then a jump that turns half way round, so the other arm leads, and again back to the start.
+ * then a jump that turns half way round, so the other arm leads, and again back to the start. The feet, knees and arms
+ * all turn with the body, so the left side stays on the figure's left.
  */
 private val surferSpin = run {
-    val surfing = each(
-        arms(V(1f, -0.1f, 0.6f), V(1f, -0.1f, 0.6f), V(0f, 0f, 1f), V(0f, 0f, -1f), Grip.FIST),
-        arms(V(1f, -0.1f, -0.6f), V(1f, -0.1f, -0.6f), V(0f, 0f, 1f), V(0f, 0f, -1f), Grip.FIST),
+    fun surfing(yaw: Float): (Float, V) -> Arm = { side, shoulder ->
+        // The leading arm is the left one; its bones are given in the body's own frame and then turned.
+        val out = V(side, -0.1f, 0.6f * side)
+        arms(yawed(out, yaw), yawed(out, yaw), yawed(V(0f, 0f, 1f), yaw), yawed(V(0f, 0f, -1f), yaw), Grip.FIST)(1f, shoulder)
+    }
+    fun stance(yaw: Float, hip: V, lean: Float, apart: Float, off: Float, ankleY: Float, toe: V) = upright(
+        hip, lean = lean, twist = yaw + 35f, arms = surfing(yaw),
+        legs = { side, _ ->
+            Leg(
+                yawed(V(side * apart, ankleY, 0f), yaw),
+                yawed(V(side * off, 0f, 1f), yaw),
+                yawed(V(toe.x * side, toe.y, toe.z), yaw),
+            )
+        },
     )
-    fun crouch(twist: Float) = upright(
-        V(0f, 0.5f, -0.04f), lean = 22f, twist = twist + 35f, arms = surfing,
-        legs = { side, _ -> Leg(V(side * 0.34f, 0.08f, 0f), V(side * 0.6f, 0f, 1f), V(side * 0.04f, -0.035f, 0.13f)) },
-    )
-    fun air(twist: Float) = upright(
-        V(0f, 1.0f, 0f), twist = twist + 35f, arms = surfing,
-        legs = { side, _ -> Leg(V(side * 0.26f, 0.3f, 0f), V(side * 0.4f, 0f, 1f), V(0f, -0.1f, 0.04f)) },
-    )
+    fun crouch(yaw: Float) = stance(yaw, V(0f, 0.5f, 0f), 22f, 0.34f, 0.6f, 0.08f, V(0.04f, -0.035f, 0.13f))
+    fun air(yaw: Float) = stance(yaw, V(0f, 1.0f, 0f), 0f, 0.26f, 0.4f, 0.3f, V(0f, -0.1f, 0.04f))
     keyed(
         setOf(Muscle.LEGS, Muscle.CALVES), 5f,
         listOf(
