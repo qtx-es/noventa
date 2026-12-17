@@ -446,6 +446,6 @@ private val chestAndBack: Map<String, Scene> = mapOf(
 )
 
 internal val SCENES: Map<String, Scene> by lazy {
-    val base = chestAndBack + abRipper + shouldersAndArms + legsAndBack + chestShouldersTriceps + backAndBiceps + coreSynergisticsScenes + x2CoreScenes + x2TotalBodyScenes + x2ShouldersArmsScenes + x2BaseBackScenes + x2ChestShouldersTrisScenes + x2BalancePowerScenes + x2ChestBackBalanceScenes + x2VSculptScenes + x2AbRipperScenes + x3TotalSynergisticsScenes + x3AgilityScenes + x3ChallengeScenes + x3CvxScenes + x3WarriorScenes + x3IsometrixScenes + x3DynamixScenes + x3AcceleratorScenes + x3PilatesScenes + x3EccentricUpperScenes + x3TriometricsScenes + x3EccentricLowerScenes + x3MmxScenes + x3IncineratorScenes + x3DeceleratorScenes
+    val base = chestAndBack + abRipper + shouldersAndArms + legsAndBack + chestShouldersTriceps + backAndBiceps + coreSynergisticsScenes + x2CoreScenes + x2TotalBodyScenes + x2ShouldersArmsScenes + x2BaseBackScenes + x2ChestShouldersTrisScenes + x2BalancePowerScenes + x2ChestBackBalanceScenes + x2VSculptScenes + x2AbRipperScenes + x3TotalSynergisticsScenes + x3AgilityScenes + x3ChallengeScenes + x3CvxScenes + x3WarriorScenes + x3IsometrixScenes + x3DynamixScenes + x3AcceleratorScenes + x3PilatesScenes + x3EccentricUpperScenes + x3TriometricsScenes + x3EccentricLowerScenes + x3MmxScenes + x3IncineratorScenes + x3DeceleratorScenes + x2PapScenes
     base + x3Aliased(base)
 }

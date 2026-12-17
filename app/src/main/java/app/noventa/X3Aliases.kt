@@ -19,6 +19,8 @@ private val X3_SAME_AS = mapOf(
     "Staggered Push-Ups" to "Stacked Foot / Staggered Hands Push-Ups",
     "Skyfers" to "Tricep Skyfers",
     "Big Brother Burpees" to "Super Burpee",
+    "Skater Plyo" to "Speed Skater",
+    "Plyo Push-Up" to "Plyo Push-Ups",
     "Fifer Scissor Twist" to "Scissor Twist",
 )
 

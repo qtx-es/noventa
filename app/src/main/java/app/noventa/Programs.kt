@@ -101,8 +101,19 @@ private val coreSynergistics = listOf(
     r("Steam Engine"), r("Dreya Rolls"), r("Plank to Chaturanga Iso"), r("Halfback"), r("Table Dip Leg Raises"),
 )
 
-// The P90X2 sessions follow its worksheets. The bands of V Sculpt are not logged, and the three
-// sessions without a worksheet (the two P.A.P. ones) are only ticked for now. The Ab Ripper follows its video.
+// P.A.P. is two circuits of four one-minute stations, each circuit gone round four times.
+private fun pap(vararg station: Exercise) = (1..4).flatMap { station.toList() }
+
+private val x2PapLower =
+    pap(Exercise("Step-Up Convict", weighted = true, seconds = true), timed("Skater Plyo"), timed("One Leg Line Hop"), timed("Tony's Triangle")) +
+        pap(Exercise("Squat Cross Reach", weighted = true, seconds = true), timed("Split Squat Jump"), timed("Monster Slalom"), timed("Side Bridge Leg Lift"))
+
+private val x2PapUpper =
+    pap(Exercise("Renegade Row", weighted = true, seconds = true), timed("Plyo Push-Up"), timed("Plank on Med Ball"), timed("Superman")) +
+        pap(timed("Towel Pull-Up"), timed("Med Ball Pike"), Exercise("Step-Up Hammer Press", weighted = true, seconds = true), timed("Roller Angel"))
+
+// The P90X2 sessions follow its worksheets. The bands of V Sculpt are not logged.
+// P.A.P. Lower and Upper follow their videos, as does the Ab Ripper.
 
 private val x2Core = listOf(
     r("Sphinx Plank Crunch"), sided("Warrior 3 Cross Crunch"), sided("Single Leg Walk Out to Sphinx"),
@@ -191,8 +202,8 @@ private val X2_WORKOUTS = listOf(
     Workout("x2base", "X2 Base + Back", "Base", x2BaseBack),
     Workout("x2cst", "X2 Chest + Shoulders + Tris", "X2 CST", x2ChestShouldersTris),
     Workout("x2vs", "X2 V Sculpt", "V Sculpt", x2VSculpt),
-    Workout("x2pl", "X2 P.A.P. Lower", "PAP L"),
-    Workout("x2pu", "X2 P.A.P. Upper", "PAP U"),
+    Workout("x2pl", "X2 P.A.P. Lower", "PAP L", x2PapLower),
+    Workout("x2pu", "X2 P.A.P. Upper", "PAP U", x2PapUpper),
     Workout("x2ar", "X2 Ab Ripper", "X2 ARX", x2AbRipper),
 )
 
