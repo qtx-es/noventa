@@ -44,15 +44,16 @@ private val balanceCurl = run {
 
 // --- Arnold Press ---
 
-/** Dumbbells in front of the chest, palms in; they turn out as they press overhead. */
+/** Dumbbells in front of the chest, palms in; one turns out as it presses overhead while the other comes down. */
 private val arnoldPress = run {
-    fun on(arms: (Float, V) -> Arm) = upright(V(0f, 0.89f, 0f), arms = arms, legs = feet(0.13f))
-    val front = on(SA_FRONT)
-    val turned = on(SA_RACKED)
-    val top = on(SA_PRESSED)
+    fun on(left: (Float, V) -> Arm, right: (Float, V) -> Arm) =
+        upright(V(0f, 0.89f, 0f), arms = each(left, right), legs = feet(0.13f))
+    val leftUp = on(SA_PRESSED, SA_FRONT)
+    val halfway = on(SA_RACKED, SA_RACKED)
+    val rightUp = on(SA_FRONT, SA_PRESSED)
     saStanding(
-        setOf(Muscle.SHOULDERS, Muscle.TRICEPS), 5f,
-        listOf(0f to front, 0.1f to front, 0.28f to turned, 0.48f to top, 0.6f to top, 0.78f to turned, 0.9f to front),
+        setOf(Muscle.SHOULDERS, Muscle.TRICEPS), 6f,
+        listOf(0f to on(SA_FRONT, SA_FRONT), 0.12f to leftUp, 0.2f to leftUp, 0.3f to halfway, 0.42f to rightUp, 0.5f to rightUp, 0.6f to halfway, 0.72f to leftUp, 0.8f to leftUp, 0.9f to halfway),
     )
 }
 
@@ -89,22 +90,29 @@ private val sixDirectionShoulderFly = run {
 
 // --- Crazy Eight ---
 
-/** On one leg with the other foot up on a stability ball, tracing a figure eight with the weight. */
+/**
+ * On the left foot with the right one up on a stability ball, tracing a figure eight with one dumbbell
+ * in the left hand; every eight reps the arm and the foot change.
+ */
 private val crazyEight = run {
-    fun on(t: Float): Body {
-        val a = t * 2f * 3.1416f
+    fun on(i: Int): Body {
+        val a = i / 8f * 2f * 3.1416f
         val x = 0.26f * sin(a)
         val y = 1.05f + 0.1f * sin(2f * a)
         return upright(
             V(0f, 0.89f, 0f),
-            arms = { side, _ -> Arm(V(x + side * 0.04f, y, 0.33f), V(side, -0.5f, -0.2f), Grip.DUMBBELL, V(1f, 0f, 0f)) },
+            arms = { side, shoulder ->
+                if (side > 0f) Arm(V(x + 0.08f, y, 0.33f), V(side, -0.5f, -0.2f), Grip.DUMBBELL, V(1f, 0f, 0f))
+                else Arm(shoulder + V(-0.08f, -0.55f, 0.05f), V(side, -0.3f, -0.3f), Grip.FIST, V(0f, 0f, 1f))
+            },
             legs = legs(foot(0.1f, 0f), Leg(V(-0.1f, 0.62f, 0.32f), V(0f, 1f, 0.3f), V(0f, -0.09f, 0.05f))),
         )
     }
-    val loop = (0..8).map { it / 8f * 0.5f to on(it / 8f) }
-    val other = (0..8).map { 0.5f + it / 8f * 0.5f to mirrored(on(it / 8f)) }
+    // Two loops on each side.
+    val first = (0 until 16).map { it / 16f * 0.5f to on(it) }
+    val second = (0 until 16).map { 0.5f + it / 16f * 0.5f to mirrored(on(it)) }
     keyed(
-        setOf(Muscle.SHOULDERS, Muscle.LEGS), 8f, loop.dropLast(1) + other.dropLast(1),
+        setOf(Muscle.SHOULDERS, Muscle.LEGS), 10f, first + second,
         target = V(0f, 0.85f, 0.1f), height = 0.6f, zoom = 3.6f, start = 0.6f, swing = 0.8f,
     ) { _, body ->
         val x = if (body.legs(1f, V(0f, 0f, 0f)).ankle.y > 0.3f) 0.1f else -0.1f
