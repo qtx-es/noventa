@@ -41,4 +41,17 @@ internal val X3_PROXY: Map<String, String> = mapOf(
     "3.4 Run" to "Squat Runs",
     "Long Jump Sprint" to "Squat Runs",
     "Plyo Line Push-Ups" to "Side-to-Side Push-Ups",
+    // The Challenge, and the last set of the sessions
+    "Wide Pull-Up" to "Wide Front Pull-Ups",
+    "Standard Push-Up" to "Standard Push-Ups",
+    "Chin-Up" to "Reverse Grip Chin-Ups",
+    "Military Push-Up" to "Military Push-Ups",
+    "Close Grip Pull-Up" to "Closed Grip Overhand Pull-Ups",
+    "Wide Push-Up" to "Wide Fly Push-Ups",
+    "Vaulter Pull-Up" to "Wide Front Pull-Ups",
+    "Staggered Push-Up" to "Stacked Foot / Staggered Hands Push-Ups",
+    "Burnout" to "Squat Runs",
+    "Push-Ups" to "Standard Push-Ups",
+    "Pull-Ups" to "Wide Front Pull-Ups",
+    "Standard Pull-Ups" to "Wide Front Pull-Ups",
 )
