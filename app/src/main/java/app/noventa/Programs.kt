@@ -192,7 +192,7 @@ private val X2_WORKOUTS = listOf(
 )
 
 /** Sessions logged set by set whose exercises are not drawn yet; each leaves the list when it is. */
-val UNDRAWN = setOf("x2total", "x2bp", "x2cbb", "x2sa", "x2base", "x2cst", "x2vs")
+val UNDRAWN = setOf("x2bp", "x2cbb", "x2sa", "x2base", "x2cst", "x2vs")
 
 val WORKOUTS: Map<String, Workout> = (listOf(
     Workout("cb", "Chest & Back", "C&B", chestBack),

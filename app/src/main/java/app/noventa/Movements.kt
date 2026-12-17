@@ -326,7 +326,7 @@ private val pedals = listOf(pedal(out, drawn), pedal(under, over), pedal(drawn, 
 
 // --- All of them, by the name of the exercise ---
 
-internal val FIGURES: Map<String, Figure> by lazy { chest + back + shoulders + triceps + biceps + legsAndCalves + abs + core + x2Core }
+internal val FIGURES: Map<String, Figure> by lazy { chest + back + shoulders + triceps + biceps + legsAndCalves + abs + core + x2Core + x2TotalBody }
 
 private val chest get() = mapOf(
     "Standard Push-Ups" to pushUp(1f),
@@ -995,3 +995,19 @@ private fun engine(side: Int): Pose {
         else -> pose.copy(knee = at(44, 78), knee2 = at(56, 78))
     }
 }
+
+/** X2 Total Body drawn from the nearest figures that already exist, until each has its own. */
+private val x2TotalBody get() = mapOf(
+    "1-Arm Chest Press" to chest.getValue("Standard Push-Ups"),
+    "4-Position Pull-Up" to back.getValue("Wide Front Pull-Ups"),
+    "Push-Up Side Arm Balance" to chest.getValue("One-Arm Balance Push-Ups"),
+    "Switch Lunge Press" to legsAndCalves.getValue("Lunge Kickback Curl Press"),
+    "Warrior 3 Kickback" to triceps.getValue("Two-Arm Tricep Kickbacks"),
+    "Warrior 3 Curl" to biceps.getValue("Standing Bicep Curls"),
+    "Boing Push-Up" to chest.getValue("Decline Push-Ups"),
+    "Crunchy Lever Pull-Up" to back.getValue("Wide Front Pull-Ups"),
+    "Mule Kick Burpee" to chest.getValue("Plank to Chaturanga Run"),
+    "Swimmer's Curl Press in Half Chair" to shoulders.getValue("Deep Swimmer's Presses"),
+    "Balance Kickback on Stability Ball" to triceps.getValue("Two-Arm Tricep Kickbacks"),
+    "Rocket Launcher Preacher Curl" to biceps.getValue("Crouching Cohen Curls"),
+)
