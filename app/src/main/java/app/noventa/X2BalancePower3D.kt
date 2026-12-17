@@ -112,7 +112,7 @@ private val oneLegPlyoSquatReach = run {
     )
     val drive = arms(V(0.2f, 0.98f, 0.04f), V(-0.06f, 1f, 0.02f), V(1f, 0f, 0f), V(1f, 0f, 0f), Grip.FIST)
     fun free(y: Float, z: Float, bent: Float) = Leg(V(-0.1f, y, z), V(0f, 1f, bent), V(0f, -0.08f, 0.06f))
-    val stand = upright(V(0f, 0.89f, 0f), arms = BP_FISTS, legs = legs(foot(0.1f, 0f, 0.05f), free(0.2f, -0.35f, 0.3f)))
+    val stand = upright(V(0f, 0.89f, 0f), arms = BP_FISTS, legs = legs(foot(0.1f, 0f, 0.05f), Leg(V(-0.1f, 0.2f, -0.35f), V(0f, -0.2f, 1f), V(0f, -0.08f, 0.06f))))
     val squat = upright(
         V(0f, 0.62f, -0.3f), lean = 60f, arms = reach,
         legs = legs(foot(0.1f, 0f, 0.05f), Leg(V(-0.1f, 0.5f, -1.0f), V(0f, -1f, 0f), V(0f, -0.08f, 0.06f))),
