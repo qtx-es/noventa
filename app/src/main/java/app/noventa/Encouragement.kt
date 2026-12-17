@@ -88,9 +88,9 @@ private fun shotAt(t: Float): Shot {
     val roam = ((t - SLAM) / (END - SLAM)).coerceIn(0f, 1f)
     val angle = if (t < SLAM) 0.35f - 0.15f * closing else 0.2f - 0.55f * roam
     return Shot(
-        V(shake, 0.85f + 0.45f * closing, 0f),
-        height = 0.1f + 0.25f * closing,
-        zoom = 3.6f + 4.4f * closing,
+        V(shake, 1.2f + 0.1f * closing, 0f),
+        height = 0.3f + 0.05f * closing,
+        zoom = 6.8f + 1.2f * closing,
         angle = angle,
     )
 }
