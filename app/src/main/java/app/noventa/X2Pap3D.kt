@@ -92,9 +92,10 @@ private val tonysTriangle = run {
         arms = { s, _ -> Arm(V(s * 0.28f, PALM, 0.2f), V(s * 0.5f, -0.2f, -0.3f), Grip.FLOOR, V(s * 0.2f, 0f, 1f)) },
         legs = { s, _ -> Leg(V(s * 0.1f, 0.17f, -0.78f), V(0f, 1f, 0.1f), V(0f, -0.02f, 0.09f)) },
     )
-    val half = keys.map { it.first * 0.44f to it.second } + (0.5f to onBack) +
-        keys.map { 0.56f + it.first * 0.44f to mirrored(it.second) }
-    x3Floor(PAP_LEGS, 5f, half, start = 1.2f)
+    // The same roll over the back both ways: A, back, B, back, and round again.
+    val half = listOf(0f to onBack) + keys.map { 0.07f + it.first * 0.4f to it.second } + (0.53f to onBack) +
+        keys.map { 0.6f + it.first * 0.4f to mirrored(it.second) }
+    x3Floor(PAP_LEGS, 6f, half, start = 1.2f)
 }
 
 /** A squat that turns to take the ball down to the outside of the opposite foot. */
