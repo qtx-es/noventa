@@ -115,7 +115,7 @@ private val oneLegPlyoSquatReach = run {
     val stand = upright(V(0f, 0.89f, 0f), arms = BP_FISTS, legs = legs(foot(0.1f, 0f, 0.05f), free(0.2f, -0.35f, 0.3f)))
     val squat = upright(
         V(0f, 0.62f, -0.3f), lean = 60f, arms = reach,
-        legs = legs(foot(0.1f, 0f, 0.05f), Leg(V(-0.1f, 0.5f, -0.78f), V(0f, -1f, 0f), V(0f, -0.08f, 0.06f))),
+        legs = legs(foot(0.1f, 0f, 0.05f), Leg(V(-0.1f, 0.5f, -1.0f), V(0f, -1f, 0f), V(0f, -0.08f, 0.06f))),
     )
     val jump = upright(
         V(0f, 1.15f, 0f), arms = drive,
