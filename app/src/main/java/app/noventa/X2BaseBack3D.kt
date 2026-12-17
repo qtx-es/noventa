@@ -111,45 +111,48 @@ private val chairJump = run {
     )
 }
 
-/** A quarter squat, then a jump with a half turn, and back again the other way. */
+/**
+ * A wide, low stance with the arms out like a surfer, then jumps that turn half way round each time,
+ * always the same way, so the figure faces the other side after the first jump and the front again after the second.
+ */
 private val surferSpin = run {
     fun crouch(twist: Float) = upright(
-        V(0f, 0.55f, -0.05f), lean = 20f, twist = twist, arms = OUT_WIDE,
-        legs = { side, _ -> Leg(V(side * 0.22f, 0.08f, 0f), V(side * 0.6f, 0f, 1f), V(side * 0.04f, -0.035f, 0.13f)) },
+        V(0f, 0.6f, -0.04f), lean = 12f, twist = twist, arms = OUT_WIDE,
+        legs = { side, _ -> Leg(V(side * 0.3f, 0.08f, 0f), V(side * 0.5f, 0f, 1f), V(side * 0.04f, -0.035f, 0.13f)) },
     )
     fun air(twist: Float) = upright(
-        V(0f, 1.05f, 0f), twist = twist, arms = OUT_WIDE,
-        legs = { side, _ -> Leg(V(side * 0.18f, 0.32f, 0f), V(side * 0.5f, 0f, 1f), V(0f, -0.1f, 0.04f)) },
+        V(0f, 1.0f, 0f), twist = twist, arms = OUT_WIDE,
+        legs = { side, _ -> Leg(V(side * 0.22f, 0.3f, 0f), V(side * 0.4f, 0f, 1f), V(0f, -0.1f, 0.04f)) },
     )
-    jumping(
-        setOf(Muscle.LEGS, Muscle.CALVES), 4.5f,
+    keyed(
+        setOf(Muscle.LEGS, Muscle.CALVES), 3.2f,
         listOf(
-            0f to crouch(0f), 0.1f to crouch(0f), 0.18f to air(60f), 0.24f to air(120f), 0.3f to crouch(180f), 0.45f to crouch(180f),
-            0.5f to air(120f), 0.56f to air(60f), 0.62f to crouch(0f), 0.8f to crouch(0f), 0.9f to crouch(0f),
+            0f to crouch(0f), 0.12f to crouch(0f), 0.25f to air(90f), 0.37f to crouch(180f),
+            0.5f to crouch(180f), 0.62f to air(270f), 0.75f to crouch(360f), 0.88f to crouch(360f),
         ),
-        swing = 0.5f,
+        target = V(0f, 0.7f, 0f), height = 0.8f, zoom = 3.3f, start = 0.4f, swing = 0.4f,
     )
 }
 
-/** Down into a deep squat with the hands near the floor, then up with the knees pulled to the chest. */
+/** Hands near the floor in a deep squat, then a pop up with the knees pulled to the chest, and straight back down. */
 private val jackInTheBoxKneeTuck = run {
     fun squat() = upright(
         V(0f, 0.36f, -0.2f), lean = 55f, arms = { side, _ -> handsDown(side, 0.34f) },
         legs = { side, _ -> Leg(V(side * 0.17f, 0.08f, 0.05f), V(side * 0.3f, 0f, 1f), V(0f, -0.035f, 0.13f)) },
     )
+    val launch = upright(
+        V(0f, 0.9f, -0.05f), arms = EMPTY_UP,
+        legs = { side, _ -> Leg(V(side * 0.12f, 0.22f, 0f), V(0f, 0.2f, 1f), V(0f, -0.1f, 0.04f)) },
+    )
     val tuck = upright(
-        V(0f, 1.0f, 0f), lean = 15f, arms = ON_THE_SHINS,
-        legs = { side, _ -> Leg(V(side * 0.12f, 0.62f, 0.12f), V(0f, 1f, 0.3f), V(0f, -0.1f, 0.05f)) },
+        V(0f, 1.15f, -0.05f), lean = 10f, arms = ON_THE_SHINS,
+        legs = { side, _ -> Leg(V(side * 0.13f, 0.72f, 0.2f), V(0f, 1f, 0.4f), V(0f, -0.1f, 0.05f)) },
     )
-    val stand = upright(V(0f, 0.89f, 0f), arms = hanging(Grip.FIST), legs = feet(0.14f))
-    val land = upright(
-        V(0f, 0.55f, -0.1f), lean = 30f, arms = hanging(Grip.FIST),
-        legs = { side, _ -> Leg(V(side * 0.17f, 0.08f, 0.05f), V(side * 0.3f, 0f, 1f), V(0f, -0.035f, 0.13f)) },
-    )
-    jumping(
-        setOf(Muscle.LEGS, Muscle.ABS), 4f,
-        listOf(0f to stand, 0.12f to squat(), 0.3f to squat(), 0.38f to tuck, 0.5f to land, 0.62f to squat(), 0.8f to squat(), 0.88f to tuck, 0.96f to stand),
-    )
+    val reps = (0 until 3).flatMap { i ->
+        val t = i * 0.33f
+        listOf(t to squat(), t + 0.1f to squat(), t + 0.15f to launch, t + 0.2f to tuck, t + 0.26f to launch, t + 0.3f to squat())
+    }
+    jumping(setOf(Muscle.LEGS, Muscle.ABS), 6f, reps)
 }
 
 internal val x2BaseBackScenes = mapOf(
