@@ -326,7 +326,7 @@ private val pedals = listOf(pedal(out, drawn), pedal(under, over), pedal(drawn, 
 
 // --- All of them, by the name of the exercise ---
 
-internal val FIGURES: Map<String, Figure> by lazy { chest + back + shoulders + triceps + biceps + legsAndCalves + abs + core + x2Core + x2TotalBody + x2ShouldersArms + x2BaseBack }
+internal val FIGURES: Map<String, Figure> by lazy { chest + back + shoulders + triceps + biceps + legsAndCalves + abs + core + x2Core + x2TotalBody + x2ShouldersArms + x2BaseBack + x2ChestShouldersTris }
 
 private val chest get() = mapOf(
     "Standard Push-Ups" to pushUp(1f),
@@ -1035,4 +1035,20 @@ private val x2BaseBack get() = mapOf(
     "Surfer Spin" to legsAndCalves.getValue("Super Skaters"),
     "Kippy Cross Fugly Pull" to back.getValue("Max Rep Pull-Ups"),
     "Jack-in-the-Box Knee Tuck" to legsAndCalves.getValue("Deadlift Squats"),
+)
+
+/** X2 Chest + Shoulders + Tris drawn from the nearest figures that already exist, until each has its own. */
+private val x2ChestShouldersTris get() = mapOf(
+    "Chattarocker Push-Up" to chest.getValue("Standard Push-Ups"),
+    "Strip Press 1" to shoulders.getValue("Alternating Shoulder Presses"),
+    "Strip Press 2" to shoulders.getValue("Alternating Shoulder Presses"),
+    "Strip Press 3" to shoulders.getValue("Alternating Shoulder Presses"),
+    "Tricep Extension on Stability Ball" to triceps.getValue("Lying Tricep Extensions"),
+    "3-Ball Extravaganza" to chest.getValue("Decline Push-Ups"),
+    "Callahan Press, Left Leg" to shoulders.getValue("Alternating Shoulder Presses"),
+    "Callahan Press, Right Leg" to shoulders.getValue("Alternating Shoulder Presses"),
+    "Iron Man Kickback" to triceps.getValue("Two-Arm Tricep Kickbacks"),
+    "Push-Up Side Arm Balance" to chest.getValue("One-Arm Balance Push-Ups"),
+    "X2 Circle Fly" to shoulders.getValue("Two-Angle Shoulder Flys"),
+    "3-Ball Dip" to triceps.getValue("Chair Dips"),
 )

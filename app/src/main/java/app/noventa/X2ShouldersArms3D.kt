@@ -10,11 +10,11 @@ import kotlin.math.sin
  */
 
 private val SA_BALL_COLOR = Color(0xFF2F6FD0)
-private val SA_BOX_COLOR = Color(0xFFB4321F)
+internal val SA_BOX_COLOR = Color(0xFFB4321F)
 private const val SA_BALL = 0.3f
 
 /** The height of the box the front foot rests on: the sole sits on it, the ankle 0.08 above. */
-private const val BOX_TOP = 0.34f
+internal const val BOX_TOP = 0.34f
 
 private val SA_HANG = hanging(Grip.DUMBBELL)
 private val SA_CURLED = arms(V(0.2f, -1f, 0.12f), V(0.16f, 0.82f, 0.55f), V(1f, 0f, 0f), V(0f, 0f, -1f))
