@@ -53,7 +53,14 @@ private val oneArmChestPress = run {
 
 // --- Pull-ups ---
 
-private fun onTheBar(apart: Float, grip: Grip, wide: Float, forward: Float, rise: Float, tuck: Float = 0f): Body {
+/**
+ * Hanging from the bar by [apart] hands and pulled up [rise] of the way. The knees tuck by [tuck], the legs
+ * open by [spread], and [pike] lifts them straight out in front (a V) or, when negative, swings them behind.
+ */
+internal fun onTheBar(
+    apart: Float, grip: Grip, wide: Float, forward: Float, rise: Float,
+    tuck: Float = 0f, spread: Float = 0f, pike: Float = 0f,
+): Body {
     val drop = sqrt((0.605f * 0.605f - (apart - 0.2f) * (apart - 0.2f)).coerceAtLeast(0f))
     val neck = mix(V(0f, BAR - drop + 0.03f, -0.03f), V(0f, 2.2f, -0.16f), rise)
     val lean = 0.04f + 0.28f * rise
@@ -62,15 +69,19 @@ private fun onTheBar(apart: Float, grip: Grip, wide: Float, forward: Float, rise
         neck, neck - up * TORSO, V(0f, sin(lean), cos(lean)), neck + V(0f, 0.21f, -0.01f),
         arms = { side, _ -> Arm(V(side * apart, BAR, 0f), V(side * wide, -1f, forward), grip) },
         legs = { side, joint ->
-            val knee = joint + V(side * 0.01f, -0.96f, 0.28f).unit() * THIGH
-            val ankle = knee + V(-side * 0.06f, -0.45f, -0.9f).unit() * SHIN
+            val knee = joint + V(side * (0.01f + 0.6f * spread), -0.96f, 0.28f).unit() * THIGH
+            val ankle = knee + V(side * (spread * 1.1f - 0.06f), -0.45f, -0.9f).unit() * SHIN
             val tucked = joint + V(side * 0.03f, -0.28f, 0.12f)
-            Leg(mix(ankle, tucked, tuck), V(0f, 0.6f * tuck, 1f), V(0f, -0.1f, -0.04f))
+            val level = joint + V(side * 0.04f, 0.1f, 0.8f)
+            val behind = joint + V(side * 0.03f, -0.6f, -0.55f)
+            val low = mix(ankle, tucked, tuck)
+            val ankleNow = if (pike >= 0f) mix(low, level, pike) else mix(low, behind, -pike)
+            Leg(ankleNow, V(0f, 0.6f * tuck + 0.5f * pike.coerceAtLeast(0f), 1f), V(0f, -0.1f, -0.04f))
         },
     )
 }
 
-private fun pulling(period: Float, keys: List<Pair<Float, Body>>) = keyed(
+internal fun pulling(period: Float, keys: List<Pair<Float, Body>>) = keyed(
     PULL, period, keys, target = V(0f, 1.33f, 0f), height = 0.55f, zoom = 2.95f, start = 2.5f,
     props = { _, _ -> bar(BAR) },
 )

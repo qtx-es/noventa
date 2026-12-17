@@ -326,7 +326,7 @@ private val pedals = listOf(pedal(out, drawn), pedal(under, over), pedal(drawn, 
 
 // --- All of them, by the name of the exercise ---
 
-internal val FIGURES: Map<String, Figure> by lazy { chest + back + shoulders + triceps + biceps + legsAndCalves + abs + core + x2Core + x2TotalBody + x2ShouldersArms }
+internal val FIGURES: Map<String, Figure> by lazy { chest + back + shoulders + triceps + biceps + legsAndCalves + abs + core + x2Core + x2TotalBody + x2ShouldersArms + x2BaseBack }
 
 private val chest get() = mapOf(
     "Standard Push-Ups" to pushUp(1f),
@@ -1021,4 +1021,18 @@ private val x2ShouldersArms get() = mapOf(
     "Crazy Eight" to shoulders.getValue("Weighted Circles"),
     "Y-T Fly" to shoulders.getValue("Y-Presses"),
     "Rocket Launcher Tricep Kickback" to triceps.getValue("Two-Arm Tricep Kickbacks"),
+)
+
+/** X2 Base + Back drawn from the nearest figures that already exist, until each has its own. */
+private val x2BaseBack get() = mapOf(
+    "No Kip Pull-Up" to back.getValue("Wide Front Pull-Ups"),
+    "Plyo Frog Squat" to legsAndCalves.getValue("Calf-Raise Squats"),
+    "Wide Leg Close Grip Chin-Up" to back.getValue("Chin-Ups"),
+    "Chair Jump" to legsAndCalves.getValue("Chair Salutations"),
+    "Chin Pull" to back.getValue("Chin-Ups"),
+    "Plyo Lunge Press" to legsAndCalves.getValue("Lunge Kickback Curl Press"),
+    "V Pull-Up" to back.getValue("Closed Grip Overhand Pull-Ups"),
+    "Surfer Spin" to legsAndCalves.getValue("Super Skaters"),
+    "Kippy Cross Fugly Pull" to back.getValue("Max Rep Pull-Ups"),
+    "Jack-in-the-Box Knee Tuck" to legsAndCalves.getValue("Deadlift Squats"),
 )
