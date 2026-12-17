@@ -49,34 +49,41 @@ private val chinUpCircleCrunch = run {
     )
 }
 
-/** On a forearm and the side of the foot, the top arm and leg reaching away, then brought together and over to the other side. */
-private val flipFlopCrunch = run {
-    fun side(side: Float, reach: Float): Body {
-        val base = sidePlank(side, V(side * 0.03f, 0.6f, 0f))
-        val hip = base.hip
-        val toward = V(0f, 0.12f, 0f)
-        return Body(
-            base.neck, hip, base.front, base.head,
-            arms = { s, shoulder ->
-                if (s == side) Arm(shoulder + mix(V(side * 0.03f, 0.6f, 0.05f), V(-side * 0.1f, 0.2f, 0.45f), 1f - reach), V(0f, 0.2f, -1f), Grip.FIST, V(0f, 0f, 1f))
-                else base.arms(s, shoulder)
-            },
-            legs = { s, joint ->
-                if (s == side) {
-                    // Out to the side and up, or the knee in under the elbow.
-                    val out = hip + V(0f, 0.5f, -0.62f)
-                    val tucked = hip + V(-side * 0.02f, 0.25f, 0.12f) + toward
-                    Leg(mix(tucked, out, reach), base.front, V(-side * 0.09f, -0.02f, 0f))
-                } else base.legs(s, joint)
-            },
-        )
-    }
-    val plankTop = plank(0.62f)
-    x3Floor(
-        TS_PUSH_CORE, 10f,
-        listOf(0f to side(1f, 1f), 0.14f to side(1f, 1f), 0.26f to side(1f, 0f), 0.36f to side(1f, 1f), 0.5f to plankTop, 0.6f to side(-1f, 1f), 0.72f to side(-1f, 0f), 0.84f to side(-1f, 1f)),
-        start = 1.4f,
+/**
+ * From a forearm plank, up onto one forearm and the side of the foot, the top arm and leg reaching away, then the
+ * elbow and the knee brought together in front; and back down through the plank to do the other side.
+ * [reach] is 1 with the arm and leg out and 0 with the elbow to the knee.
+ */
+private fun flipFlopSide(reach: Float): Body {
+    val s = 0.36f
+    val c = 0.933f
+    val up = V(0f, s, c)
+    val right = V(0f, c, -s)
+    val hip = V(0f, 0.1f + 0.82f * s, 0f)
+    val neck = hip + up * TORSO
+    val top = neck + right * 0.2f
+    val low = hip - up * 0.82f
+    val way = up * -cos(rad(45f)) + right * sin(rad(45f))
+    return Body(
+        neck, hip, V(1f, 0f, 0f), neck + up * 0.2f,
+        arms = { side, shoulder ->
+            if (side < 0) Arm(V(0.02f, PALM, shoulder.z + 0.22f), V(0f, -1f, -0.3f), Grip.FLOOR, V(0f, 0f, 1f))
+            else Arm(mix(top + V(0.08f, 0.1f, 0.16f), top + V(0f, 0.35f, 0.5f), reach), mix(V(1f, -0.4f, 0f), V(-0.4f, 0.3f, -0.6f), reach), Grip.FIST, V(0f, 0f, 1f))
+        },
+        legs = { side, _ ->
+            if (side > 0) Leg(mix(hip + V(0.26f, -0.04f, -0.28f), hip + way * 0.82f, reach), V(1f, 0.2f, 0.4f), V(0.09f, 0f, 0f))
+            else Leg(V(0f, low.y + 0.04f, low.z), V(1f, 0f, 0.1f), V(0.09f, -0.02f, 0f))
+        },
     )
+}
+
+private val flipFlopCrunch = run {
+    val plank = plank(0.37f, arms = { s, sh -> Arm(V(s * 0.2f, PALM, sh.z + 0.31f), V(s * 0.05f, -0.5f, -1f), Grip.FLOOR, V(0f, 0f, 1f)) })
+    val keys = listOf(
+        0f to plank, 0.12f to flipFlopSide(1f), 0.24f to flipFlopSide(0f), 0.34f to flipFlopSide(1f),
+        0.46f to flipFlopSide(0f), 0.56f to flipFlopSide(1f), 0.72f to flipFlopSide(0f), 0.86f to flipFlopSide(1f), 0.97f to plank,
+    )
+    x3Floor(TS_PUSH_CORE, 10f, x3BothSides(keys), start = 1.4f)
 }
 
 /** A push-up that ends in a jump of the hands off the floor. */
