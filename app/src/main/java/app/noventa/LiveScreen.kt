@@ -1,6 +1,8 @@
 package app.noventa
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -24,7 +26,11 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.Modifier
@@ -49,10 +55,18 @@ fun LiveScreen(model: TrackViewModel, date: LocalDate, workout: Workout, onClose
         }.coerceAtLeast(0),
     ) { steps.size }
     val scope = rememberCoroutineScope()
+    // Nothing done yet in this session: it opens with a word of encouragement.
+    var cheering by remember {
+        mutableStateOf(steps.all {
+            val set = model.data.entry(date, setKey(workout, it.exercise, it.round))
+            set.reps.isBlank() && set.left.isBlank()
+        })
+    }
     fun go(page: Int) = scope.launch { pager.animateScrollToPage(page) }
     BackHandler(onBack = onClose)
 
     val short = isShort()
+    Box(Modifier.fillMaxSize()) {
     Column(Modifier.fillMaxSize().imePadding().padding(horizontal = 12.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             TextButton(onClick = onClose, modifier = if (short) Modifier.height(36.dp) else Modifier) { Text("‹ " + context.workoutName(workout.id)) }
@@ -169,5 +183,21 @@ fun LiveScreen(model: TrackViewModel, date: LocalDate, workout: Workout, onClose
             if (beside) Buttons(Modifier.align(Alignment.BottomEnd).fillMaxWidth(0.45f))
         }
         if (!beside) Buttons(Modifier.fillMaxWidth())
+    }
+    if (cheering) {
+        Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).clickable { cheering = false }) {
+            ExerciseFigure3D(ENCOURAGEMENT, color, Modifier.fillMaxSize(), turnable = false)
+            Text(
+                stringResource(R.string.live_cheer),
+                Modifier.align(Alignment.TopCenter).padding(top = 72.dp, start = 24.dp, end = 24.dp),
+                style = MaterialTheme.typography.headlineLarge,
+                color = MaterialTheme.colorScheme.onBackground,
+                textAlign = TextAlign.Center,
+            )
+            Button(onClick = { cheering = false }, Modifier.align(Alignment.BottomCenter).padding(24.dp).fillMaxWidth().height(56.dp)) {
+                Text(stringResource(R.string.next))
+            }
+        }
+    }
     }
 }
