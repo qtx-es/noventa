@@ -46,7 +46,11 @@ private const val SLAM = 1.5f
 private const val WORDS = 0.05f
 private const val EACH = 0.45f
 private const val WORD_COUNT = 7
-private const val END = WORDS + WORD_COUNT * EACH + 0.2f
+// A breath between BEST and AND.
+private const val PAUSE = 0.45f
+private fun startOf(word: Int) = WORDS + word * EACH + if (word >= 3) PAUSE else 0f
+private const val END_AFTER = 0.2f
+private val END = startOf(WORD_COUNT) + END_AFTER
 
 private fun easeOut(u: Float) = 1f - (1f - u.coerceIn(0f, 1f)).pow(2)
 
@@ -137,11 +141,11 @@ internal fun Encouragement(color: Color, onDone: () -> Unit) {
         ExerciseFigure3D(ENCOURAGEMENT, color, Modifier.fillMaxSize(), turnable = false)
 
         words.forEachIndexed { i, word ->
-                val u = t - (WORDS + i * EACH)
+                val u = t - startOf(i)
                 if (u < 0f) return@forEachIndexed
                 // In from the distance with a bounce, then on through the camera as the next one comes.
                 val arrive = (u / 0.34f).coerceIn(0f, 1f)
-                val leave = ((u - EACH) / 0.35f).coerceIn(0f, 1f)
+                val leave = ((t - startOf(i + 1)) / 0.35f).coerceIn(0f, 1f)
                 if (leave >= 1f) return@forEachIndexed
                 val size = (0.03f + 0.97f * easeOutBack(arrive)) * (1f + 2.2f * leave * leave)
                 Slab(
