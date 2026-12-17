@@ -42,7 +42,6 @@ import kotlin.math.sin
 internal const val ENCOURAGEMENT = "Do your best"
 
 // The timeline, in seconds: the camera closes in on the figure, and as the fists cross the first word lands.
-private const val SLAM = 1.5f
 private const val WORDS = 0.05f
 private const val EACH = 0.45f
 private const val WORD_COUNT = 6
@@ -53,6 +52,9 @@ private fun startOf(word: Int) = WORDS + word * EACH + if (word >= 3) PAUSE else
 private const val LAST_HOLD = 1f
 private const val END_AFTER = 0.2f + LAST_HOLD
 private val END = startOf(WORD_COUNT) + END_AFTER
+
+// The fists cross as FORGET lands.
+private val SLAM = startOf(3)
 
 private fun easeOut(u: Float) = 1f - (1f - u.coerceIn(0f, 1f)).pow(2)
 
