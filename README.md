@@ -17,6 +17,12 @@ your own.</p>
 
 <p align="center"><sub>Independent project, not affiliated with, sponsored or endorsed by BODi (Beachbody). Screenshots use made-up data.</sub></p>
 
+## ✨ New in 2.3
+
+- **A short opening for live sessions.** When you start a workout and nothing has been done yet, the figure
+  crosses its fists into an X while the camera comes round to face it, and "Do your best and forget the rest"
+  lands word by word. Tap anywhere or Skip to go straight to the first exercise.
+
 ## ✨ New in 2.2
 
 - **X2 P.A.P. Lower and P.A.P. Upper** are now logged set by set from the videos and drawn in 3D: the step-ups onto
