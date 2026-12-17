@@ -1,5 +1,8 @@
 package app.noventa
 
+import kotlin.math.cos
+import kotlin.math.sin
+
 /* P90X3 Agility X in three dimensions: footwork and jumps, the figure looking towards +z. */
 
 /** A jump from a squat with the arms thrown up, landing back in the squat and holding it. */
@@ -26,38 +29,80 @@ private val yLunges = run {
     x3Stand(X3_LEGS, 7f, keys, start = 0.9f)
 }
 
-/** A jump squat from a split stance, the legs changing nothing: the same foot is ahead each time. */
+/**
+ * On one leg: hinged forward to touch the floor beside the foot, the other leg trailing behind and the other arm
+ * swung back, then straight up in a jump and down into the touch again. Both feet are down between the two sides.
+ */
 private val joelJumpSquats = run {
-    fun air() = upright(V(0f, 1.0f, 0f), arms = X3_OVERHEAD, legs = { side, _ -> x3Dangle(side * 0.1f, 0.35f, if (side > 0) 0.3f else -0.3f) })
-    val keys = listOf(0f to x3Lunge(1f, 1f, X3_BACK), 0.12f to x3Lunge(1f, 1f, X3_BACK), 0.3f to air(), 0.46f to x3Lunge(1f, 1f, X3_BACK), 0.6f to x3Lunge(1f, 1f, X3_BACK))
-    x3Stand(X3_PLYO, 4f, x3BothSides(keys), start = 0.9f, swing = 0.8f)
+    val reach = arms(V(0.1f, -1f, 0.35f), V(0.05f, -1f, 0.3f), grip = Grip.FIST)
+    val swing = arms(V(0.3f, -0.3f, -0.9f), V(0.2f, -0.2f, -0.9f), grip = Grip.FIST)
+    val rest = upright(V(0f, 0.89f, 0f), arms = X3_FISTS, legs = feet(0.1f, 0f, 0.05f))
+    fun hinge(touch: Float) = upright(
+        V(0.09f * touch, mix(0.89f, 0.55f, touch), mix(0f, -0.2f, touch)), lean = 70f * touch, arms = each(reach, swing),
+        legs = legs(
+            foot(0.09f * touch + 0.1f * (1f - touch), 0f, 0.05f),
+            Leg(mix(V(-0.1f, 0.08f, 0.05f), V(-0.09f, 0.42f, -0.9f), touch), mix(V(0f, 0.3f, 1f), V(0f, -1f, 0f), touch), mix(V(0f, -0.035f, 0.07f), V(0f, -0.1f, -0.05f), touch)),
+        ),
+    )
+    val down = hinge(1f)
+    val air = upright(V(0f, 1.0f, 0f), arms = X3_OVERHEAD, legs = { side, _ -> x3Dangle(side * 0.1f, 0.35f, if (side > 0) 0.2f else -0.2f) })
+    val keys = listOf(0f to rest, 0.06f to rest, 0.16f to down, 0.2f to down, 0.32f to air, 0.44f to down, 0.48f to down, 0.58f to air, 0.7f to down, 0.74f to down, 0.86f to rest, 0.94f to rest)
+    x3Stand(X3_PLYO, 8f, x3BothSides(keys), start = 0.9f, swing = 0.8f, flow = true)
 }
 
-/** Skating from foot to foot: on one leg, the other crossed behind to tap its toe, the body leaning forward. */
+/**
+ * Skating from line to line: a leap sideways on to one leg, the other crossed behind to tap its toe, the body leaning
+ * forward and the arms swinging across. The two lines on the floor are where the feet land.
+ */
 private val toeTapSkater = run {
-    fun on(side: Float, x: Float, lean: Float): Body = upright(
-        V(x, 0.78f, 0.02f), lean = lean, arms = each(arms(V(0.3f, -0.6f, 0.7f), V(0.2f, -0.7f, 0.65f), grip = Grip.FIST), arms(V(0.3f, -0.4f, -0.8f), V(0.1f, -0.9f, -0.4f), grip = Grip.FIST)).let { if (side > 0) it else each(arms(V(0.3f, -0.4f, -0.8f), V(0.1f, -0.9f, -0.4f), grip = Grip.FIST), arms(V(0.3f, -0.6f, 0.7f), V(0.2f, -0.7f, 0.65f), grip = Grip.FIST)) },
+    val across = arms(V(0.3f, -0.6f, 0.7f), V(0.2f, -0.7f, 0.65f), grip = Grip.FIST)
+    val behind = arms(V(0.3f, -0.4f, -0.8f), V(0.1f, -0.9f, -0.4f), grip = Grip.FIST)
+    fun on(side: Float, x: Float): Body = upright(
+        V(x, 0.78f, 0.02f), lean = 25f, arms = if (side > 0) each(across, behind) else each(behind, across),
         legs = { s, _ -> if (s == side) foot(x, 0f, 0.05f) else tiptoe(x - side * 0.35f, -0.35f, 0.04f, 0.1f).let { Leg(it.ankle, V(0f, -0.2f, 1f), it.toe) } },
     )
-    val left = on(1f, 0.3f, 25f)
-    val right = on(-1f, -0.3f, 25f)
-    x3Stand(X3_LEGS, 3f, evenly(left, left, right, right), start = 0.5f)
+    // The leap: both feet off the floor, the push-off leg trailing and the landing leg reaching.
+    fun leap(towards: Float): Body = upright(
+        V(0f, 0.9f, 0.02f), lean = 25f, arms = each(across, behind),
+        legs = { s, _ -> if (s == towards) foot(0.3f * towards, 0f, 0.05f, 0.14f) else Leg(V(-0.3f * towards, 0.22f, -0.35f), V(0f, -0.2f, 1f), V(0f, -0.1f, 0.05f)) },
+    )
+    val left = on(1f, 0.3f)
+    val right = on(-1f, -0.3f)
+    x3Stand(
+        X3_LEGS, 3f, listOf(0f to left, 0.12f to left, 0.25f to leap(-1f), 0.38f to right, 0.62f to right, 0.75f to leap(1f), 0.88f to left),
+        start = 0.5f, flow = true,
+        props = { _, _ -> floorLine(V(0.3f, 0f, -0.7f), V(0.3f, 0f, 0.7f)); floorLine(V(-0.3f, 0f, -0.7f), V(-0.3f, 0f, 0.7f)) },
+    )
 }
 
-/** Shuffling sideways, low and quick, between two lines. */
+/** Shuffling sideways, low and quick, the elbows bent and the fists up. */
 private val nearAndFarrs = run {
-    x3Stand(X3_PLYO, 3f, evenly(x3Ready(0.3f), x3Ready(0.3f, 0.6f), x3Ready(-0.3f), x3Ready(-0.3f, 0.6f)), start = 0.4f)
+    fun low(x: Float, deep: Float, leftForward: Boolean) = upright(
+        V(x, mix(0.89f, 0.45f, deep), -0.3f * deep), lean = 40f * deep, arms = x3Pump(leftForward),
+        legs = { side, _ -> tiptoe(x + side * 0.22f, 0f, 0.04f, 0.25f) },
+    )
+    x3Stand(X3_PLYO, 3f, evenly(low(0.3f, 0.5f, true), low(0.3f, 0.6f, false), low(-0.3f, 0.5f, true), low(-0.3f, 0.6f, false)), start = 0.4f, flow = true)
 }
 
-/** Round and round a point on the toes: a quarter turn at a time, in a crouch. */
+/** Jogging round a ring on the floor, small light strides, turning all the time to face the way it goes. */
 private val ringAroundThePosey = run {
-    fun turned(degrees: Float, depth: Float = 0.5f): Body {
-        return upright(
-            V(0f, mix(0.89f, 0.45f, depth), -0.3f * depth), lean = 40f * depth, twist = degrees, arms = X3_FORWARD,
-            legs = { side, _ -> tiptoe(side * 0.22f, 0f, 0.04f, 0.25f) },
-        )
+    val radius = 0.6f
+    val steps = 12
+    val keys = (0 until steps).map { k ->
+        val a = 2f * PI_F * k / steps
+        k / steps.toFloat() to x3Placed(x3Stride(k % 2 == 0, 0.02f, 0.45f, 12f), radius * sin(a), radius * cos(a), a + PI_F / 2f)
     }
-    x3Stand(X3_PLYO, 4f, evenly(turned(0f), turned(45f), turned(0f), turned(-45f)), start = 0.5f)
+    x3Stand(
+        X3_PLYO, 4.5f, keys, start = 0.5f, flow = true,
+        props = { _, _ ->
+            val ring = 24
+            for (i in 0 until ring) {
+                val a = 2f * PI_F * i / ring
+                val b = 2f * PI_F * (i + 1) / ring
+                floorLine(V(radius * sin(a), 0f, radius * cos(a)), V(radius * sin(b), 0f, radius * cos(b)))
+            }
+        },
+    )
 }
 
 /** In the air, the legs swung through a scissor: one forward and one back, then the other way. */
@@ -107,19 +152,21 @@ private val gumpJumpPushUps = run {
     )
 }
 
-/** Quick small steps, a foot at a time, tapping a line on the floor. */
+/** Quick small steps, a foot at a time, tapping a line on the floor in front, the arms pumping as in a run. */
 private val tapThatLine = run {
     fun tap(left: Boolean) = upright(
-        V(0f, 0.8f, -0.05f), lean = 15f, arms = X3_FORWARD,
+        V(0f, 0.8f, -0.05f), lean = 15f, arms = x3Pump(left),
         legs = { side, _ -> if ((side > 0) == left) tiptoe(side * 0.1f, 0.3f, 0.08f, 0.05f) else foot(side * 0.1f, -0.05f, 0.05f) },
     )
-    x3Stand(X3_PLYO, 1.2f, evenly(tap(true), tap(false)), start = 0.8f)
+    x3Stand(X3_PLYO, 1.2f, evenly(tap(true), tap(false)), start = 0.8f, flow = true, props = { _, _ -> floorLine(V(-0.6f, 0f, 0.36f), V(0.6f, 0f, 0.36f)) })
 }
 
-/** Jump, a knee to the chest in the air, and jump again. */
+/** Jump, a knee driven up, and jump again, the elbows bent with the fists at the chest all the way. */
 private val jumpKneeJump = run {
-    val land = x3Squat(0.5f, X3_BACK)
-    x3Stand(X3_PLYO, 3.5f, listOf(0f to land, 0.1f to land, 0.24f to x3Tuck(1.25f, X3_OVERHEAD, 0f), 0.36f to land, 0.46f to x3Tuck(1.25f, X3_FISTS, 1f), 0.58f to land, 0.7f to x3Tuck(1.25f, X3_OVERHEAD, 0f), 0.82f to land), start = 0.8f)
+    val land = x3Squat(0.5f, X3_RACK)
+    val tuck = x3Tuck(1.25f, X3_RACK, 0f)
+    val knee = x3Stride(true, 0.14f, 0.8f, 4f)
+    x3Stand(X3_PLYO, 3.5f, listOf(0f to land, 0.1f to land, 0.24f to tuck, 0.36f to land, 0.46f to knee, 0.58f to land, 0.7f to tuck, 0.82f to land), start = 0.8f)
 }
 
 /** Lunges to the corners of a triangle. */
@@ -143,11 +190,15 @@ private val threeFourRun = run {
     x3Stand(X3_PLYO, 1.4f, evenly(x3Stride(true, 0.03f, 0.55f, 15f), x3Stride(false, 0.03f, 0.55f, 15f)), start = 0.8f)
 }
 
-/** A big jump forward from a squat, then into a sprint. */
+/** A jog, a crouch with the arms back, a big jump with the arms thrown up and out, and a sprint with the arms bent. */
 private val longJumpSprint = run {
-    fun air(z: Float) = upright(V(0f, 1.0f, z), lean = 20f, arms = X3_OVERHEAD, legs = { side, _ -> x3Dangle(side * 0.12f, 0.45f, z + 0.35f, V(0f, 0.6f, 1f)) })
-    val keys = listOf(0f to x3Squat(1f, X3_BACK), 0.15f to x3Squat(1f, X3_BACK), 0.3f to air(0.2f), 0.42f to air(0.5f), 0.55f to x3Squat(0.7f, X3_FISTS), 0.7f to x3Stride(true, 0.02f), 0.85f to x3Stride(false, 0.02f))
-    x3Stand(X3_PLYO, 4.5f, keys, start = 0.9f, swing = 0.9f)
+    val vee = arms(V(0.8f, 0.6f, 0.1f), V(0.7f, 0.7f, 0.05f), grip = Grip.FIST)
+    val air = upright(V(0f, 1.0f, 0.1f), lean = 20f, arms = vee, legs = { side, _ -> x3Dangle(side * 0.12f, 0.45f, 0.4f, V(0f, 0.6f, 1f)) })
+    val jog = x3Stride(false, 0.0f, 0.35f, 12f)
+    val crouch = x3Squat(0.8f, X3_BACK)
+    val land = x3Squat(0.6f, x3Pump(true))
+    val keys = listOf(0f to jog, 0.1f to x3Stride(true, 0.0f, 0.35f, 12f), 0.2f to crouch, 0.3f to crouch, 0.4f to air, 0.5f to land, 0.58f to x3Stride(true, 0.02f, 0.55f, 15f), 0.7f to x3Stride(false, 0.02f, 0.55f, 15f), 0.82f to x3Stride(true, 0.02f, 0.55f, 15f), 0.92f to jog)
+    x3Stand(X3_PLYO, 5f, keys, start = 0.9f, swing = 0.9f)
 }
 
 /** A push-up with the hands jumping across a line to the other side. */

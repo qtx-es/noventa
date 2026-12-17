@@ -61,8 +61,8 @@ internal fun x3Squat(depth: Float, arms: (Float, V) -> Arm = X3_FISTS, apart: Fl
     return upright(V(0f, mix(0.89f, 0.45f, d), -0.3f * d), lean = 42f * d, arms = arms, legs = feet(apart, 0f, out))
 }
 
-private val SWING_FORWARD = arms(V(0.05f, -0.5f, 0.85f), V(0.02f, 0.5f, 0.85f), grip = Grip.FIST)
-private val SWING_BACK = arms(V(0.05f, -0.6f, -0.8f), V(0.02f, -0.9f, -0.4f), grip = Grip.FIST)
+internal val SWING_FORWARD = arms(V(0.05f, -0.5f, 0.85f), V(0.02f, 0.5f, 0.85f), grip = Grip.FIST)
+internal val SWING_BACK = arms(V(0.05f, -0.6f, -0.8f), V(0.02f, -0.9f, -0.4f), grip = Grip.FIST)
 
 /** A running stride: the knee of one leg up and the other pushing off behind, the opposite arm forward. */
 internal fun x3Stride(leftUp: Boolean, lift: Float = 0f, knee: Float = 0.5f, lean: Float = 10f): Body {
@@ -116,3 +116,30 @@ internal fun x3Prone(
 
 /** A leg lying straight along the floor behind the hips. */
 internal fun x3Flat(side: Float, apart: Float = 0.1f) = Leg(V(side * apart, 0.09f, 0.8f), V(0f, 1f, 0f), V(0f, 0.09f, 0.03f))
+
+/** Arms as in running: bent, one forward and the other back. [leftForward] says which. */
+internal fun x3Pump(leftForward: Boolean): (Float, V) -> Arm = if (leftForward) each(SWING_FORWARD, SWING_BACK) else each(SWING_BACK, SWING_FORWARD)
+
+/** The whole [body] turned [yaw] radians about the vertical, then moved to [x], [z] on the floor, limbs and all. */
+internal fun x3Placed(body: Body, x: Float, z: Float, yaw: Float): Body {
+    val c = kotlin.math.cos(yaw)
+    val s = kotlin.math.sin(yaw)
+    fun dir(v: V) = V(v.x * c + v.z * s, v.y, -v.x * s + v.z * c)
+    fun point(v: V) = dir(v) + V(x, 0f, z)
+    fun back(v: V): V {
+        val p = v - V(x, 0f, z)
+        return V(p.x * c - p.z * s, p.y, p.x * s + p.z * c)
+    }
+    return Body(
+        point(body.neck), point(body.hip), dir(body.front), point(body.head),
+        arms = { side, shoulder -> body.arms(side, back(shoulder)).let { Arm(point(it.hand), dir(it.pole), it.grip, dir(it.line)) } },
+        legs = { side, joint -> body.legs(side, back(joint)).let { Leg(point(it.ankle), dir(it.pole), dir(it.toe)) } },
+        hips = body.hips?.let { dir(it) },
+        resting = body.resting,
+    )
+}
+
+private val FLOOR_LINE = androidx.compose.ui.graphics.Color(0xFFFFB74D)
+
+/** A line marked on the floor, from one point to another. */
+internal fun Parts.floorLine(from: V, to: V) = add(V(from.x, 0.012f, from.z), V(to.x, 0.012f, to.z), 0.014f, 0.014f, FLOOR_LINE)
