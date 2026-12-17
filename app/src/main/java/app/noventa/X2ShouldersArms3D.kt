@@ -13,6 +13,9 @@ private val SA_BALL_COLOR = Color(0xFF2F6FD0)
 private val SA_BOX_COLOR = Color(0xFFB4321F)
 private const val SA_BALL = 0.3f
 
+/** The height of the box the front foot rests on: the sole sits on it, the ankle 0.08 above. */
+private const val BOX_TOP = 0.34f
+
 private val SA_HANG = hanging(Grip.DUMBBELL)
 private val SA_CURLED = arms(V(0.2f, -1f, 0.12f), V(0.16f, 0.82f, 0.55f), V(1f, 0f, 0f), V(0f, 0f, -1f))
 private val SA_RACKED = arms(V(0.6f, -0.78f, 0.25f), V(-0.08f, 1f, 0.06f), V(1f, 0f, 0f), V(1f, 0f, 0f))
@@ -150,7 +153,7 @@ private val rocketLauncherTricepKickback = run {
             else arms(V(0.1f, -0.35f, -0.93f), fore, behind = V(0f, 1f, 0f))(side, shoulder)
         },
         legs = legs(
-            Leg(V(0.13f, 0.5f, 0.5f), V(0f, 1f, 0.2f), V(0f, -0.09f, 0.05f)),
+            foot(0.13f, 0.5f, 0.05f, BOX_TOP + 0.08f),
             tiptoe(-0.13f, -0.7f, 0.1f, 0.05f).let { Leg(it.ankle, V(0f, -0.6f, 1f), it.toe) },
         ),
     )
@@ -161,7 +164,7 @@ private val rocketLauncherTricepKickback = run {
         listOf(0f to bent, 0.08f to kicked, 0.18f to bent, 0.26f to kicked, 0.36f to bent, 0.5f to bent, 0.58f to kicked, 0.68f to bent, 0.76f to kicked, 0.86f to bent),
         target = V(0f, 0.55f, 0f), height = 0.5f, zoom = 3.5f, start = 1.2f, swing = 0.8f,
     ) { _, _ ->
-        add(V(0.13f, 0.17f, 0.5f), V(0.25f, 0.17f, 0.22f), 0f, 0f, SA_BOX_COLOR, SLAB)
+        add(V(0.13f, BOX_TOP / 2f, 0.5f), V(0.25f, BOX_TOP / 2f, 0.3f), 0f, 0f, SA_BOX_COLOR, SLAB)
     }
 }
 
