@@ -340,7 +340,7 @@ private val X3_WORKOUTS = listOf(
 
 /** Sessions logged set by set whose exercises are not drawn yet; each leaves the list when it is. */
 val UNDRAWN = setOf(
-    "x3agility", "x3challenge", "x3cvx", "x3warrior", "x3iso", "x3dynamix", "x3accel",
+    "x3challenge", "x3cvx", "x3warrior", "x3iso", "x3dynamix", "x3accel",
     "x3pilates", "x3eu", "x3trio", "x3el", "x3inc", "x3mmx", "x3decel",
 )
 

@@ -57,3 +57,32 @@ internal fun x3Squat(depth: Float, arms: (Float, V) -> Arm = X3_FISTS, apart: Fl
     val d = depth.coerceIn(0f, 1f)
     return upright(V(0f, mix(0.89f, 0.45f, d), -0.3f * d), lean = 42f * d, arms = arms, legs = feet(apart, 0f, out))
 }
+
+private val SWING_FORWARD = arms(V(0.05f, -0.5f, 0.85f), V(0.02f, 0.5f, 0.85f), grip = Grip.FIST)
+private val SWING_BACK = arms(V(0.05f, -0.6f, -0.8f), V(0.02f, -0.9f, -0.4f), grip = Grip.FIST)
+
+/** A running stride: the knee of one leg up and the other pushing off behind, the opposite arm forward. */
+internal fun x3Stride(leftUp: Boolean, lift: Float = 0f, knee: Float = 0.5f, lean: Float = 10f): Body {
+    val up = if (leftUp) 1f else -1f
+    return upright(
+        V(0f, 0.92f + lift, 0f), lean = lean,
+        arms = if (leftUp) each(SWING_BACK, SWING_FORWARD) else each(SWING_FORWARD, SWING_BACK),
+        legs = { side, _ ->
+            if (side == up) Leg(V(side * 0.1f, knee, 0.2f), V(0f, 0.5f, 1f), V(0f, -0.11f, 0.07f))
+            else x3Rear(side * 0.1f, -0.3f, 0.12f)
+        },
+    )
+}
+
+/** In the air with both knees tucked part way. */
+internal fun x3Tuck(height: Float = 1.15f, arms: (Float, V) -> Arm = X3_FISTS, tuck: Float = 0.5f): Body =
+    upright(V(0f, height, 0f), arms = arms, legs = { side, _ -> x3Dangle(side * 0.12f, mix(0.35f, 0.7f, tuck), mix(0f, 0.3f, tuck), V(0f, 0.8f, 1f)) })
+
+/** Low and ready on the balls of the feet, the hands out in front. */
+internal fun x3Ready(shift: Float = 0f, depth: Float = 0.5f): Body {
+    val y = mix(0.89f, 0.45f, depth)
+    return upright(
+        V(shift, y, -0.3f * depth), lean = 40f * depth, arms = X3_FORWARD,
+        legs = { side, _ -> tiptoe(shift + side * 0.22f, 0f, 0.04f, 0.25f) },
+    )
+}
