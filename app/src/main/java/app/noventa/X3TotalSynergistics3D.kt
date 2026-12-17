@@ -1,0 +1,236 @@
+package app.noventa
+
+import kotlin.math.cos
+import kotlin.math.sin
+
+/* P90X3 Total Synergistics in three dimensions. The figure looks towards +z; side +1 is its left. */
+
+private val TS_PUSH_CORE = X3_PUSH + Muscle.ABS
+
+/** A push-up, then up on to one hand with the other to the ceiling; again to the other side. */
+private val pushUpSideArmBalance = run {
+    val top = plank(0.62f)
+    val low = plank(0.24f)
+    fun turned(side: Float) = sidePlank(side, V(side * 0.03f, 0.6f, 0f))
+    x3Floor(TS_PUSH_CORE, 10f, evenly(top, low, top, turned(1f), top, low, top, turned(-1f)), start = 1.4f)
+}
+
+/** Arms up in a lunge, then a jump to switch the legs. */
+private val crescentChair = run {
+    fun air() = upright(
+        V(0f, 1.12f, 0f), arms = X3_OVERHEAD,
+        legs = { side, _ -> x3Dangle(side * 0.1f, 0.42f, side * 0.3f, V(0f, 0.3f, 1f)) },
+    )
+    val keys = listOf(
+        0f to x3Lunge(1f, 1f, X3_OVERHEAD), 0.2f to x3Lunge(1f, 1f, X3_OVERHEAD), 0.3f to x3Lunge(1f, 0.3f, X3_OVERHEAD), 0.38f to air(),
+        0.5f to x3Lunge(-1f, 1f, X3_OVERHEAD), 0.7f to x3Lunge(-1f, 1f, X3_OVERHEAD), 0.8f to x3Lunge(-1f, 0.3f, X3_OVERHEAD), 0.88f to air(),
+    )
+    x3Stand(X3_LEGS, 4.5f, keys, start = 1.0f, zoom = 3.7f)
+}
+
+/** Hanging from the bar, pulled up and the knees brought to the chest. */
+private val pullKneePull = run {
+    fun at(rise: Float, tuck: Float) = onTheBar(0.3f, Grip.OVER, 0.6f, 0.15f, rise, tuck)
+    pulling(
+        6f,
+        listOf(0f to at(0f, 0f), 0.06f to at(0f, 0f), 0.34f to at(1f, 0f), 0.46f to at(1f, 1f), 0.6f to at(1f, 1f), 0.72f to at(0.9f, 0f), 0.92f to at(0f, 0f)),
+    )
+}
+
+/** A chin-up, the knees brought up and round in a circle before going down. */
+private val chinUpCircleCrunch = run {
+    fun at(rise: Float, tuck: Float, spread: Float = 0f) = onTheBar(0.2f, Grip.UNDER, 0.25f, 0.5f, rise, tuck, spread)
+    pulling(
+        7f,
+        listOf(
+            0f to at(0f, 0f), 0.05f to at(0f, 0f), 0.3f to at(1f, 0f), 0.4f to at(1f, 1f), 0.5f to at(1f, 0.5f, 0.7f),
+            0.6f to at(1f, 1f), 0.7f to at(1f, 0.5f, 0.7f), 0.8f to at(0.9f, 0f), 0.94f to at(0f, 0f),
+        ),
+    )
+}
+
+/** On a forearm and the side of the foot, the top arm and leg reaching away, then brought together and over to the other side. */
+private val flipFlopCrunch = run {
+    fun side(side: Float, reach: Float): Body {
+        val base = sidePlank(side, V(side * 0.03f, 0.6f, 0f))
+        val hip = base.hip
+        val toward = V(0f, 0.12f, 0f)
+        return Body(
+            base.neck, hip, base.front, base.head,
+            arms = { s, shoulder ->
+                if (s == side) Arm(shoulder + mix(V(side * 0.03f, 0.6f, 0.05f), V(-side * 0.1f, 0.2f, 0.45f), 1f - reach), V(0f, 0.2f, -1f), Grip.FIST, V(0f, 0f, 1f))
+                else base.arms(s, shoulder)
+            },
+            legs = { s, joint ->
+                if (s == side) {
+                    // Out to the side and up, or the knee in under the elbow.
+                    val out = hip + V(0f, 0.5f, -0.62f)
+                    val tucked = hip + V(-side * 0.02f, 0.25f, 0.12f) + toward
+                    Leg(mix(tucked, out, reach), base.front, V(-side * 0.09f, -0.02f, 0f))
+                } else base.legs(s, joint)
+            },
+        )
+    }
+    val plankTop = plank(0.62f)
+    x3Floor(
+        TS_PUSH_CORE, 10f,
+        listOf(0f to side(1f, 1f), 0.14f to side(1f, 1f), 0.26f to side(1f, 0f), 0.36f to side(1f, 1f), 0.5f to plankTop, 0.6f to side(-1f, 1f), 0.72f to side(-1f, 0f), 0.84f to side(-1f, 1f)),
+        start = 1.4f,
+    )
+}
+
+/** A push-up that ends in a jump of the hands off the floor. */
+private val crawlyPlyoPushUps = run {
+    fun at(height: Float, lift: Float) = plank(
+        height,
+        arms = { side, _ -> Arm(V(side * 0.29f, PALM + lift, 0.47f), V(side * 0.8f, 0.25f, -0.7f), Grip.FLOOR, V(side * 0.15f, 0f, 1f)) },
+    )
+    x3Floor(TS_PUSH_CORE, 3.2f, listOf(0f to at(0.62f, 0f), 0.08f to at(0.62f, 0f), 0.4f to at(0.24f, 0f), 0.52f to at(0.24f, 0f), 0.66f to at(0.8f, 0.18f), 0.8f to at(0.62f, 0f)), start = 0.5f)
+}
+
+/** Feet wide and turned out: up on the toes, then down into a plié and up again. */
+private val releveWeighted = run {
+    fun at(hip: Float, heel: Float) = upright(
+        V(0f, hip, 0f), arms = clasped,
+        legs = { side, _ -> if (heel > 0f) tiptoe(side * 0.26f, 0f, heel, 0.7f) else foot(side * 0.26f, 0f, 0.7f) },
+    )
+    val stand = at(0.88f, 0f)
+    x3Stand(X3_LEGS + Muscle.CALVES, 5f, listOf(0f to stand, 0.12f to at(1f, 0.1f), 0.3f to at(1f, 0.1f), 0.42f to stand, 0.55f to at(0.62f, 0f), 0.75f to at(0.62f, 0f), 0.9f to stand), start = 0.5f)
+}
+
+/** Sat in a boat, then rolled back over the shoulders until the toes touch the floor behind the head, and up again. */
+private val boatPlow = run {
+    val boat = run {
+        val hip = V(0f, 0.13f, 0f)
+        val up = V(0f, 0.72f, -0.69f)
+        val neck = hip + up * TORSO
+        Body(
+            neck, hip, V(0f, 0.69f, 0.72f), neck + V(0f, 0.2f, -0.05f),
+            arms = { side, shoulder -> Arm(shoulder + V(side * 0.07f, -0.04f, 0.6f), V(side, -0.5f, 0f), Grip.FIST, V(0f, 0f, 1f)) },
+            legs = { side, _ -> Leg(V(side * 0.09f, 0.6f, 0.62f), V(0f, 1f, -0.6f), V(0f, 0.07f, 0.07f)) },
+        )
+    }
+    val rolled = run {
+        val hip = V(0f, 0.55f, -0.55f)
+        val up = V(0f, -0.8f, -0.6f)
+        Body(
+            hip + up * TORSO, hip, V(0f, -0.6f, 0.8f), hip + up * TORSO + V(0f, 0.05f, -0.19f),
+            arms = { side, shoulder -> Arm(V(side * 0.14f, PALM, -0.7f), V(side, -0.2f, 0f), Grip.FLOOR, V(0f, 0f, -1f)) },
+            legs = { side, _ -> Leg(V(side * 0.09f, 1.34f, -0.45f), V(0f, 0f, 1f), V(0f, 0.11f, 0f)) },
+        )
+    }
+    val plow = run {
+        val hip = V(0f, 0.72f, -0.52f)
+        val up = V(0f, -1f, -0.1f).unit()
+        val neck = hip + up * TORSO
+        Body(
+            neck, hip, V(0f, -0.1f, 1f).unit(), neck + V(0f, 0.0f, -0.2f),
+            arms = { side, shoulder -> Arm(V(side * 0.16f, PALM, -0.45f), V(side, -0.2f, 0f), Grip.FLOOR, V(0f, 0f, 1f)) },
+            legs = { side, _ -> Leg(V(side * 0.1f, 0.08f, -1.28f), V(0f, 1f, 0f), V(0f, -0.07f, -0.05f)) },
+        )
+    }
+    keyed(X3_CORE, 7f, listOf(0f to boat, 0.1f to boat, 0.28f to rolled, 0.5f to plow, 0.62f to plow, 0.8f to rolled, 0.92f to boat), target = V(0f, 0.4f, -0.2f), height = 1.1f, zoom = 4.4f, start = 1.3f)
+}
+
+/** On one leg, the other held out behind, a weight pressed from the chest to overhead. */
+private val balanceArchPress = run {
+    fun at(up: Boolean) = upright(
+        V(0.09f, 0.89f, 0f), arms = if (up) X3_OVERHEAD else clasped,
+        legs = legs(foot(0.09f, 0f, 0.05f), Leg(V(-0.08f, 0.55f, -0.42f), V(0f, -0.3f, 1f), V(0f, -0.08f, 0.06f))),
+    )
+    x3Stand(X3_LEGS + Muscle.SHOULDERS, 4f, x3BothSides(listOf(0f to at(false), 0.12f to at(false), 0.4f to at(true), 0.55f to at(true), 0.85f to at(false))), start = 1.0f, swing = 0.8f)
+}
+
+/** Squat down with the weights at the shoulders, three hops on the spot, then a press overhead. */
+private val threeHopPress = run {
+    fun low() = x3Squat(1f, X3_RACK, apart = 0.2f, out = 0.3f)
+    fun air() = upright(V(0f, 1.0f, 0f), arms = X3_RACK, legs = { side, _ -> x3Dangle(side * 0.2f, 0.3f, 0f) })
+    val keys = listOf(
+        0f to low(), 0.06f to low(), 0.14f to air(), 0.22f to low(), 0.3f to air(), 0.38f to low(), 0.46f to air(), 0.54f to low(),
+        0.66f to x3Squat(0f, X3_RACK, 0.2f, 0.3f), 0.8f to x3Squat(0f, X3_OVERHEAD, 0.2f, 0.3f), 0.9f to x3Squat(0f, X3_RACK, 0.2f, 0.3f),
+    )
+    x3Stand(X3_LEGS + Muscle.SHOULDERS, 6f, keys, start = 0.6f)
+}
+
+/** On one leg with the other heel brought up behind, hammer curls. */
+private val glamourHammer = run {
+    fun at(curled: Boolean) = upright(
+        V(0.09f, 0.89f, 0f), arms = if (curled) X3_HAMMER else X3_DB,
+        legs = legs(foot(0.09f, 0f, 0.05f), Leg(V(-0.08f, 0.5f, -0.3f), V(0f, -0.3f, 1f), V(0f, -0.1f, 0.05f))),
+    )
+    x3Stand(setOf(Muscle.BICEPS, Muscle.LEGS), 4f, x3BothSides(listOf(0f to at(false), 0.12f to at(false), 0.4f to at(true), 0.55f to at(true), 0.85f to at(false))), start = 0.9f, swing = 0.8f)
+}
+
+/** Sat back with the legs straight up and the arms forward, then folded in to the knees. */
+private val brannonBoat = run {
+    fun at(tuck: Float): Body {
+        val lean = mix(0.72f, 0.45f, tuck)
+        val hip = V(0f, 0.13f, 0f)
+        val up = V(0f, lean, -kotlin.math.sqrt(1f - lean * lean))
+        val neck = hip + up * TORSO
+        return Body(
+            neck, hip, V(0f, -up.z, up.y), neck + V(0f, 0.2f, -0.05f),
+            arms = { side, shoulder -> Arm(shoulder + V(side * 0.07f, -0.04f, 0.6f), V(side, -0.5f, 0f), Grip.FIST, V(0f, 0f, 1f)) },
+            legs = { side, _ -> Leg(V(side * 0.09f, mix(0.6f, 0.36f, tuck), mix(0.62f, 0.28f, tuck)), V(0f, 1f, -0.6f), V(0f, 0.07f, 0.07f)) },
+        )
+    }
+    keyed(X3_CORE, 4.5f, listOf(0f to at(0f), 0.15f to at(0f), 0.4f to at(1f), 0.55f to at(1f), 0.85f to at(0f)), target = V(0f, 0.4f, 0f), height = 1.0f, zoom = 4.4f, start = 1.2f, swing = 0.9f)
+}
+
+/** On one leg, the body tipped forward to the line and the arms spread, the other leg straight back. */
+private val flyingWarrior = run {
+    fun at(tip: Float, fly: Float): Body {
+        val hip = V(0.09f, mix(0.89f, 0.86f, tip), 0f)
+        val bent = Leg(V(-0.08f, 0.62f, 0.3f), V(0f, 0.6f, 1f), V(0f, -0.1f, 0.06f))
+        val back = Leg(V(-0.09f, 0.86f, -0.8f), V(0f, 1f, 0.2f), V(0f, -0.1f, -0.03f))
+        val reach: (Float, V) -> Arm = if (fly > 0.5f) arms(V(1f, -0.15f, 0.1f), V(1f, -0.1f, 0.05f), grip = Grip.FIST) else arms(V(0.05f, -1f, 0.1f), V(0.05f, -1f, 0.1f), grip = Grip.FIST)
+        return upright(hip, lean = 88f * tip, arms = reach, legs = legs(foot(0.09f, 0f, 0.05f), if (tip > 0.5f) back else bent))
+    }
+    x3Stand(X3_LEGS + Muscle.BACK, 6f, x3BothSides(listOf(0f to at(0f, 0f), 0.12f to at(0f, 0f), 0.36f to at(1f, 0f), 0.5f to at(1f, 1f), 0.62f to at(1f, 1f), 0.8f to at(0f, 0f))), start = 1.2f, swing = 0.9f)
+}
+
+/** Down into a squat, then a jump with the arms thrown up, again and again. */
+private val squatRockers = run {
+    fun air() = upright(V(0f, 1.12f, 0f), arms = X3_OVERHEAD, legs = { side, _ -> x3Dangle(side * 0.14f, 0.3f, 0f) })
+    x3Stand(X3_PLYO, 3.2f, listOf(0f to x3Squat(0f), 0.1f to x3Squat(1f, X3_BACK), 0.3f to x3Squat(1f, X3_BACK), 0.45f to air(), 0.62f to x3Squat(1f, X3_BACK), 0.8f to x3Squat(0.4f, X3_FISTS)), start = 0.8f)
+}
+
+/** Lying on a side, up on the hand into a side plank with the top arm punching to the ceiling. */
+private val sideRisePunch = run {
+    fun at(rise: Float, punch: Float) = sidePlank(1f, mix(V(0.1f, 0f, 0.25f), V(0.03f, 0.6f, 0f), punch), height = mix(0.5f, 0.68f, rise))
+    val left = listOf(0f to at(0f, 0f), 0.1f to at(0f, 0f), 0.4f to at(1f, 0f), 0.5f to at(1f, 1f), 0.62f to at(1f, 0f), 0.85f to at(0f, 0f))
+    x3Floor(X3_CORE + Muscle.SHOULDERS, 7f, x3BothSides(left), start = 1.4f)
+}
+
+/** A wide squat with the arms out, then onto the left leg with the other lifted sideways and the body tipped over it. */
+private val warriorSquatMoon = run {
+    val warrior = upright(
+        V(0.15f, 0.62f, 0f), arms = X3_OUT,
+        legs = { side, _ -> if (side > 0) foot(0.45f, 0f, 1.6f) else foot(-0.45f, 0f, 1.6f) },
+    )
+    val moon = upright(
+        V(0.09f, 0.82f, 0f), tilt = 80f,
+        arms = each(arms(V(0f, -1f, 0f), V(0f, -1f, 0f), grip = Grip.FIST), arms(V(0f, 1f, 0f), V(0f, 1f, 0f), grip = Grip.FIST)),
+        legs = legs(foot(0.09f, 0f, 0.05f), Leg(V(-0.76f, 0.75f, 0f), V(0f, 0f, 1f), V(0f, -0.05f, 0.1f))),
+    )
+    x3Stand(X3_LEGS + X3_CORE, 6f, x3BothSides(listOf(0f to warrior, 0.2f to warrior, 0.4f to moon, 0.6f to moon, 0.8f to warrior)), start = 0.5f, swing = 0.9f)
+}
+
+internal val x3TotalSynergisticsScenes: Map<String, Scene> = mapOf(
+    "Push-Up / Side Arm Balance" to pushUpSideArmBalance,
+    "Crescent Chair" to crescentChair,
+    "Pull Knee Pull" to pullKneePull,
+    "Flip Flop Crunch" to flipFlopCrunch,
+    "Crawly Plyo Push-Ups" to crawlyPlyoPushUps,
+    "Relevé-Plié, Weighted" to releveWeighted,
+    "Chin-Up Circle Crunch" to chinUpCircleCrunch,
+    "Boat Plow" to boatPlow,
+    "Balance Arch Press" to balanceArchPress,
+    "3 Hop Press" to threeHopPress,
+    "Glamour Hammer" to glamourHammer,
+    "Brannon Boat" to brannonBoat,
+    "Flying Warrior" to flyingWarrior,
+    "Squat Rockers" to squatRockers,
+    "Side Rise Punch" to sideRisePunch,
+    "Warrior Squat Moon" to warriorSquatMoon,
+)

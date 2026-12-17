@@ -1,0 +1,59 @@
+package app.noventa
+
+/*
+ * What the P90X3 sessions share: the usual arms, floor and standing views, and a few bodies to start from.
+ * The figure looks towards +z; side +1 is its left.
+ */
+
+internal val X3_FISTS = hanging(Grip.FIST)
+internal val X3_DB = hanging(Grip.DUMBBELL)
+internal val X3_LEGS = setOf(Muscle.LEGS)
+internal val X3_CORE = setOf(Muscle.ABS)
+internal val X3_PUSH = setOf(Muscle.CHEST, Muscle.TRICEPS, Muscle.SHOULDERS)
+internal val X3_PLYO = setOf(Muscle.LEGS, Muscle.CALVES)
+internal val X3_OVERHEAD = arms(V(0.2f, 0.98f, 0.04f), V(-0.06f, 1f, 0.02f), V(1f, 0f, 0f), V(1f, 0f, 0f), Grip.FIST)
+internal val X3_FORWARD = arms(V(0.08f, -0.15f, 1f), V(0.02f, -0.05f, 1f), behind = V(0f, -1f, 0f), grip = Grip.FIST)
+internal val X3_OUT = arms(V(1f, 0f, 0f), V(1f, 0f, 0f), V(0f, 0f, 1f), V(0f, 0f, -1f), Grip.FIST)
+/** Fists up at the shoulders, as in a rack or a guard. */
+internal val X3_RACK = arms(V(0.6f, -0.78f, 0.25f), V(-0.08f, 1f, 0.06f), V(1f, 0f, 0f), V(1f, 0f, 0f), Grip.FIST)
+/** Behind the hips, as when sitting back to jump. */
+internal val X3_BACK = arms(V(0.15f, -0.5f, -0.85f), V(0.1f, -0.6f, -0.8f), grip = Grip.FIST)
+/** Dumbbells curled up to the shoulders, held as hammers. */
+internal val X3_HAMMER = arms(V(0.05f, -0.99f, 0.1f), V(0.05f, 0.4f, 0.9f))
+
+internal fun x3Floor(muscles: Set<Muscle>, period: Float, keys: List<Pair<Float, Body>>, zoom: Float = 5f, start: Float = 1f, props: Parts.(Float, Body) -> Unit = { _, _ -> }) =
+    keyed(muscles, period, keys, target = V(0f, 0.32f, 0f), height = 1.2f, zoom = zoom, start = start, props = props)
+
+internal fun x3Stand(muscles: Set<Muscle>, period: Float, keys: List<Pair<Float, Body>>, start: Float = 0.6f, zoom: Float = 3.9f, swing: Float? = null, props: Parts.(Float, Body) -> Unit = { _, _ -> }) =
+    keyed(muscles, period, keys, target = V(0f, 0.8f, 0f), height = 0.75f, zoom = zoom, start = start, swing = swing, props = props)
+
+/** The first half done on the left and the second on the right. */
+internal fun x3BothSides(bodies: List<Pair<Float, Body>>) =
+    bodies.map { it.first * 0.5f to it.second } + bodies.map { 0.5f + it.first * 0.5f to mirrored(it.second) }
+
+internal fun Body.withLegs(legs: (Float, V) -> Leg) = Body(neck, hip, front, head, arms, legs, hips, resting)
+internal fun Body.withArms(arms: (Float, V) -> Arm) = Body(neck, hip, front, head, arms, legs, hips, resting)
+
+/** A foot in the air, hanging from its ankle. */
+internal fun x3Dangle(x: Float, y: Float, z: Float, pole: V = V(0f, 0.3f, 1f)) = Leg(V(x, y, z), pole, V(0f, -0.11f, 0.07f))
+
+/** The back foot of a lunge, the knee under it. */
+internal fun x3Rear(x: Float, z: Float, lift: Float = 0.1f) = tiptoe(x, z, lift, 0.05f).let { Leg(it.ankle, V(0f, -0.6f, 1f), it.toe) }
+
+/** A split stance with the left leg [frontSide] ahead; [depth] 0 is standing tall and 1 is down in the lunge. */
+internal fun x3Lunge(frontSide: Float, depth: Float, arms: (Float, V) -> Arm = X3_FISTS, stride: Float = 0.42f): Body {
+    val y = mix(0.86f, 0.5f, depth)
+    return upright(
+        V(0f, y, 0f), arms = arms,
+        legs = { side, _ ->
+            if (side == frontSide) foot(side * 0.1f, stride, 0.05f)
+            else x3Rear(side * 0.1f, -stride, mix(0.05f, 0.1f, depth))
+        },
+    )
+}
+
+/** Feet flat and apart, sat back [depth] of the way down. */
+internal fun x3Squat(depth: Float, arms: (Float, V) -> Arm = X3_FISTS, apart: Float = 0.15f, out: Float = 0.15f): Body {
+    val d = depth.coerceIn(0f, 1f)
+    return upright(V(0f, mix(0.89f, 0.45f, d), -0.3f * d), lean = 42f * d, arms = arms, legs = feet(apart, 0f, out))
+}

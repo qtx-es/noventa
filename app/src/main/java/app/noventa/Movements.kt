@@ -326,7 +326,7 @@ private val pedals = listOf(pedal(out, drawn), pedal(under, over), pedal(drawn, 
 
 // --- All of them, by the name of the exercise ---
 
-internal val FIGURES: Map<String, Figure> by lazy { chest + back + shoulders + triceps + biceps + legsAndCalves + abs + core + x2Core + x2TotalBody + x2ShouldersArms + x2BaseBack + x2ChestShouldersTris + x2BalancePower + x2ChestBackBalance + x2VSculpt + x2AbRipper }
+internal val FIGURES: Map<String, Figure> by lazy { chest + back + shoulders + triceps + biceps + legsAndCalves + abs + core + x2Core + x2TotalBody + x2ShouldersArms + x2BaseBack + x2ChestShouldersTris + x2BalancePower + x2ChestBackBalance + x2VSculpt + x2AbRipper + x3 }
 
 private val chest get() = mapOf(
     "Standard Push-Ups" to pushUp(1f),
@@ -1110,6 +1110,10 @@ private val x2ChestBackBalance get() = (chest + back + shoulders + triceps + bic
         "Towel Pull-Up" to known.getValue("Towel Pull-Ups"),
         "Med Ball Plyo Push-Up" to known.getValue("Clap or Plyo Push-Ups"),
     )
+}
+
+private val x3 get() = (chest + back + shoulders + triceps + biceps + legsAndCalves + abs + core + x2Core + x2TotalBody).let { known ->
+    X3_PROXY.mapValues { known.getValue(it.value) }
 }
 
 /** X2 Ab Ripper drawn from the nearest figures of the first one, until each has its own. */
