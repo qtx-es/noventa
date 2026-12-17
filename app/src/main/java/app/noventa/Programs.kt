@@ -196,28 +196,153 @@ private val X2_WORKOUTS = listOf(
     Workout("x2ar", "X2 Ab Ripper", "X2 ARX", x2AbRipper),
 )
 
-// P90X3: sixteen sessions of about thirty minutes. There are no worksheets for them, so they are only ticked for now.
+// P90X3 lists follow the on-screen order of each video. Pairs and trios that the video repeats are repeated here.
+private fun timedSided(name: String) = Exercise(name, seconds = true, sides = true)
+
+private val x3TotalSynergistics = listOf(
+    r("Push-Up / Side Arm Balance"), r("Crescent Chair"), r("Pull Knee Pull"), r("Flip Flop Crunch"),
+    r("Crawly Plyo Push-Ups"), weighted("Relevé-Plié, Weighted"), r("Chin-Up Circle Crunch"), r("Boat Plow"),
+    sided("Balance Arch Press"), r("3 Hop Press"), sided("Glamour Hammer"), r("Brannon Boat"),
+    sided("Flying Warrior"), r("Squat Rockers"), sided("Side Rise Punch"), sided("Warrior Squat Moon"),
+)
+
+private val x3AgilityX = listOf(
+    r("Explode and Hold"), r("Y Lunges"), sided("Joel Jump Squats"), sided("Toe Tap Skater"),
+    r("Near and Farrs"), r("Ring Around the Posey"), r("Scissor Kick Jumps"), r("8 Sprint 3"),
+    r("Plyo V Lunge"), r("High Step Shuffle"), r("Gump Jump Push-Ups"), r("Tap That Line"),
+    r("Jump Knee Jump"), r("Triangle Lunges"), r("Squat Jump Lunge"), r("3.4 Run"),
+    r("Long Jump Sprint"), r("Plyo Line Push-Ups"),
+)
+
+// Each pull-up goes with a push-up, three rounds of every pair, and a last set to failure.
+private val x3Challenge = listOf(
+    "Wide Pull-Up" to "Standard Push-Up", "Chin-Up" to "Military Push-Up",
+    "Close Grip Pull-Up" to "Wide Push-Up", "Vaulter Pull-Up" to "Staggered Push-Up",
+).flatMap { (pull, push) -> List(3) { listOf(r(pull), r(push)) }.flatten() } + r("Burnout")
+
+// Three moves, done twice over; the last trio once.
+private val x3Cvx = run {
+    val trios = listOf(
+        listOf(r("Press Jacks"), r("Atlas Twists"), r("March and Reach")),
+        listOf(r("Traveling Tire Twist"), r("Frog Squat Reach"), r("Arc Press Lunge")),
+        listOf(r("Hop Overs"), sided("Balance Pull"), r("Twist and Pivot")),
+    )
+    trios.flatMap { it + it } + listOf(r("Side Reach Jumps"), r("Crescent Chair"), r("Globe Squatters"), r("Burnout"))
+}
+
+private val x3Warrior = listOf(
+    r("Plank Sphinx Push-Ups"), r("Speed Skater"), r("Down Dog Crunches"), r("Side Lunge Jump Shot"),
+    r("Elevator Push-Ups"), sided("Double Uppercut, Sprawls"), r("Roller Boat"), sided("One Leg Jump Squats"),
+    r("Thumbs-Up Push-Up"), sided("Elbow, Over the Top Elbow, Sprawl"), r("Fifer Scissor Twist"),
+    sided("Warrior Squat Lunges"), r("Super Burpee"), r("Think Drills"), r("Abrinome"), r("Spiderman Squats"),
+    r("Burnout"),
+)
+
+private val x3Isometrix = listOf(
+    timedSided("Plank, Arm Reach"), timedSided("Standing Leg Extension"), timedSided("Plank Arm, Leg Lift"),
+    timedSided("Chair Leg Lift"), timedSided("Forearm Side Balance"), timedSided("Royal Dancer"),
+    timedSided("One Arm Sphinx"), timedSided("Tree Pose"), timedSided("Side Arm Balance"), timedSided("Warrior 3"),
+    timedSided("Bound Dog"), timedSided("Inner Balance"), timedSided("Bound Dog Leg Lift"), timedSided("Moon Dog"),
+    timed("Burnout"),
+)
+
+private val x3Dynamix = listOf(
+    timedSided("Leg Lift"), timedSided("Adductor Lift"), timedSided("Horse Step"), timedSided("Forearm Plank"),
+    timedSided("Glute Lift"), timedSided("Scorpion"), timed("Shoulder Stretch"), timedSided("Ham / Hip Rocker"),
+    timedSided("Groiners"), timedSided("Pigeon"), timedSided("Lunge Push-Ups"), timed("Polka Stretch"),
+    timed("Hip Circles"), timedSided("Polka Plus"), timed("Double Knee Pulls"), timedSided("Front to Back Lunges"),
+    timed("Double Quad Stretch"), timed("Glide Lunge"), timed("Tin Man Zombie"), timedSided("Glute Rocker"),
+    timed("Double Knee Pull"), timed("Double Pigeon Pull"), timed("Spinal Twist"), timed("Fifer Scissor Stretch"),
+    timed("Marching Bridge"), timed("Farrthing Stretch"), timedSided("Side Banana"), timed("Superman"),
+)
+
+private val x3Accelerator = reps(
+    "Speed Salutation", "Twist and Pivot", "Foot Pursuit", "Get Up / Get Down", "X Jacks", "Balance Burpees",
+    "Slalom Hops", "Mountain Climbers", "Spin Stops", "Plank Walkers",
+) + sided("Joel Jumps") + reps(
+    "Plank Circles", "Roadrunner", "Double Trouble Climbers", "Diamond Hops", "Swimmer's Planks", "Speed Skater",
+    "Plank / Sphinx Combo", "3 Squat Hops", "Donkey Kicks",
+)
+
+private val x3Pilates = listOf(
+    r("Hundreds"), r("Single Leg Stretch"), r("Double Leg Stretch"), r("Peter's Bridge"), r("Teaser"), r("V Rocker"),
+    sided("Bridge Lifts"), r("Scissor Ball"), r("Bicycle"), sided("Hip Circles"), r("Floating Cobra"),
+    r("The Swimmer"), r("The Flutter"), r("The Bad Attitude"), r("Saw"), r("Alphabet Soup"),
+    sided("Scissor Side Plank"), sided("Sphinx Flag"), sided("Clam Killer"), sided("T's T"),
+    r("Scissor Roller"), sided("The Pretzel"),
+)
+
+private val x3EccentricUpper = listOf(
+    r("Standard Push-Ups"), r("Standard Pull-Ups"), weighted("Military Press"), r("Military Push-Ups"),
+    r("Chin-Ups"), weighted("Deep Swimmer's Press"), r("Fly Push-Ups"), r("V Pull-Ups"),
+    weighted("Upright Hammer Pull"), sided("Staggered Push-Ups"), weighted("Rocket Launcher Row"),
+    weighted("Lateral / Anterior Raise"), r("Plyo Push-Ups"), sided("Vaulter Pull-Ups"),
+    weighted("Pterodactyl Flys"), weighted("Rocket Launcher Kickbacks"), weighted("Flip Flop Combo"),
+    weighted("Tricep Skyfers"), weighted("Kneeling Preacher Curl"), r("Burnout"),
+)
+
+private val x3Triometrics = listOf(
+    r("Calf Raise Squats"), sided("The Duper Skater"), r("Frog Jumps"), sided("Warrior 3 Squats"),
+    r("Speed Skater"), r("Superman Lunge"), r("Sumo Kick"), r("Run Stance Squats"), timedSided("Iso Squat"),
+    r("Slater Squats"), sided("Duper 2"), r("Jack Squats"), r("Hell's Chair"), r("Kablam"), r("Burnout"),
+)
+
+private val x3EccentricLower = listOf(
+    weighted("Squats"), sidedWeighted("Lunge"), weighted("Sumo"), sidedWeighted("Weighted Pistol"),
+    sided("Side Kick"), sided("Front Kick"), sidedWeighted("Albanian Squat"), sided("Adductor Lunge"),
+    sided("Cross Reach"), sided("TT Plus"), sided("Bridge Kicks"), r("Hip Flexor Splits"), timedSided("Calf Dog"),
+)
+
+private val x3Incinerator = listOf(
+    weighted("Renegade Row"), r("Pull-Ups"), weighted("Floor Flys"), r("Push-Ups"), weighted("Rocket Launcher Row"),
+    r("Chin-Ups"), weighted("\"A\" Press"), r("Military Push-Ups"), r("Monkey Pump"), r("Pike Press"),
+    weighted("Pterodactyl Flys"), r("Flipper"), weighted("Popeye Hammer Curls"), weighted("Kneeler Curls"),
+    weighted("Hail to the Chief"), weighted("Skyfers"), weighted("Arm and Hammer"),
+    weighted("Rocket Launcher Kickbacks"), r("Burnout"),
+)
+
+private val x3Mmx = listOf(
+    "High and Low Jab / Cross", "Hook / Uppercut / Front Knee", "Triple Jab / Cross / Back Knee",
+    "Hook Elbow / Down Elbow", "Jab / Over Top Elbow / Crescent Kick", "Superman Punch / Scramble / Sprawl",
+    "Lead Uppercut / Hook Elbow / Snap Kick", "Sprawl / Power Knees / Hook & Upper Elbow",
+    "Upper Back Elbow / Hook Elbow / Back Kick", "Jab / Cross / Sprawl / Hook / Uppercut / Sprawl",
+    "Push Kick / Snap Kick", "Hook / Uppercut / Hook / Uppercut / Sprawl",
+    "Front Leg Check / Snap Kick / Superman Punch", "Jab / Cross / Sprawl / Scramble",
+    "Jab / Cross / Hook Elbow / Over Top Elbow", "Gladiator / Sprawl / Jab / Cross / Hook / Uppercut",
+).map { sided(it) } + r("Burnout")
+
+private val x3Decelerator = listOf(
+    sided("Bounding Squats"), r("Crane Cracker Push-Ups"), r("Good God Squat"), r("Elevator Pull-Ups"),
+    r("2-Pop Hop"), r("Crawly Plyo Push-Up"), timedSided("Holmsen Screamer Hold"), r("Chin Pulls"),
+    sided("Joel Jump Freeze"), r("Starfish Push-Up"), sided("Duper 2"), sided("Vaulter Pull-Ups"),
+    r("Elevator Tiptoe Squat"), r("Superman / Bow"), r("Spinning Plyo Squat Lunges"), r("Big Brother Burpees"),
+)
+
+// P90X3: sixteen sessions of about thirty minutes. Yoga is only ticked, as the other yoga sessions are.
 private val X3_WORKOUTS = listOf(
-    Workout("x3ts", "X3 Total Synergistics", "Synerg"),
-    Workout("x3agility", "X3 Agility X", "Agility"),
+    Workout("x3ts", "X3 Total Synergistics", "Synerg", x3TotalSynergistics),
+    Workout("x3agility", "X3 Agility X", "Agility", x3AgilityX),
     Workout("x3yoga", "X3 Yoga", "X3 Yoga"),
-    Workout("x3challenge", "X3 The Challenge", "Chall"),
-    Workout("x3cvx", "X3 CVX", "CVX"),
-    Workout("x3warrior", "X3 The Warrior", "Warrior"),
-    Workout("x3iso", "X3 Isometrix", "Isom"),
-    Workout("x3dynamix", "X3 Dynamix", "Dynamix"),
-    Workout("x3accel", "X3 Accelerator", "Accel"),
-    Workout("x3pilates", "X3 Pilates X", "Pilates"),
-    Workout("x3eu", "X3 Eccentric Upper", "Ecc Up"),
-    Workout("x3trio", "X3 Triometrics", "Trio"),
-    Workout("x3el", "X3 Eccentric Lower", "Ecc Low"),
-    Workout("x3inc", "X3 Incinerator", "Incin"),
-    Workout("x3mmx", "X3 MMX", "MMX"),
-    Workout("x3decel", "X3 Decelerator", "Decel"),
+    Workout("x3challenge", "X3 The Challenge", "Chall", x3Challenge),
+    Workout("x3cvx", "X3 CVX", "CVX", x3Cvx),
+    Workout("x3warrior", "X3 The Warrior", "Warrior", x3Warrior),
+    Workout("x3iso", "X3 Isometrix", "Isom", x3Isometrix),
+    Workout("x3dynamix", "X3 Dynamix", "Dynamix", x3Dynamix),
+    Workout("x3accel", "X3 Accelerator", "Accel", x3Accelerator),
+    Workout("x3pilates", "X3 Pilates X", "Pilates", x3Pilates),
+    Workout("x3eu", "X3 Eccentric Upper", "Ecc Up", x3EccentricUpper),
+    Workout("x3trio", "X3 Triometrics", "Trio", x3Triometrics),
+    Workout("x3el", "X3 Eccentric Lower", "Ecc Low", x3EccentricLower),
+    Workout("x3inc", "X3 Incinerator", "Incin", x3Incinerator),
+    Workout("x3mmx", "X3 MMX", "MMX", x3Mmx),
+    Workout("x3decel", "X3 Decelerator", "Decel", x3Decelerator),
 )
 
 /** Sessions logged set by set whose exercises are not drawn yet; each leaves the list when it is. */
-val UNDRAWN = emptySet<String>()
+val UNDRAWN = setOf(
+    "x3ts", "x3agility", "x3challenge", "x3cvx", "x3warrior", "x3iso", "x3dynamix", "x3accel",
+    "x3pilates", "x3eu", "x3trio", "x3el", "x3inc", "x3mmx", "x3decel",
+)
 
 val WORKOUTS: Map<String, Workout> = (listOf(
     Workout("cb", "Chest & Back", "C&B", chestBack),
