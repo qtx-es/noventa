@@ -147,13 +147,24 @@ private val boatPlow = run {
     keyed(X3_CORE, 8f, listOf(0f to boat, 0.06f to boat, 0.16f to lying, 0.28f to rising, 0.4f to high, 0.46f to over, 0.52f to lowering, 0.58f to plow, 0.64f to plow, 0.7f to lowering, 0.76f to over, 0.82f to high, 0.88f to rising, 0.93f to lying, 0.98f to boat), target = V(0f, 0.4f, -0.2f), height = 1.1f, zoom = 4.4f, start = 1.3f)
 }
 
-/** On one leg, the other held out behind, a weight pressed from the chest to overhead. */
+/**
+ * On one leg, the other knee lifted in front, a weight held at the chest and pressed overhead. Between the two
+ * sides both feet go down, so the standing leg never changes in mid-air.
+ */
 private val balanceArchPress = run {
-    fun at(up: Boolean) = upright(
-        V(0.09f, 0.89f, 0f), arms = if (up) X3_OVERHEAD else clasped,
-        legs = legs(foot(0.09f, 0f, 0.05f), Leg(V(-0.08f, 0.55f, -0.42f), V(0f, -0.3f, 1f), V(0f, -0.08f, 0.06f))),
+    fun at(up: Boolean, kneeUp: Float) = upright(
+        V(0.09f * kneeUp, 0.89f, 0f), arms = if (up) X3_OVERHEAD else clasped,
+        legs = legs(
+            foot(0.09f, 0f, 0.05f),
+            Leg(
+                V(mix(-0.09f, -0.1f, kneeUp), mix(0.08f, 0.5f, kneeUp), mix(0.05f, 0.22f, kneeUp)),
+                V(0f, 0.3f * kneeUp, 1f), V(0f, mix(-0.035f, -0.09f, kneeUp), 0.07f),
+            ),
+        ),
     )
-    x3Stand(X3_LEGS + Muscle.SHOULDERS, 4f, x3BothSides(listOf(0f to at(false), 0.12f to at(false), 0.4f to at(true), 0.55f to at(true), 0.85f to at(false))), start = 1.0f, swing = 0.8f)
+    val both = at(false, 0f)
+    val keys = listOf(0f to both, 0.1f to at(false, 1f), 0.16f to at(false, 1f), 0.34f to at(true, 1f), 0.46f to at(true, 1f), 0.64f to at(false, 1f), 0.76f to at(false, 1f), 0.88f to both)
+    x3Stand(X3_LEGS + Muscle.SHOULDERS, 6f, x3BothSides(keys), start = 1.0f, swing = 0.8f)
 }
 
 /** Squat down with the weights at the shoulders, three hops on the spot, then a press overhead. */
