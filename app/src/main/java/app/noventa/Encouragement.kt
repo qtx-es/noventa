@@ -47,7 +47,7 @@ private const val WORDS = 0.05f
 private const val EACH = 0.45f
 private const val WORD_COUNT = 7
 // A breath between BEST and AND.
-private const val PAUSE = 0.45f
+private const val PAUSE = 0f
 private fun startOf(word: Int) = WORDS + word * EACH + if (word >= 3) PAUSE else 0f
 // REST stays on a second longer than the others before it goes.
 private const val LAST_HOLD = 1f
