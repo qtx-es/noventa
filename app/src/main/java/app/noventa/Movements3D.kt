@@ -239,6 +239,9 @@ private fun hand(parts: Parts, at: V, arm: Arm, out: V, skin: Color) {
     }
 }
 
+/** Where the camera is at one moment, for a scene that moves it by itself. */
+internal class Shot(val target: V, val height: Float, val zoom: Float, val angle: Float)
+
 /** A movement and how to look at it. */
 internal class Scene(
     val muscles: Set<Muscle>,
@@ -252,6 +255,8 @@ internal class Scene(
     val start: Float,
     /** How far it is seen from, to either side of [start], in radians; all the way round if null. */
     val swing: Float? = null,
+    /** The camera at each second, when it is not simply going round. */
+    val shot: ((Float) -> Shot)? = null,
     private val pose: (x: Float, parts: (Body) -> Parts) -> Parts,
 ) {
     /** The capsules [seconds] after starting. */
