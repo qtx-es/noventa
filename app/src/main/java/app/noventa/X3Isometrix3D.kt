@@ -32,12 +32,15 @@ private val standingLegExtension = run {
 /** The opposite arm reaching forward and leg back, a straight line, from a plank. */
 private val plankArmLegLift = run {
     val top = plank(0.62f)
-    fun lifted() = plank(
+    // The hand goes out to the side first, and the leg rises straight, so neither sweeps through the body.
+    fun lifted(hand: V, leg: Float) = plank(
         0.62f,
-        arms = { side, _ -> if (side > 0) Arm(V(0.05f, 0.62f, 1.0f), V(0.3f, 0.2f, -1f), Grip.FIST, V(0f, 0f, 1f)) else Arm(V(-0.29f, PALM, 0.47f), V(-0.8f, 0.25f, -0.7f), Grip.FLOOR, V(-0.15f, 0f, 1f)) },
-        legs = { side, _ -> if (side > 0) Leg(V(0.09f, 0.13f, TOES), V(0f, -1f, 0f), V(0f, -0.09f, 0.03f)) else Leg(V(-0.09f, 0.85f, TOES - 0.15f), V(0f, 1f, 0f), V(0f, -0.05f, -0.03f)) },
+        arms = { side, _ -> if (side > 0) Arm(hand, V(0.3f, 0.2f, -1f), Grip.FIST, V(0f, 0f, 1f)) else Arm(V(-0.29f, PALM, 0.47f), V(-0.8f, 0.25f, -0.7f), Grip.FLOOR, V(-0.15f, 0f, 1f)) },
+        legs = { side, _ -> if (side > 0) Leg(V(0.09f, 0.13f, TOES), V(0f, -1f, 0f), V(0f, -0.09f, 0.03f)) else Leg(V(-0.09f, mix(0.13f, 0.85f, leg), TOES - 0.15f * leg), V(0f, 1f, 0f), V(0f, mix(-0.09f, -0.05f, leg), -0.03f * leg)) },
     )
-    x3Floor(ISO + X3_PUSH, 6f, x3BothSides(listOf(0f to top, 0.25f to lifted(), 0.7f to lifted(), 0.9f to top)), start = 1.2f)
+    val out = lifted(V(0.5f, 0.55f, 0.55f), 0.4f)
+    val full = lifted(V(0.05f, 0.66f, 1.0f), 1f)
+    x3Floor(ISO + X3_PUSH, 6f, x3BothSides(listOf(0f to top, 0.12f to out, 0.25f to full, 0.7f to full, 0.8f to out, 0.9f to top)), start = 1.2f, straight = true)
 }
 
 /** A chair pose, the weight on the heels and the arms up, one foot then taken off the floor. */
