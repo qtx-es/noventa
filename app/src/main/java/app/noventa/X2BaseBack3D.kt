@@ -112,25 +112,29 @@ private val chairJump = run {
 }
 
 /**
- * A wide, low stance with the arms out like a surfer, then jumps that turn half way round each time,
- * always the same way, so the figure faces the other side after the first jump and the front again after the second.
+ * A wide, low stance with the torso leaning and turned, one arm leading and the other behind like a surfer on a board;
+ * then a jump that turns half way round, so the other arm leads, and again back to the start.
  */
 private val surferSpin = run {
+    val surfing = each(
+        arms(V(1f, -0.1f, 0.6f), V(1f, -0.1f, 0.6f), V(0f, 0f, 1f), V(0f, 0f, -1f), Grip.FIST),
+        arms(V(1f, -0.1f, -0.6f), V(1f, -0.1f, -0.6f), V(0f, 0f, 1f), V(0f, 0f, -1f), Grip.FIST),
+    )
     fun crouch(twist: Float) = upright(
-        V(0f, 0.6f, -0.04f), lean = 12f, twist = twist, arms = OUT_WIDE,
-        legs = { side, _ -> Leg(V(side * 0.3f, 0.08f, 0f), V(side * 0.5f, 0f, 1f), V(side * 0.04f, -0.035f, 0.13f)) },
+        V(0f, 0.5f, -0.04f), lean = 22f, twist = twist + 35f, arms = surfing,
+        legs = { side, _ -> Leg(V(side * 0.34f, 0.08f, 0f), V(side * 0.6f, 0f, 1f), V(side * 0.04f, -0.035f, 0.13f)) },
     )
     fun air(twist: Float) = upright(
-        V(0f, 1.0f, 0f), twist = twist, arms = OUT_WIDE,
-        legs = { side, _ -> Leg(V(side * 0.22f, 0.3f, 0f), V(side * 0.4f, 0f, 1f), V(0f, -0.1f, 0.04f)) },
+        V(0f, 1.0f, 0f), twist = twist + 35f, arms = surfing,
+        legs = { side, _ -> Leg(V(side * 0.26f, 0.3f, 0f), V(side * 0.4f, 0f, 1f), V(0f, -0.1f, 0.04f)) },
     )
     keyed(
-        setOf(Muscle.LEGS, Muscle.CALVES), 3.2f,
+        setOf(Muscle.LEGS, Muscle.CALVES), 5f,
         listOf(
-            0f to crouch(0f), 0.12f to crouch(0f), 0.25f to air(90f), 0.37f to crouch(180f),
-            0.5f to crouch(180f), 0.62f to air(270f), 0.75f to crouch(360f), 0.88f to crouch(360f),
+            0f to crouch(0f), 0.15f to crouch(0f), 0.3f to air(90f), 0.45f to crouch(180f),
+            0.6f to crouch(180f), 0.75f to air(270f), 0.9f to crouch(360f),
         ),
-        target = V(0f, 0.7f, 0f), height = 0.8f, zoom = 3.3f, start = 0.4f, swing = 0.4f,
+        target = V(0f, 0.7f, 0f), height = 0.8f, zoom = 3.1f, start = 0.3f, swing = 0.3f,
     )
 }
 
