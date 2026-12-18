@@ -12,6 +12,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.res.painterResource
 import androidx.compose.material3.Icon
@@ -401,7 +402,7 @@ private fun WeekPage(data: AppData, date: LocalDate, isToday: Boolean, side: Dp,
         Text(
             date.dayOfMonth.toString(),
             color = ink,
-            style = MaterialTheme.typography.displayLarge.copy(fontSize = if (roomy) 46.sp else 38.sp, lineHeight = if (roomy) 50.sp else 40.sp),
+            style = MaterialTheme.typography.displayLarge.copy(fontSize = if (roomy) 46.sp else 34.sp, lineHeight = if (roomy) 50.sp else 36.sp),
         )
         val names = if (ids.isEmpty()) listOf(stringResource(R.string.week_rest)) else if (roomy) ids.map { context.workoutName(it) } else ids.map { context.workoutShort(it) }
         Text(
@@ -409,14 +410,34 @@ private fun WeekPage(data: AppData, date: LocalDate, isToday: Boolean, side: Dp,
             Modifier.padding(horizontal = 6.dp),
             color = quiet, textAlign = TextAlign.Center,
             fontSize = if (roomy) 12.sp else 10.5.sp, lineHeight = if (roomy) 14.sp else 12.sp,
-            maxLines = 3, overflow = TextOverflow.Ellipsis,
+            maxLines = if (roomy) 3 else 2, overflow = TextOverflow.Ellipsis,
         )
-        if (day.food != null || day.alcoholFree != null) {
-            Row(Modifier.padding(top = 3.dp), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                HabitDot(day.food, 8)
-                HabitDot(day.alcoholFree, 8)
-            }
+        Spacer(Modifier.weight(1f))
+        // Food and alcohol each have a square of their own; what was chosen shows inside.
+        Row(Modifier.padding(bottom = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            HabitSquare(stringResource(R.string.food), day.food, complete, if (roomy) 24 else 20)
+            HabitSquare(stringResource(R.string.alcohol), day.alcoholFree, complete, if (roomy) 24 else 20)
         }
+    }
+}
+
+/** A small square for one habit: green when it went well, red when not, an empty outline when unanswered. */
+@Composable
+private fun HabitSquare(label: String, value: Boolean?, onColor: Boolean, size: Int) {
+    val shape = RoundedCornerShape(6.dp)
+    val letter = label.take(1).uppercase(textLocale)
+    val base = Modifier.size(size.dp).clip(shape)
+    val look = when (value) {
+        true -> base.background(GOOD)
+        false -> base.background(BAD)
+        null -> base.border(1.5.dp, if (onColor) Color.White.copy(alpha = 0.6f) else MaterialTheme.colorScheme.outline, shape)
+    }
+    Box(look, Alignment.Center) {
+        Text(
+            letter,
+            color = if (value == null) (if (onColor) Color.White.copy(alpha = 0.7f) else MaterialTheme.colorScheme.onSurfaceVariant) else Color.White,
+            fontSize = (size * 0.55f).sp, fontWeight = FontWeight.Bold,
+        )
     }
 }
 
