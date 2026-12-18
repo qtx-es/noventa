@@ -177,14 +177,18 @@ fun CalendarScreen(
     val monthClock = rememberClock(expanded)
     var toToday by remember { mutableIntStateOf(0) }
     var turnDir by remember { mutableIntStateOf(0) }
+    // When the turn is a run back to today rather than a step to the next week, the day it is heading for.
+    var goal by remember { mutableStateOf<LocalDate?>(null) }
     val turnWeek: (Int, Float) -> Unit = { dir, _ ->
         monthScope.launch {
             turnDir = dir
+            if (goal != null) reach.snapTo(1f)
             launch { slide.animateTo(0f, tween(560, easing = FastOutSlowInEasing)) }
             turn.animateTo(1f, tween(560, easing = FastOutSlowInEasing))
             // The leaves that came in are exactly where the new week's pager starts, so the swap cannot be seen.
             arrive = if (dir < 0) 6 else 0
-            weekText = LocalDate.parse(weekText).plusWeeks(dir.toLong()).toString()
+            weekText = (goal?.with(DayOfWeek.MONDAY) ?: LocalDate.parse(weekText).plusWeeks(dir.toLong())).toString()
+            goal = null
             turn.snapTo(0f)
             reach.snapTo(0f)
             turnDir = 0
@@ -244,7 +248,10 @@ fun CalendarScreen(
                             } else {
                                 val thisWeek = today.with(DayOfWeek.MONDAY)
                                 if (thisWeek == weekStart) toToday++
-                                else weekText = thisWeek.toString()
+                                else {
+                                    goal = today
+                                    turnWeek(if (thisWeek.isBefore(weekStart)) -1 else 1, 0f)
+                                }
                             }
                         },
                         maxLines = 1, softWrap = false, style = MaterialTheme.typography.headlineSmall,
@@ -415,7 +422,11 @@ fun CalendarScreen(
                                 if (going) {
                                     (1..2).forEach { k ->
                                         // Pulling right goes back: the last days of the week before sit on the left.
-                                        val date = if (towards > 0) weekStart.minusDays(k.toLong()) else weekStart.plusDays(6L + k)
+                                        // The first leaf lands in the middle, the second beside it; going home, around today.
+                                        val centre = goal ?: if (towards > 0) weekStart.minusDays(1) else weekStart.plusDays(7)
+                                        val date = if (towards > 0) centre.minusDays(k - 1L) else centre.plusDays(k - 1L)
+                                        // The further away, the longer the run in.
+                                        val far = goal?.let { kotlin.math.abs(java.time.temporal.ChronoUnit.WEEKS.between(weekStart, it.with(DayOfWeek.MONDAY))).toInt().coerceIn(1, 4) } ?: 1
                                         Box(
                                             Modifier.align(Alignment.CenterStart)
                                                 .offset { IntOffset((((maxWidth - side) / 2).toPx() - side.toPx() * towards * (k - turn.value)).roundToInt(), 0) }
@@ -433,7 +444,7 @@ fun CalendarScreen(
                                                     rotationY = (e * -34f).coerceIn(-50f, 50f)
                                                     // They come in from beyond the edge as the pull grows.
                                                     // Held back at the edge while pulling; on letting go they travel the whole way in.
-                                                    translationX = e * side.toPx() * 0.40f - towards * side.toPx() * 0.9f * (1f - 0.5f * r) * (1f - turn.value)
+                                                    translationX = e * side.toPx() * 0.40f - towards * side.toPx() * 0.9f * (1f + 0.6f * (far - 1)) * (1f - 0.5f * r) * (1f - turn.value)
                                                     cameraDistance = 14f * density.density
                                                 },
                                         ) { WeekPage(data, date, date == today, side, leafHeight, onGo = {}) {} }
