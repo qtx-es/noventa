@@ -49,6 +49,8 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.runtime.mutableIntStateOf
 import kotlinx.coroutines.CoroutineScope
 import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.ui.unit.IntOffset
 import kotlin.math.roundToInt
@@ -231,17 +233,17 @@ fun CalendarScreen(
         val haze = if (expanded) today else centre
         Crossfade(haze, Modifier.fillMaxSize(), animationSpec = tween(700), label = "haze") { day ->
             val kind = weatherOf(data, day, today)
+            // It reaches under the status bar and the navigation bar, so it covers the whole screen.
+            val bars = WindowInsets.systemBars
+            val top = bars.getTop(density)
+            val foot = bars.getBottom(density)
             Canvas(
                 Modifier.fillMaxSize()
-                    .graphicsLayer { alpha = 0.15f; compositingStrategy = CompositingStrategy.Offscreen }
-                    // Faded out at the top and the foot, so it has no edge where the page's own area ends.
-                    .drawWithContent {
-                        drawContent()
-                        drawRect(
-                            Brush.verticalGradient(0f to Color.Transparent, 0.1f to Color.Black, 0.9f to Color.Black, 1f to Color.Transparent),
-                            blendMode = androidx.compose.ui.graphics.BlendMode.DstIn,
-                        )
-                    },
+                    .layout { measurable, constraints ->
+                        val placeable = measurable.measure(androidx.compose.ui.unit.Constraints.fixed(constraints.maxWidth, constraints.maxHeight + top + foot))
+                        layout(constraints.maxWidth, constraints.maxHeight) { placeable.place(0, -top) }
+                    }
+                    .graphicsLayer { alpha = 0.15f },
             ) { drawWeather(kind, monthClock.value) }
         }
         // The month reaches the foot of the screen: its weeks share what is left, after
