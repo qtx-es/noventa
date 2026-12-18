@@ -56,10 +56,6 @@ fun SettingsScreen(model: TrackViewModel, onServer: () -> Unit) {
             data.unitSystem,
             { units -> listOf(units.weight, units.long, units.short).joinToString(" · ") { it.symbol } },
         ) { units -> model.update { it.copy(units = units.name) } }
-        val names = ThemeMode.entries.associateWith { stringResource(it.label) }
-        Choices(stringResource(R.string.theme), ThemeMode.entries, data.themeMode, { names.getValue(it) }, leading = { Swatch(it) }) { mode ->
-            model.update { it.copy(theme = mode.name) }
-        }
     })
 }
 
@@ -117,17 +113,4 @@ private fun <T> Choices(
             }
         }
     }
-}
-
-/** A small disc that shows a theme: dark, light, or both halves for the system's. */
-@Composable
-private fun Swatch(mode: ThemeMode) {
-    val dark = Color(0xFF15161B)
-    val light = Color(0xFFF4F2EE)
-    val fill = when (mode) {
-        ThemeMode.DARK -> Brush.linearGradient(listOf(dark, dark))
-        ThemeMode.LIGHT -> Brush.linearGradient(listOf(light, light))
-        ThemeMode.SYSTEM -> Brush.horizontalGradient(0f to light, 0.5f to light, 0.5f to dark, 1f to dark)
-    }
-    Box(Modifier.size(26.dp).clip(CircleShape).background(fill).border(1.dp, MaterialTheme.colorScheme.outline, CircleShape))
 }

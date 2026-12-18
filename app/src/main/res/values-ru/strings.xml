@@ -87,7 +87,6 @@
     <string name="import_plan">Импортировать программу</string>
     <string name="last_copy">Последняя копия: %1$s</string>
     <string name="last_time">Прошлый раз (%1$s): %2$s · нажмите, чтобы повторить</string>
-    <string name="lets_go">ВПЕРЁД!</string>
     <string name="live_start">Поехали</string>
     <string name="only_track">Только записать</string>
     <string name="locale_tag">ru</string>
@@ -106,7 +105,6 @@
     <string name="my_plans">Свои планы</string>
     <string name="name_optional">Название (необязательно)</string>
     <string name="nav_body">Тело</string>
-    <string name="nav_calendar">Календарь</string>
     <string name="nav_plans">Планы</string>
     <string name="nav_progress">Прогресс</string>
     <string name="nav_settings">Опции</string>
@@ -193,10 +191,6 @@
     <string name="streak_dry">Серия без алкоголя</string>
     <string name="streak_food">Серия хорошего питания</string>
     <string name="th_dry">Без алк.</string>
-    <string name="theme">Тема</string>
-    <string name="theme_dark">Тёмная</string>
-    <string name="theme_light">Светлая</string>
-    <string name="theme_system">Как в системе</string>
     <string name="total_change">%1$s всего</string>
     <string name="total_reps">Всего повторов</string>
     <string name="type_to_confirm">Введите %1$s</string>
@@ -230,4 +224,5 @@
     <string name="level_high">Высоко</string>
     <string name="rename">Переименовать</string>
     <string name="streak_training">Серия тренировок</string>
+    <string name="completed">Выполнено</string>
 </resources>

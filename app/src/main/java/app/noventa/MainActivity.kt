@@ -58,14 +58,13 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent {
             val model: TrackViewModel = viewModel()
-            val dark = isDark(model.data.themeMode)
-            // Status bar icons follow the theme of the app, not the one of the system.
-            LaunchedEffect(dark) {
-                val bars = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT) { dark }
+            // Always dark: light icons on the bars.
+            LaunchedEffect(Unit) {
+                val bars = SystemBarStyle.dark(Color.TRANSPARENT)
                 enableEdgeToEdge(bars, bars)
             }
             AskForNotifications(hasPlan = model.data.cycles.isNotEmpty())
-            NoventaTheme(dark) {
+            NoventaTheme {
                 NoventaApp(model)
                 Disclaimer()
             }
@@ -74,103 +73,35 @@ class MainActivity : ComponentActivity() {
 }
 
 @Composable
-private fun navColors() = androidx.compose.material3.NavigationBarItemDefaults.colors(
-    selectedIconColor = Ember,
-    selectedTextColor = Ember,
-    indicatorColor = Red.copy(alpha = 0.18f),
-    unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
-    unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
-)
-
-private enum class Tab(@StringRes val label: Int, val icon: Int) {
-    CALENDAR(R.string.nav_calendar, R.drawable.ic_calendar),
-    MEASURES(R.string.nav_body, R.drawable.ic_scale),
-    PROGRESS(R.string.nav_progress, R.drawable.ic_progress),
-    CYCLES(R.string.nav_more, R.drawable.ic_settings),
-}
-
-@Composable
 private fun NoventaApp(model: TrackViewModel) {
-    var tab by rememberSaveable { mutableStateOf(Tab.CALENDAR) }
+    var page by rememberSaveable { mutableStateOf(Page.HOME) }
     var open by rememberSaveable { mutableStateOf<String?>(null) }
     val date = open?.let(LocalDate::parse)
     var server by rememberSaveable { mutableStateOf(false) }
-    var settings by rememberSaveable { mutableStateOf(false) }
 
-    // Upright the tabs go along the bottom; lying down, along the side, where height is not wasted.
-    val tabs = date == null && !server
-    val side = isLandscape()
-    Row(Modifier.fillMaxSize()) {
-        if (tabs && side) {
-            NavigationRail(containerColor = MaterialTheme.colorScheme.surfaceContainerLow, windowInsets = WindowInsets.safeDrawing.only(WindowInsetsSides.Start + WindowInsetsSides.Vertical)) {
-                Spacer(Modifier.weight(1f))
-                Tab.entries.forEach {
-                    NavigationRailItem(
-                        selected = tab == it,
-                        onClick = { tab = it },
-                        icon = { Icon(painterResource(it.icon), contentDescription = null) },
-                        label = { Text(stringResource(it.label), maxLines = 1, style = MaterialTheme.typography.titleSmall.copy(fontFamily = Display, fontWeight = FontWeight.Bold, fontSize = 14.sp)) },
-                        colors = androidx.compose.material3.NavigationRailItemDefaults.colors(
-                            selectedIconColor = Ember, selectedTextColor = Ember, indicatorColor = Red.copy(alpha = 0.18f),
-                            unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant, unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                        ),
-                    )
-                }
-                Spacer(Modifier.weight(1f))
-            }
-        }
-        Scaffold(
-            modifier = Modifier.weight(1f)
-                .then(if (tabs && side) Modifier.consumeWindowInsets(WindowInsets.safeDrawing.only(WindowInsetsSides.Start)) else Modifier),
-            contentWindowInsets = WindowInsets.safeDrawing,
-            bottomBar = {
-                if (tabs && !side) {
-                    NavigationBar(containerColor = MaterialTheme.colorScheme.surfaceContainerLow) {
-                        Tab.entries.forEach {
-                            NavigationBarItem(
-                                selected = tab == it,
-                                onClick = { tab = it },
-                                icon = { Icon(painterResource(it.icon), contentDescription = null) },
-                                label = { Text(stringResource(it.label), maxLines = 1, style = MaterialTheme.typography.titleSmall.copy(fontFamily = Display, fontWeight = FontWeight.Bold, fontSize = 14.sp)) },
-                                colors = navColors(),
-                            )
-                        }
-                    }
-                }
-            },
-        ) { padding ->
-            Box(Modifier.padding(padding).consumeWindowInsets(padding)) {
-                if (server) {
-                    BackHandler { server = false }
-                    SyncScreen(model) { server = false }
-                } else if (date != null) {
-                    BackHandler { open = null }
-                    DayScreen(model, date, onBack = { open = null })
-                } else {
-                    BackHandler(enabled = tab != Tab.CALENDAR) { tab = Tab.CALENDAR }
-                    when (tab) {
-                        Tab.CALENDAR -> CalendarScreen(model, { open = it.toString() }, { tab = Tab.CYCLES })
-                        Tab.MEASURES -> MeasuresScreen(model)
-                        Tab.PROGRESS -> ProgressScreen(model)
-                        Tab.CYCLES -> Column(Modifier.fillMaxSize()) {
-                            // Plans and settings share one tab, with a switch on top.
-                            val pad = if (isShort()) 8.dp else 16.dp
-                            SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(start = pad, end = pad, top = 8.dp)) {
-                                listOf(false to R.string.nav_plans, true to R.string.nav_settings).forEachIndexed { i, (isSettings, label) ->
-                                    SegmentedButton(
-                                        selected = settings == isSettings,
-                                        onClick = { settings = isSettings },
-                                        shape = SegmentedButtonDefaults.itemShape(i, 2),
-                                        colors = SegmentedButtonDefaults.colors(
-                                            activeContainerColor = Red.copy(alpha = 0.18f), activeContentColor = Ember,
-                                            activeBorderColor = Red.copy(alpha = 0.5f),
-                                        ),
-                                        label = { Text(stringResource(label), style = MaterialTheme.typography.titleSmall.copy(fontFamily = Display, fontWeight = FontWeight.Bold, fontSize = 15.sp)) },
-                                    )
-                                }
-                            }
-                            Box(Modifier.weight(1f)) {
-                                if (settings) SettingsScreen(model) { server = true } else CyclesScreen(model)
+    Scaffold(
+        modifier = Modifier.fillMaxSize(),
+        contentWindowInsets = WindowInsets.safeDrawing,
+    ) { padding ->
+        Box(Modifier.padding(padding).consumeWindowInsets(padding)) {
+            if (server) {
+                BackHandler { server = false }
+                SyncScreen(model) { server = false }
+            } else if (date != null) {
+                BackHandler { open = null }
+                DayScreen(model, date, onBack = { open = null })
+            } else {
+                BackHandler(enabled = page != Page.HOME) { page = Page.HOME }
+                when (page) {
+                    Page.HOME -> CalendarScreen(model, { open = it.toString() }, { page = Page.PLANS }, { page = it })
+                    else -> Column(Modifier.fillMaxSize()) {
+                        BackToHome { page = Page.HOME }
+                        Box(Modifier.weight(1f)) {
+                            when (page) {
+                                Page.BODY -> MeasuresScreen(model)
+                                Page.PROGRESS -> ProgressScreen(model)
+                                Page.PLANS -> CyclesScreen(model)
+                                else -> SettingsScreen(model) { server = true }
                             }
                         }
                     }

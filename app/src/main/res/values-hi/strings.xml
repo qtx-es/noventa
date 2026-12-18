@@ -87,7 +87,6 @@
     <string name="import_plan">प्लान आयात करें</string>
     <string name="last_copy">पिछली प्रति: %1$s</string>
     <string name="last_time">पिछली बार (%1$s): %2$s · दोहराने के लिए टैप करें</string>
-    <string name="lets_go">चलो शुरू करें!</string>
     <string name="live_start">चलो</string>
     <string name="only_track">सिर्फ़ दर्ज करें</string>
     <string name="locale_tag">hi</string>
@@ -106,7 +105,6 @@
     <string name="my_plans">मेरे अपने प्लान</string>
     <string name="name_optional">नाम (वैकल्पिक)</string>
     <string name="nav_body">माप</string>
-    <string name="nav_calendar">कैलेंडर</string>
     <string name="nav_plans">योजनाएँ</string>
     <string name="nav_progress">प्रगति</string>
     <string name="nav_settings">सेटिंग</string>
@@ -193,10 +191,6 @@
     <string name="streak_dry">बिना शराब की लय</string>
     <string name="streak_food">अच्छे खान-पान की लय</string>
     <string name="th_dry">बिना शराब</string>
-    <string name="theme">थीम</string>
-    <string name="theme_dark">गहरी</string>
-    <string name="theme_light">हल्की</string>
-    <string name="theme_system">सिस्टम के अनुसार</string>
     <string name="total_change">कुल %1$s</string>
     <string name="total_reps">कुल दोहराव</string>
     <string name="type_to_confirm">%1$s लिखें</string>
@@ -230,4 +224,5 @@
     <string name="level_high">अधिक</string>
     <string name="rename">नाम बदलें</string>
     <string name="streak_training">ट्रेनिंग का सिलसिला</string>
+    <string name="completed">पूर्ण</string>
 </resources>

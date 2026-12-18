@@ -3,6 +3,51 @@ package app.noventa
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.togetherWith
+import androidx.compose.animation.core.tween
+import android.provider.Settings
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.LinearOutSlowInEasing
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.keyframes
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.runtime.State
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.runtime.derivedStateOf
+import kotlin.math.PI
+import kotlin.math.cos
+import kotlin.math.sin
+import kotlin.math.asin
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.unit.TextUnit
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.AnimationVector1D
+import androidx.compose.animation.core.spring
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.unit.Velocity
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.runtime.mutableIntStateOf
+import kotlinx.coroutines.CoroutineScope
+import androidx.compose.foundation.layout.offset
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.ui.platform.LocalConfiguration
@@ -14,6 +59,8 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.runtime.withFrameNanos
+import androidx.compose.foundation.lazy.rememberLazyListState
 import kotlin.math.absoluteValue
 import kotlinx.coroutines.launch
 import androidx.compose.ui.zIndex
@@ -29,6 +76,11 @@ import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.geometry.RoundRect
+import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.graphics.PathFillType
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Shadow
@@ -79,11 +131,18 @@ import androidx.compose.ui.unit.sp
 import java.time.LocalDate
 import java.time.YearMonth
 
+private const val MONTH_MID = 1200
+private val HUB_ROOM = 120.dp
+
+private fun monthCells(month: YearMonth): List<LocalDate?> =
+    List(month.atDay(1).dayOfWeek.value - 1) { null } + (1..month.lengthOfMonth()).map { month.atDay(it) }
+
 @Composable
 fun CalendarScreen(
     model: TrackViewModel,
     onOpen: (LocalDate) -> Unit,
     onNewCycle: () -> Unit,
+    onGo: (Page) -> Unit,
 ) {
     val data = model.data
     val today = LocalDate.now()
@@ -94,17 +153,56 @@ fun CalendarScreen(
     var weekText by rememberSaveable { mutableStateOf(today.with(DayOfWeek.MONDAY).toString()) }
     val weekStart = LocalDate.parse(weekText)
 
-    val blanks = month.atDay(1).dayOfWeek.value - 1
-    val cells = List(blanks) { null } + (1..month.lengthOfMonth()).map { month.atDay(it) }
+    val cells = monthCells(month)
+    // The month is a pager of its own: dragging it goes to the previous or next month.
+    val thisMonth = YearMonth.from(today)
+    val monthPager = rememberPagerState(initialPage = MONTH_MID + java.time.temporal.ChronoUnit.MONTHS.between(thisMonth, month).toInt()) { MONTH_MID * 2 }
+    val monthScope = rememberCoroutineScope()
+    // Past the last day of a week, the week turns: the leaves slide away and the next ones slide in.
+    val slide = remember { Animatable(0f) }
+    // How far the pull has got towards turning the week: 0 at rest, 1 when letting go would turn it.
+    val reach = remember { Animatable(0f) }
+    var arrive by remember { mutableIntStateOf(0) }
+    val haptic = LocalHapticFeedback.current
+    val turnWeek: (Int, Float) -> Unit = { dir, width ->
+        monthScope.launch {
+            slide.animateTo(-dir * width * 0.4f, tween(130))
+            arrive = if (dir < 0) 6 else 0
+            weekText = LocalDate.parse(weekText).plusWeeks(dir.toLong()).toString()
+            reach.snapTo(0f)
+            slide.snapTo(dir * width * 0.4f)
+            slide.animateTo(0f, spring(dampingRatio = 0.8f, stiffness = 380f))
+        }
+    }
+    LaunchedEffect(monthPager.settledPage) {
+        val m = thisMonth.plusMonths((monthPager.settledPage - MONTH_MID).toLong())
+        if (m.toString() != monthText) monthText = m.toString()
+    }
+    LaunchedEffect(monthText, expanded) {
+        val page = MONTH_MID + java.time.temporal.ChronoUnit.MONTHS.between(thisMonth, YearMonth.parse(monthText)).toInt()
+        if (expanded && page != monthPager.currentPage) monthPager.scrollToPage(page)
+    }
     val landscape = isLandscape()
     val density = LocalDensity.current
     // What is over the month when upright.
     var above by remember { mutableStateOf(0.dp) }
 
+    val toggle = {
+        if (expanded) {
+            // Back to a week: this one if it is in the month, else the first.
+            val inMonth = today.takeIf { YearMonth.from(it) == month } ?: month.atDay(1)
+            weekText = inMonth.with(DayOfWeek.MONDAY).toString()
+        } else {
+            monthText = YearMonth.from(weekStart.plusDays(3)).toString()
+        }
+        expanded = !expanded
+    }
+
     BoxWithConstraints(Modifier.fillMaxSize()) {
+        val fullHeight = maxHeight
         // The month reaches the foot of the screen: its weeks share what is left, after
         // margins and the two heading rows. Too little, and it scrolls.
-        val room = maxHeight - (if (isPhone()) 96.dp else 108.dp) - if (landscape) 0.dp else above + 12.dp
+        val room = maxHeight - (if (isPhone()) 60.dp else 72.dp) - if (landscape) 0.dp else above + 12.dp + 110.dp
         val tall = (room / ((cells.size + 6) / 7) - 4.dp).coerceAtLeast(if (landscape) 44.dp else 52.dp)
 
         Panes(firstWeight = if (isShort()) 0.75f else 0.33f, spacing = if (isShort()) 6 else 12, first = {
@@ -112,56 +210,52 @@ fun CalendarScreen(
                 Modifier.onSizeChanged { above = with(density) { it.height.toDp() } },
                 verticalArrangement = Arrangement.spacedBy(if (isShort()) 6.dp else 12.dp),
             ) {
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Text("NOVENTA", Modifier.weight(1f), style = MaterialTheme.typography.headlineSmall)
-                Streaks(data, today)
-            }
-                TodayBanner(data, today, { onOpen(today) }, onNewCycle)
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text("NOVENTA", Modifier.weight(1f), maxLines = 1, softWrap = false, style = MaterialTheme.typography.headlineSmall)
+                    // Which week or month is shown; touching it opens or closes the month.
+                    Row(Modifier.clip(CircleShape).clickable(onClick = toggle).padding(horizontal = 6.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            (if (expanded) month.atDay(1).show("yLLLL") else weekStart.show("dMMM") + " – " + weekStart.plusDays(6).show("dMMM"))
+                                .uppercase(textLocale),
+                            style = MaterialTheme.typography.titleMedium,
+                        )
+                        Text(if (expanded) "  ▴" else "  ▾", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.titleMedium)
+                    }
+                }
+                BlockProgress(data, today, onNewCycle)
+                // Lying down, the left column has the room: the way to the other places goes there.
+                if (landscape) Hub(onGo, columns = 2, modifier = Modifier.padding(top = 12.dp))
             }
         }, second = {
             Surface(
                 shape = RoundedCornerShape(26.dp),
-                // The week floats on the background; only the month sits on a card.
-                color = if (expanded) MaterialTheme.colorScheme.surfaceContainerHigh else Color.Transparent,
-                border = if (expanded) BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)) else null,
+                // Week and month both float on the background, as leaves.
+                color = Color.Transparent,
             ) {
                 Column(Modifier.padding(if (expanded) 8.dp else 0.dp)) {
-                    // The arrows set the height of this line: lower on a phone.
-                    val line = if (isPhone()) Modifier.height(36.dp) else Modifier
-                    val toggle = { 
-                        if (expanded) {
-                            // Back to a week: this one if it is in the month, else the first.
-                            val inMonth = today.takeIf { YearMonth.from(it) == month } ?: month.atDay(1)
-                            weekText = inMonth.with(DayOfWeek.MONDAY).toString()
-                        } else {
-                            monthText = YearMonth.from(weekStart.plusDays(3)).toString()
-                        }
-                        expanded = !expanded
-                    }
-                    Row(line.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        TextButton(onClick = {
-                            if (expanded) monthText = month.minusMonths(1).toString() else weekText = weekStart.minusWeeks(1).toString()
-                        }) { Text("‹", fontSize = if (isPhone()) 24.sp else 30.sp) }
-                        Row(
-                            Modifier.weight(1f).clip(CircleShape).clickable(onClick = toggle),
-                            Arrangement.Center, Alignment.CenterVertically,
-                        ) {
-                            Text(
-                                (if (expanded) month.atDay(1).show("yLLLL") else weekStart.show("dMMM") + " – " + weekStart.plusDays(6).show("dMMM"))
-                                    .uppercase(textLocale),
-                                textAlign = TextAlign.Center,
-                                style = MaterialTheme.typography.titleLarge,
+                    // Week and month swap with a turn of scale and fade, like the leaves of the cover flow.
+                    AnimatedContent(
+                        expanded,
+                        transitionSpec = {
+                            (fadeIn(tween(320)) + scaleIn(tween(320), initialScale = 0.86f)) togetherWith
+                                (fadeOut(tween(180)) + scaleOut(tween(180), targetScale = 0.86f))
+                        },
+                        label = "week-month",
+                    ) { isMonth ->
+                    if (isMonth) {
+                      Column(
+                        // Pulling the month up folds it back to the week.
+                        Modifier.pointerInput(Unit) {
+                            var pulled = 0f
+                            detectVerticalDragGestures(
+                                onDragStart = { pulled = 0f },
+                                onVerticalDrag = { _, dy ->
+                                    pulled += dy
+                                    if (pulled < -56.dp.toPx()) { pulled = Float.POSITIVE_INFINITY; toggle() }
+                                },
                             )
-                            Text(
-                                if (expanded) "  ▴" else "  ▾", color = MaterialTheme.colorScheme.primary,
-                                style = MaterialTheme.typography.titleLarge,
-                            )
-                        }
-                        TextButton(onClick = {
-                            if (expanded) monthText = month.plusMonths(1).toString() else weekText = weekStart.plusWeeks(1).toString()
-                        }) { Text("›", fontSize = if (isPhone()) 24.sp else 30.sp) }
-                    }
-                    if (expanded) {
+                        },
+                      ) {
                         Row(Modifier.fillMaxWidth()) {
                             DayOfWeek.entries.forEach {
                                 Text(
@@ -173,26 +267,66 @@ fun CalendarScreen(
                                 )
                             }
                         }
-                        cells.chunked(7).forEach { week ->
-                            Row(Modifier.fillMaxWidth()) {
-                                (week + List(7 - week.size) { null }).forEach { date ->
-                                    Box(Modifier.weight(1f).padding(2.dp)) {
-                                        if (date != null) DayCell(data, date, date == today, tall) { onOpen(date) }
+                        val density = LocalDensity.current
+                        HorizontalPager(monthPager, Modifier.fillMaxWidth(), beyondViewportPageCount = 1, verticalAlignment = Alignment.Top) { page ->
+                            val pageMonth = thisMonth.plusMonths((page - MONTH_MID).toLong())
+                            // The same turn as the cover flow, but only felt while dragging: at rest it is flat.
+                            val offset = (monthPager.currentPage - page) + monthPager.currentPageOffsetFraction
+                            Column(
+                                Modifier.graphicsLayer {
+                                    val near = 1f - offset.absoluteValue.coerceIn(0f, 1f)
+                                    val scale = 0.86f + 0.14f * near
+                                    scaleX = scale
+                                    scaleY = scale
+                                    alpha = 0.4f + 0.6f * near
+                                    rotationY = (offset * -38f).coerceIn(-50f, 50f)
+                                    cameraDistance = 14f * density.density
+                                },
+                            ) {
+                                monthCells(pageMonth).chunked(7).forEach { week ->
+                                    Row(Modifier.fillMaxWidth()) {
+                                        (week + List(7 - week.size) { null }).forEach { date ->
+                                            Box(Modifier.weight(1f).padding(3.dp)) {
+                                                if (date != null) DayCell(data, date, date == today, tall) { onOpen(date) }
+                                            }
+                                        }
                                     }
                                 }
                             }
                         }
+                      }
                     } else {
+                      Column {
                         // Cover flow: the days of the week pass under a fixed centre, and the one in it is the chosen one.
                         val days = (0..6).map { weekStart.plusDays(it.toLong()) }
-                        val start = days.indexOf(today).coerceAtLeast(0)
+                        // Today if it is in the week; else the end the leaves were pulled in from.
+                        val start = days.indexOf(today).takeIf { it >= 0 } ?: arrive
                         key(weekText) {
                             val pager = rememberPagerState(initialPage = start) { 7 }
                             val scope = rememberCoroutineScope()
-                            val picked = days[pager.currentPage]
-                            BoxWithConstraints(Modifier.fillMaxWidth().padding(top = 4.dp)) {
-                                val side = (maxWidth * 0.52f).coerceAtMost(if (isShort()) 150.dp else 220.dp)
+                            BoxWithConstraints(
+                                Modifier.fillMaxWidth().padding(top = 4.dp)
+                                    .nestedScroll(remember(weekText) { WeekPull(slide, reach, monthScope, with(density) { 170.dp.toPx() }, with(density) { 56.dp.toPx() }, { haptic.performHapticFeedback(HapticFeedbackType.LongPress) }) { dir -> turnWeek(dir, with(density) { 300.dp.toPx() }) } })
+                                    .graphicsLayer {
+                                        translationX = slide.value
+                                        alpha = 1f - (slide.value.absoluteValue / (120.dp.toPx())).coerceIn(0f, 0.8f)
+                                    }
+                                    // Pulling the leaves down brings the month out.
+                                    .pointerInput(weekText) {
+                                        var pulled = 0f
+                                        detectVerticalDragGestures(
+                                            onDragStart = { pulled = 0f },
+                                            onVerticalDrag = { _, dy ->
+                                                pulled += dy
+                                                if (pulled > 56.dp.toPx()) { pulled = Float.NEGATIVE_INFINITY; toggle() }
+                                            },
+                                        )
+                                    },
+                            ) {
+                                val side = (maxWidth * 0.70f).coerceAtMost(if (isShort()) 170.dp else if (landscape) 320.dp else 300.dp)
                                 val density = LocalDensity.current
+                                // As tall as the room allows, down to the boxes at the foot, with air above and below.
+                                val leafHeight = (if (landscape) fullHeight - 88.dp else fullHeight - above - 204.dp).coerceAtLeast(side * 1.3f)
                                 HorizontalPager(
                                     pager,
                                     Modifier.fillMaxWidth(),
@@ -203,7 +337,7 @@ fun CalendarScreen(
                                     val offset = (pager.currentPage - page) + pager.currentPageOffsetFraction
                                     val near = 1f - offset.absoluteValue.coerceIn(0f, 1f)
                                     Box(
-                                        Modifier.padding(vertical = 12.dp).zIndex(near)
+                                        Modifier.padding(top = 28.dp, bottom = 28.dp).zIndex(near)
                                             .graphicsLayer {
                                                 val scale = 0.74f + 0.26f * near
                                                 scaleX = scale
@@ -215,119 +349,91 @@ fun CalendarScreen(
                                                 cameraDistance = 14f * density.density
                                             },
                                     ) {
-                                        WeekPage(data, days[page], days[page] == today, side) {
+                                        WeekPage(data, days[page], days[page] == today, side, leafHeight, onGo = { onOpen(days[page]) }) {
                                             if (page == pager.currentPage) onOpen(days[page])
                                             else scope.launch { pager.animateScrollToPage(page) }
                                         }
                                     }
                                 }
+
+                                // Stretching past the end shows the leaves of the week it would go to.
+                                val going by remember { derivedStateOf { reach.value > 0.01f } }
+                                val towards by remember { derivedStateOf { if (slide.value >= 0f) 1 else -1 } }
+                                if (going) {
+                                    (1..2).forEach { k ->
+                                        // Pulling right goes back: the last days of the week before sit on the left.
+                                        val date = if (towards > 0) weekStart.minusDays(k.toLong()) else weekStart.plusDays(6L + k)
+                                        val pageOffset = (towards * k).toFloat()
+                                        Box(
+                                            Modifier.align(Alignment.CenterStart)
+                                                .offset(x = (maxWidth - side) / 2 - side * pageOffset)
+                                                .padding(top = 28.dp, bottom = 28.dp)
+                                                .zIndex(-k.toFloat())
+                                                .graphicsLayer {
+                                                    val r = reach.value.coerceIn(0f, 1f)
+                                                    scaleX = 0.74f
+                                                    scaleY = 0.74f
+                                                    alpha = 0.5f * r * (if (k == 1) 1f else 0.6f)
+                                                    rotationY = (pageOffset * -34f).coerceIn(-50f, 50f)
+                                                    // They come in from beyond the edge as the pull grows.
+                                                    translationX = pageOffset * side.toPx() * 0.40f - towards * (1f - r) * side.toPx() * 0.6f
+                                                    cameraDistance = 14f * density.density
+                                                },
+                                        ) { WeekPage(data, date, date == today, side, leafHeight, onGo = {}) {} }
+                                    }
+                                }
                             }
-                            // Which one it is, in words; tapping the centre opens it.
-                            Text(
-                                picked.show("EEEEdMMMM").capitalized(),
-                                Modifier.fillMaxWidth().padding(top = 2.dp),
-                                textAlign = TextAlign.Center,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                style = MaterialTheme.typography.titleMedium,
-                            )
-                            DaySummary(data, picked) { onOpen(picked) }
                         }
+                      }
+                    }
                     }
                 }
             }
+            // Upright, the boxes to the other places are fixed to the foot; this leaves them room at the end.
+            if (!landscape) Spacer(Modifier.height(HUB_ROOM))
         })
-    }
-}
-
-@Composable
-private fun TodayBanner(data: AppData, today: LocalDate, onOpen: () -> Unit, onNewCycle: () -> Unit) {
-    val cycle = data.cycleOn(today)
-    val ids = data.workoutsOn(today)
-    val color = mainWorkout(ids)?.let(::workoutColor) ?: MaterialTheme.colorScheme.primary
-    val colors = MaterialTheme.colorScheme
-    val context = LocalContext.current
-    val log = data.day(today)
-    val progress = ids.mapNotNull { WORKOUTS[it] }.map { setProgress(data, today, it) }
-    val sets = progress.sumOf { it.second }
-    val bySets = sets > 0
-    val shown = if (bySets) progress.sumOf { it.first } else ids.count { it in log.done }
-    val of = if (bySets) sets else ids.size
-    val complete = ids.isNotEmpty() && ids.all { it in log.done }
-    // On a phone the month needs the height more than the banner does.
-    val low = isPhone()
-
-    Surface(
-        Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(26.dp),
-        color = colors.surfaceContainerHigh,
-        border = BorderStroke(1.dp, (if (complete) Mint else color).copy(alpha = 0.45f)),
-    ) {
-        Column(
-            Modifier.background(Brush.verticalGradient(listOf(color.copy(alpha = 0.22f), Color.Transparent)))
-                .padding(horizontal = 12.dp, vertical = if (low) 10.dp else 14.dp),
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                DayRing(if (of == 0) 0f else shown.toFloat() / of, color, complete, Modifier.size(if (low) 76.dp else 96.dp)) {
-                    if (ids.isEmpty()) {
-                        Text("—", style = MaterialTheme.typography.headlineSmall)
-                    } else {
-                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            Text(
-                                "$shown", style = MaterialTheme.typography.displayLarge.copy(fontSize = 26.sp, lineHeight = 26.sp),
-                                color = if (complete) Mint else colors.onSurface,
-                            )
-                            Text("/ $of", style = MaterialTheme.typography.bodySmall.copy(fontSize = 10.sp), color = colors.onSurfaceVariant)
-                        }
-                    }
-                }
-                Column(Modifier.weight(1f)) {
-                    if (cycle != null) {
-                        val day = cycle.dayIndex(today)!!
-                        Text(
-                            stringResource(R.string.block_week, cycle.name, day / 7 + 1, cycle.weeks),
-                            style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant,
-                        )
-                        // How far into the block.
-                        Box(Modifier.fillMaxWidth().padding(vertical = 5.dp).height(5.dp).clip(CircleShape).background(colors.surface)) {
-                            Box(
-                                Modifier.fillMaxWidth((day + 1f) / cycle.program.days.size).height(5.dp)
-                                    .background(Brush.horizontalGradient(listOf(Red, Ember)), CircleShape),
-                            )
-                        }
-                    }
-                    Text(
-                        when {
-                            ids.isNotEmpty() -> ids.joinToString(" + ") { context.workoutName(it) }
-                            cycle != null -> stringResource(R.string.rest_today)
-                            data.cycles.isEmpty() -> stringResource(R.string.first_block)
-                            else -> stringResource(R.string.nothing_today)
-                        },
-                        style = MaterialTheme.typography.run { if (low) titleLarge else headlineSmall },
-                        maxLines = 2, overflow = TextOverflow.Ellipsis,
-                    )
-                }
-            }
+        if (!landscape) {
             Box(
-                Modifier.padding(top = if (low) 8.dp else 12.dp).fillMaxWidth().height(if (low) 46.dp else 54.dp)
-                    .clip(CircleShape)
-                    .background(Brush.horizontalGradient(listOf(Red, Ember)))
-                    .clickable(onClick = if (data.cycles.isEmpty()) onNewCycle else onOpen),
-                Alignment.Center,
+                Modifier.align(Alignment.BottomCenter).fillMaxWidth()
+                    .background(Brush.verticalGradient(listOf(Color.Transparent, MaterialTheme.colorScheme.background)))
+                    .padding(top = 14.dp, bottom = 8.dp),
+                Alignment.BottomCenter,
             ) {
-                Text(
-                    when {
-                        data.cycles.isEmpty() -> stringResource(R.string.create_block)
-                        ids.isEmpty() -> stringResource(R.string.see_today)
-                        else -> stringResource(R.string.lets_go)
-                    },
-                    style = MaterialTheme.typography.titleMedium, color = Color.White,
-                )
+                Hub(onGo, columns = 4, modifier = Modifier.widthIn(max = 680.dp).padding(horizontal = 12.dp))
             }
         }
     }
 }
 
-/** Solid when everything is done, outlined when partly done, tinted while pending. */
+/** Where the block stands: its name and week, and how far in. Without a block, the way to make one. */
+@Composable
+private fun BlockProgress(data: AppData, today: LocalDate, onNewCycle: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    val cycle = data.cycleOn(today)
+    if (cycle != null) {
+        val day = cycle.dayIndex(today)!!
+        Column(Modifier.fillMaxWidth()) {
+            Text(
+                stringResource(R.string.block_week, cycle.name, day / 7 + 1, cycle.weeks),
+                maxLines = 1, overflow = TextOverflow.Ellipsis,
+                style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant,
+            )
+            Box(Modifier.fillMaxWidth().padding(top = 5.dp).height(5.dp).clip(CircleShape).background(colors.surfaceContainerHigh)) {
+                Box(
+                    Modifier.fillMaxWidth((day + 1f) / cycle.program.days.size).height(5.dp)
+                        .background(Brush.horizontalGradient(listOf(Red, Ember)), CircleShape),
+                )
+            }
+        }
+    } else if (data.cycles.isEmpty()) {
+        Box(
+            Modifier.fillMaxWidth().height(46.dp).clip(CircleShape)
+                .background(Brush.horizontalGradient(listOf(Red, Ember))).clickable(onClick = onNewCycle),
+            Alignment.Center,
+        ) { Text(stringResource(R.string.create_block), style = MaterialTheme.typography.titleMedium, color = Color.White) }
+    }
+}
+
 @Composable
 private fun DayCell(data: AppData, date: LocalDate, isToday: Boolean, tall: Dp, onClick: () -> Unit) {
     val ids = data.workoutsOn(date)
@@ -335,14 +441,17 @@ private fun DayCell(data: AppData, date: LocalDate, isToday: Boolean, tall: Dp, 
     val done = day.done
     val context = LocalContext.current
     val colors = MaterialTheme.colorScheme
-    val color = mainWorkout(ids)?.let(::workoutColor) ?: Color.Transparent
+    val color = mainWorkout(ids)?.let(::workoutColor) ?: colors.outline
     val complete = ids.isNotEmpty() && done.containsAll(ids)
     val partial = !complete && ids.any { it in done }
-    val shape = RoundedCornerShape(14.dp)
-    val deep = Color(color.red * 0.7f, color.green * 0.65f, color.blue * 0.75f)
+    val shape = RoundedCornerShape(12.dp)
 
-    var modifier = Modifier.fillMaxWidth().height(tall).clip(shape)
-        .background(if (complete) Brush.verticalGradient(listOf(color.copy(alpha = 0.30f), color.copy(alpha = 0.12f))) else Brush.verticalGradient(listOf(color.copy(alpha = if (ids.isEmpty()) 0f else 0.26f), color.copy(alpha = if (ids.isEmpty()) 0f else 0.12f))))
+    // A small leaf of the same tear-off calendar as the week: a coloured head, a lit edge for today.
+    var modifier = Modifier.fillMaxWidth().height(tall)
+        .then(if (isToday) Modifier.shadow(10.dp, shape, ambientColor = color, spotColor = color) else Modifier.shadow(2.dp, shape))
+        .clip(shape)
+        .background(colors.surface)
+        .background(if (complete) Brush.verticalGradient(listOf(color.copy(alpha = 0.30f), color.copy(alpha = 0.12f))) else Brush.verticalGradient(listOf(color.copy(alpha = if (ids.isEmpty()) 0f else 0.20f), color.copy(alpha = if (ids.isEmpty()) 0f else 0.08f))))
         .clickable(onClick = onClick)
         .drawWithContent {
             drawContent()
@@ -366,9 +475,14 @@ private fun DayCell(data: AppData, date: LocalDate, isToday: Boolean, tall: Dp, 
     val roomy = tall >= 96.dp && LocalConfiguration.current.smallestScreenWidthDp >= 600
     val text = if (complete) colors.onSurface.copy(alpha = 0.55f) else colors.onSurface
     val size = if (roomy) 13.sp else if (tight) 9.5.sp else 11.sp
+    val head = if (roomy) 14.dp else if (tight) 7.dp else 9.dp
     Box(modifier) {
+        Box(
+            Modifier.fillMaxWidth().height(head)
+                .background(if (complete) color.copy(alpha = 0.55f) else if (ids.isEmpty()) colors.surfaceVariant else color),
+        )
         Column(
-            Modifier.fillMaxWidth().padding(top = if (roomy) 6.dp else 2.dp, start = 2.dp, end = 2.dp),
+            Modifier.fillMaxWidth().padding(top = head + if (roomy) 4.dp else 1.dp, start = 2.dp, end = 2.dp),
             Arrangement.Top,
             Alignment.CenterHorizontally,
         ) {
@@ -402,7 +516,7 @@ private fun DayCell(data: AppData, date: LocalDate, isToday: Boolean, tall: Dp, 
             }
         }
         if (tight) {
-            Column(Modifier.align(Alignment.TopEnd).padding(3.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Column(Modifier.align(Alignment.TopEnd).padding(top = head + 2.dp, end = 3.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 HabitDot(day.food, 6)
                 HabitDot(day.alcoholFree, 6)
             }
@@ -412,7 +526,8 @@ private fun DayCell(data: AppData, date: LocalDate, isToday: Boolean, tall: Dp, 
 
 /** One day as a leaf of a tear-off calendar: a coloured head with the weekday, the date big, the sessions below. */
 @Composable
-private fun WeekPage(data: AppData, date: LocalDate, isToday: Boolean, side: Dp, onClick: () -> Unit) {
+/** A leaf of the cover flow: the whole day on it, each session with its progress and the habits. */
+private fun WeekPage(data: AppData, date: LocalDate, isToday: Boolean, side: Dp, height: Dp, onGo: () -> Unit, onClick: () -> Unit) {
     val ids = data.workoutsOn(date)
     val day = data.day(date)
     val context = LocalContext.current
@@ -422,13 +537,60 @@ private fun WeekPage(data: AppData, date: LocalDate, isToday: Boolean, side: Dp,
     val partial = !complete && ids.any { it in day.done }
     val shape = RoundedCornerShape(18.dp)
     val deep = Color(color.red * 0.7f, color.green * 0.65f, color.blue * 0.75f)
-    val ink = if (complete) colors.onSurface.copy(alpha = 0.55f) else colors.onSurface
-    val quiet = if (complete) colors.onSurfaceVariant.copy(alpha = 0.7f) else colors.onSurfaceVariant
+    val ink = colors.onSurface
+    val quiet = colors.onSurfaceVariant
     val roomy = side >= 130.dp
     // On the leaf of a cover flow, with room to spare, everything grows.
     val big = side >= 170.dp
+    // Beyond the size it was drawn for, the contents grow with the leaf.
+    // A taller leaf lets everything on it grow a little.
+    val grow = ((height / side) / 1.5f).coerceIn(1f, 1.3f)
+    val k = (if (big) (side.value / 204f).coerceIn(1f, 1.3f) else 1f) * 0.85f * grow
 
-    var modifier = Modifier.size(side).then(if (isToday) Modifier.shadow(14.dp, shape, ambientColor = color, spotColor = color) else Modifier.shadow(3.dp, shape)).clip(shape)
+    // How far the day is: the sets done over the sets it has, or the sessions when it has none to count.
+    val progress = ids.mapNotNull { WORKOUTS[it] }.map { setProgress(data, date, it) }
+    val sets = progress.sumOf { it.second }
+    val shown = if (sets > 0) progress.sumOf { it.first } else ids.count { it in day.done }
+    val of = if (sets > 0) sets else ids.size
+    val fraction = if (complete) 1f else if (of == 0) 0f else shown.toFloat() / of
+    // Today's leaf breathes until it is done: it swells and glows, then eases back.
+    val beating = isToday && ids.isNotEmpty() && !complete
+    val beat = rememberBreath(beating)
+    val glint = rememberSpin(complete)
+
+    var modifier = Modifier.width(side).height(height)
+        .then(
+            if (beating) Modifier
+                .graphicsLayer {
+                    val b = beat.value
+                    scaleX = 1f + 0.025f * b
+                    scaleY = 1f + 0.025f * b
+                    shadowElevation = (10f + 14f * b).dp.toPx()
+                    this.shape = shape
+                    clip = false
+                    ambientShadowColor = color
+                    spotShadowColor = color
+                }
+                .drawBehind {
+                    // The white edge gives off a halo that swells with the breath.
+                    val glow = 0.35f + 0.65f * beat.value
+                    // Many thin rings, each fainter than the last, so it fades out rather than stepping.
+                    val steps = 16
+                    for (i in 0 until steps) {
+                        val t = i / (steps - 1f)
+                        val grow = (1f + 15f * t).dp.toPx()
+                        val fade = (1f - t) * (1f - t)
+                        drawRoundRect(
+                            Color.White.copy(alpha = 0.16f * fade * glow),
+                            Offset(-grow, -grow), Size(size.width + 2 * grow, size.height + 2 * grow),
+                            CornerRadius(18.dp.toPx() + grow), style = Stroke(2.4.dp.toPx()),
+                        )
+                    }
+                }
+            else if (isToday) Modifier.shadow(14.dp, shape, ambientColor = color, spotColor = color)
+            else Modifier.shadow(3.dp, shape),
+        )
+        .clip(shape)
         .background(colors.surface)
         .background(
             if (complete) Brush.verticalGradient(listOf(color.copy(alpha = 0.30f), color.copy(alpha = 0.12f)))
@@ -438,13 +600,24 @@ private fun WeekPage(data: AppData, date: LocalDate, isToday: Boolean, side: Dp,
         .drawWithContent {
             drawContent()
             if (complete) {
-                // A single bold stroke across the leaf, fading at both ends, like a pen.
-                val from = Offset(size.width * 0.14f, size.height * 0.86f)
-                val to = Offset(size.width * 0.86f, size.height * 0.30f)
-                drawLine(
-                    Brush.linearGradient(listOf(Color.Transparent, color.copy(alpha = 0.95f), Color.White.copy(alpha = 0.9f), color.copy(alpha = 0.95f), Color.Transparent), from, to),
-                    from, to, strokeWidth = 5.dp.toPx(), cap = StrokeCap.Round,
-                )
+                // A thin gold edge with a glint running round it, like the lettering of today's leaf.
+                val edge = 2.dp.toPx()
+                val ring = Path().apply {
+                    fillType = PathFillType.EvenOdd
+                    addRoundRect(RoundRect(0f, 0f, size.width, size.height, CornerRadius(18.dp.toPx())))
+                    addRoundRect(RoundRect(edge, edge, size.width - edge, size.height - edge, CornerRadius(18.dp.toPx() - edge)))
+                }
+                clipPath(ring) {
+                    rotate(glint.value, Offset(size.width / 2f, size.height / 2f)) {
+                        drawRect(
+                            Brush.sweepGradient(
+                                0f to GoldDeep, 0.5f to GoldDeep, 0.75f to Gold, 0.88f to GoldGlint, 0.96f to Gold, 1f to GoldDeep,
+                                center = Offset(size.width / 2f, size.height / 2f),
+                            ),
+                            Offset(-size.width, -size.height), Size(size.width * 3f, size.height * 3f),
+                        )
+                    }
+                }
             }
         }
     if (partial) modifier = modifier.border(2.dp, color, shape)
@@ -457,7 +630,7 @@ private fun WeekPage(data: AppData, date: LocalDate, isToday: Boolean, side: Dp,
             Alignment.Center,
         ) {
             Text(
-                date.dayOfWeek.getDisplayName(TextStyle.SHORT, textLocale).uppercase(textLocale) + if (complete) "  ✓" else "",
+                date.dayOfWeek.getDisplayName(TextStyle.SHORT, textLocale).uppercase(textLocale),
                 color = if (ids.isEmpty() && !complete) colors.onSurfaceVariant else Color.White,
                 style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold, letterSpacing = 1.sp),
             )
@@ -465,33 +638,243 @@ private fun WeekPage(data: AppData, date: LocalDate, isToday: Boolean, side: Dp,
                 repeat(2) { Box(Modifier.size(5.dp).background(Color.Black.copy(alpha = 0.35f), CircleShape)) }
             }
         }
+        // The date sits in a ring that fills as the day gets done.
+        val ring = if (big) 126.dp * k else if (roomy) 80.dp else 64.dp
+        Box(
+            Modifier.padding(top = if (big) 20.dp * grow else 4.dp).size(ring).drawBehind {
+                if (ids.isNotEmpty()) {
+                    val w = 4.dp.toPx()
+                    val inset = w / 2 + 2.dp.toPx()
+                    val box = Size(size.width - 2 * inset, size.height - 2 * inset)
+                    drawArc(color.copy(alpha = 0.22f), -90f, 360f, false, Offset(inset, inset), box, style = Stroke(w))
+                    if (fraction > 0f) drawArc(if (complete) Mint else color, -90f, 360f * fraction, false, Offset(inset, inset), box, style = Stroke(w, cap = StrokeCap.Round))
+                }
+            },
+            Alignment.Center,
+        ) {
         Text(
-            date.dayOfMonth.toString(),
-            color = ink,
-            style = MaterialTheme.typography.displayLarge.copy(
-                fontSize = if (big) (if (isToday) 84.sp else 68.sp) else if (roomy) (if (isToday) 60.sp else 46.sp) else (if (isToday) 45.sp else 38.sp),
-                lineHeight = if (big) (if (isToday) 88.sp else 72.sp) else if (roomy) (if (isToday) 64.sp else 50.sp) else (if (isToday) 46.sp else 40.sp),
-                // Today's number glows.
-                shadow = if (isToday) Shadow(Color.White.copy(alpha = 0.9f), Offset.Zero, 28f) else null,
-            ),
-        )
-        val names = if (ids.isEmpty()) listOf(stringResource(R.string.week_rest)) else if (roomy) ids.map { context.workoutName(it) } else ids.map { context.workoutShort(it) }
-        Text(
-            names.joinToString("\n"),
-            Modifier.padding(horizontal = 6.dp),
-            color = quiet, textAlign = TextAlign.Center,
-            textDecoration = if (complete) TextDecoration.LineThrough else null,
-            fontSize = if (big) 16.sp else if (roomy) 12.sp else 10.5.sp, lineHeight = if (big) 19.sp else if (roomy) 14.sp else 12.sp,
-            maxLines = 3, overflow = TextOverflow.Ellipsis,
-        )
-        if (day.food != null || day.alcoholFree != null) {
-            Row(Modifier.padding(top = 1.dp), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                HabitDot(day.food, 8)
-                HabitDot(day.alcoholFree, 8)
+                date.dayOfMonth.toString(),
+                color = ink,
+                style = MaterialTheme.typography.displayLarge.copy(
+                    fontSize = if (big) (if (isToday) 98.sp * k else 80.sp * k) else if (roomy) (if (isToday) 60.sp else 46.sp) else (if (isToday) 45.sp else 38.sp),
+                    lineHeight = if (big) (if (isToday) 102.sp * k else 84.sp * k) else if (roomy) (if (isToday) 64.sp else 50.sp) else (if (isToday) 46.sp else 40.sp),
+                    // Today's number glows.
+                    shadow = if (isToday) Shadow(Color.White.copy(alpha = 0.9f), Offset.Zero, 28f) else null,
+                ),
+            )
+        }
+        // The day's sessions and habits, kept quiet: small type, hairline bars, nothing boxed.
+        Column(
+            Modifier.fillMaxWidth().weight(1f).padding(start = 22.dp, end = 22.dp, top = 20.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            if (ids.isEmpty()) {
+                Text(stringResource(R.string.week_rest), Modifier.fillMaxWidth(), color = quiet, textAlign = TextAlign.Center, style = MaterialTheme.typography.titleMedium)
+            }
+            ids.mapNotNull { WORKOUTS[it] }.forEach { workout ->
+                val tint = workoutColor(workout.id)
+                val (filled, total) = setProgress(data, date, workout)
+                val finished = workout.id in day.done
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Row(verticalAlignment = Alignment.Bottom) {
+                        Text(
+                            context.workoutName(workout.id), Modifier.weight(1f),
+                            color = ink.copy(alpha = 0.92f), maxLines = 2, overflow = TextOverflow.Ellipsis,
+                            style = MaterialTheme.typography.titleLarge.copy(fontSize = 17.sp, lineHeight = 19.sp),
+                        )
+                        if (finished) Text("✓", Modifier.padding(start = 8.dp), color = GOOD, style = MaterialTheme.typography.labelLarge)
+                        else if (total > 0) Text("$filled/$total", Modifier.padding(start = 8.dp), color = quiet, style = MaterialTheme.typography.labelMedium)
+                    }
+                    if (total > 0) {
+                        Box(Modifier.fillMaxWidth().height(2.dp).clip(CircleShape).background(tint.copy(alpha = 0.18f))) {
+                            Box(Modifier.fillMaxWidth(if (finished) 1f else filled.toFloat() / total).height(2.dp).background(if (finished) GOOD else tint, CircleShape))
+                        }
+                    }
+                }
+            }
+            if (day.food != null || day.alcoholFree != null) {
+                Row(Modifier.fillMaxWidth().padding(top = 2.dp), Arrangement.spacedBy(16.dp, Alignment.CenterHorizontally), Alignment.CenterVertically) {
+                    day.food?.let { HabitNote(stringResource(if (it) R.string.ate_well else R.string.ate_badly), it) }
+                    day.alcoholFree?.let { HabitNote(stringResource(if (it) R.string.no_alcohol else R.string.drank), it) }
+                }
+            }
+        }
+        // A finished day says so at the foot, where today's way in would be.
+        if (complete) GoldBanner(stringResource(R.string.completed).uppercase(textLocale), Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 16.dp))
+        // Today: the exercises of all its sessions, mixed, drifting past between what is to do and the way in.
+        if (isToday && ids.isNotEmpty()) ExerciseDrift(ids, context)
+        // Today's way in, on the leaf itself: just silver lettering, no button.
+        if (beating && roomy) {
+            Spacer(Modifier.height(8.dp))
+            Box(Modifier.fillMaxWidth().clickable(onClick = onGo).padding(bottom = 14.dp, top = 6.dp), Alignment.Center) {
+                SilverText(stringResource(R.string.bring_it), if (big) 38.sp * k else 28.sp)
             }
         }
     }
 }
+
+/**
+ * Watches for a drag that goes on past the first or last day: it shows it with a lot of resistance, and past
+ * [limit] of finger travel, on release, asks for the previous (-1) or next (1) week.
+ */
+private class WeekPull(
+    private val slide: Animatable<Float, AnimationVector1D>,
+    private val reach: Animatable<Float, AnimationVector1D>,
+    private val scope: CoroutineScope,
+    private val limit: Float,
+    private val stretch: Float,
+    private val tick: () -> Unit,
+    private val go: (Int) -> Unit,
+) : NestedScrollConnection {
+    private var raw = 0f
+    private var past = false
+
+    /** The leaves follow the finger less and less: a rubber band that stiffens as it stretches. */
+    private fun shown(pull: Float) = stretch * pull / (pull + limit * 0.9f)
+
+    private fun show() {
+        val pull = raw.absoluteValue
+        scope.launch {
+            slide.snapTo(if (raw >= 0f) shown(pull) else -shown(pull))
+            reach.snapTo((pull / limit).coerceAtMost(1.1f))
+        }
+        val over = pull >= limit
+        if (over && !past) tick()
+        past = over
+    }
+
+    override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
+        if (source != NestedScrollSource.UserInput || raw == 0f) return Offset.Zero
+        val next = raw + available.x
+        // Coming back through the start stops there, and the pager takes the rest.
+        val used = if ((raw > 0f) != (next > 0f)) -raw else available.x
+        raw += used
+        show()
+        return Offset(used, 0f)
+    }
+
+    override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
+        if (source != NestedScrollSource.UserInput || available.x == 0f) return Offset.Zero
+        raw += available.x
+        show()
+        return Offset(available.x, 0f)
+    }
+
+    override suspend fun onPreFling(available: Velocity): Velocity {
+        val pulled = raw
+        raw = 0f
+        past = false
+        if (pulled.absoluteValue >= limit) go(if (pulled > 0f) -1 else 1)
+        else if (pulled != 0f) {
+            // Not far enough: everything goes back as it was.
+            scope.launch { reach.animateTo(0f, spring(stiffness = 400f)) }
+            slide.animateTo(0f, spring(stiffness = 500f))
+        }
+        return Velocity.Zero
+    }
+}
+
+/** Brushed silver lettering with a glint that sweeps across it, then rests a moment. */
+@Composable
+private fun SilverText(text: String, fontSize: TextUnit, gold: Boolean = false) {
+    val sweep = rememberInfiniteTransition(label = "glint").animateFloat(
+        0f, 0f,
+        infiniteRepeatable(keyframes {
+            durationMillis = 2800
+            0f at 0
+            1f at 1500 using FastOutSlowInEasing
+            1f at 2800
+        }),
+        label = "sweep",
+    )
+    val silver = Brush.verticalGradient(
+        if (gold) listOf(Color(0xFFFFF3B8), Color(0xFFF0C040), Color(0xFFB07A10), Color(0xFFFFE08A))
+        else listOf(Color(0xFFF7F9FC), Color(0xFFC5CBD4), Color(0xFF8A93A1), Color(0xFFDDE2E9)),
+    )
+    // A soft pool of light behind the letters, drawn outside the layer that holds the glint.
+    Box(
+        Modifier.drawBehind {
+            drawOval(
+                Brush.radialGradient(listOf((if (gold) Color(0xFFFFD060) else Color(0xFFB8C8E8)).copy(alpha = 0.22f), Color.Transparent)),
+                Offset(-size.width * 0.25f, -size.height * 0.9f), Size(size.width * 1.5f, size.height * 2.8f),
+            )
+        },
+    ) {
+        Text(
+            text,
+            Modifier
+                .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+                .drawWithContent {
+                    drawContent()
+                    // The glint only lands on the letters.
+                    val w = size.width
+                    val x = (-0.3f + 1.6f * sweep.value) * w
+                    drawRect(
+                        Brush.linearGradient(
+                            listOf(Color.Transparent, Color.White.copy(alpha = 0.95f), Color.Transparent),
+                            Offset(x - 0.18f * w, 0f), Offset(x + 0.18f * w, size.height * 0.5f),
+                        ),
+                        blendMode = BlendMode.SrcAtop,
+                    )
+                },
+            textAlign = TextAlign.Center,
+            style = MaterialTheme.typography.headlineSmall.copy(
+                brush = silver,
+                fontSize = fontSize,
+                letterSpacing = 2.sp,
+            ),
+        )
+    }
+}
+
+/**
+ * A slow breath: in over one second and straight into out over one, with no pause at either end. Gives how
+ * far in the leaf is, from 0 to 1. Still when animations are off.
+ */
+/** Gold lettering sized to fill the width it is given, whatever the language. */
+@Composable
+private fun GoldBanner(text: String, modifier: Modifier = Modifier) {
+    val measurer = rememberTextMeasurer()
+    val base = MaterialTheme.typography.headlineSmall.copy(fontSize = 100.sp, letterSpacing = 2.sp)
+    val wide = remember(text, base) { measurer.measure(text, base, maxLines = 1, softWrap = false).size.width }
+    BoxWithConstraints(modifier, Alignment.Center) {
+        val fit = with(LocalDensity.current) { maxWidth.toPx() } / wide.coerceAtLeast(1) * 100f * 0.97f
+        SilverText(text, fit.coerceIn(16f, 60f).sp, gold = true)
+    }
+}
+
+/** The angle, 0 to 360 and round again, of the glint on the gold edge of a finished day. */
+@Composable
+private fun rememberSpin(active: Boolean): State<Float> {
+    if (!active || LocalContext.current.let { Settings.Global.getFloat(it.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f }) {
+        return remember { mutableFloatStateOf(0f) }
+    }
+    return rememberInfiniteTransition(label = "glint").animateFloat(
+        0f, 360f, infiniteRepeatable(tween(3600, easing = LinearEasing)), label = "angle",
+    )
+}
+
+private val GoldDeep = Color(0xFF9A6B0B)
+private val Gold = Color(0xFFE2AE2B)
+private val GoldGlint = Color(0xFFFFF0B3)
+
+@Composable
+private fun rememberBreath(active: Boolean): State<Float> {
+    if (!active || LocalContext.current.let { Settings.Global.getFloat(it.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f }) {
+        return remember { mutableFloatStateOf(0f) }
+    }
+    val phase = rememberInfiniteTransition(label = "breath").animateFloat(
+        0f, 1f, infiniteRepeatable(tween(2000, easing = LinearEasing)), label = "phase",
+    )
+    // A rounded triangle wave: it keeps moving through the top and the bottom, where a cosine would dwell.
+    return remember(phase) {
+        derivedStateOf {
+            val k = 0.93f
+            0.5f + 0.5f * asin(k * sin(2f * PI.toFloat() * phase.value - PI.toFloat() / 2f)) / asin(k)
+        }
+    }
+}
+
 
 /** Filled when good, a ring when not, and an empty slot when unanswered. */
 @Composable
@@ -504,53 +887,6 @@ private fun HabitDot(value: Boolean?, size: Int = 8) {
             null -> base
         },
     )
-}
-
-/** What the chosen day holds: each session with its sets and, in a strip to scroll, its exercises moving. */
-@Composable
-private fun DaySummary(data: AppData, date: LocalDate, onOpen: () -> Unit) {
-    val ids = data.workoutsOn(date)
-    val day = data.day(date)
-    val context = LocalContext.current
-    val colors = MaterialTheme.colorScheme
-    Column(Modifier.fillMaxWidth().padding(top = 14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        if (ids.isEmpty()) {
-            Text(stringResource(R.string.day_rest), Modifier.fillMaxWidth(), color = colors.onSurfaceVariant, textAlign = TextAlign.Center)
-        }
-        ids.mapNotNull { WORKOUTS[it] }.forEach { workout ->
-            val color = workoutColor(workout.id)
-            val (filled, total) = setProgress(data, date, workout)
-            val done = workout.id in day.done
-            NCard(Modifier.fillMaxWidth().clickable(onClick = onOpen)) {
-                Column(Modifier.padding(vertical = 14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Row(Modifier.padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Box(Modifier.size(10.dp).background(color, CircleShape))
-                        Text(context.workoutName(workout.id), Modifier.weight(1f).padding(start = 10.dp), style = MaterialTheme.typography.titleLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        if (total > 0) Text(
-                            if (done) "✓" else "$filled / $total",
-                            color = if (done) GOOD else colors.onSurfaceVariant,
-                            style = MaterialTheme.typography.titleMedium,
-                        )
-                    }
-                    if (total > 0) {
-                        Box(Modifier.padding(horizontal = 16.dp).fillMaxWidth().height(5.dp).clip(CircleShape).background(colors.surfaceVariant)) {
-                            Box(
-                                Modifier.fillMaxWidth(if (done) 1f else filled.toFloat() / total).height(5.dp)
-                                    .background(if (done) GOOD else color, CircleShape),
-                            )
-                        }
-                    }
-                }
-            }
-        }
-        // The habits of the day.
-        if (day.food != null || day.alcoholFree != null) {
-            Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)) {
-                day.food?.let { HabitPill(stringResource(if (it) R.string.ate_well else R.string.ate_badly), it) }
-                day.alcoholFree?.let { HabitPill(stringResource(if (it) R.string.no_alcohol else R.string.drank), it) }
-            }
-        }
-    }
 }
 
 /** A small tile for an exercise: its figure moving on the background, and its name. */
@@ -571,10 +907,60 @@ internal fun ExerciseTile(name: String, color: Color, label: String) {
     }
 }
 
+/**
+ * The exercises of the day's sessions, one of each and taken in turns so the sessions are mixed, in a strip that
+ * drifts by itself. It does not take touches, so a swipe over it still turns the leaves.
+ */
 @Composable
-private fun HabitPill(text: String, good: Boolean) {
-    val tint = if (good) GOOD else BAD
-    Box(Modifier.clip(CircleShape).background(tint.copy(alpha = 0.18f)).padding(horizontal = 14.dp, vertical = 6.dp)) {
-        Text(text, color = tint, style = MaterialTheme.typography.titleSmall)
+private fun ExerciseDrift(ids: List<String>, context: android.content.Context) {
+    val mixed = remember(ids) {
+        val lists = ids.mapNotNull { WORKOUTS[it] }.map { w -> w.exercises.map { it.name to workoutColor(w.id) } }
+        val turns = mutableListOf<Pair<String, Color>>()
+        for (i in 0 until (lists.maxOfOrNull { it.size } ?: 0)) lists.forEach { l -> l.getOrNull(i)?.let(turns::add) }
+        turns.distinctBy { it.first }
+    }
+    if (mixed.isEmpty()) return
+    val state = rememberLazyListState()
+    val still = LocalContext.current.let { Settings.Global.getFloat(it.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f }
+    val speed = with(LocalDensity.current) { 26.dp.toPx() }
+    LaunchedEffect(mixed, still) {
+        if (still) return@LaunchedEffect
+        var last = 0L
+        while (true) {
+            withFrameNanos { now ->
+                if (last != 0L) state.dispatchRawDelta(speed * (now - last) / 1_000_000_000f)
+                last = now
+            }
+        }
+    }
+    LazyRow(
+        Modifier.fillMaxWidth().padding(top = 18.dp)
+            // The ends fade out, so the tiles come and go softly.
+            .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+            .drawWithContent {
+                drawContent()
+                drawRect(
+                    Brush.horizontalGradient(0f to Color.Transparent, 0.1f to Color.Black, 0.9f to Color.Black, 1f to Color.Transparent),
+                    blendMode = BlendMode.DstIn,
+                )
+            },
+        state = state,
+        userScrollEnabled = false,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        items(Int.MAX_VALUE) { i ->
+            val (name, tint) = mixed[i % mixed.size]
+            ExerciseTile(name, tint, context.exerciseName(name))
+        }
     }
 }
+
+/** A habit as a quiet note: a small dot, green or red, and its words. */
+@Composable
+private fun HabitNote(text: String, good: Boolean) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        Box(Modifier.size(6.dp).background(if (good) GOOD else BAD, CircleShape))
+        Text(text, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelMedium)
+    }
+}
+

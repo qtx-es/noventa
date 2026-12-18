@@ -87,7 +87,6 @@
     <string name="import_plan">Importer un programme</string>
     <string name="last_copy">Dernière copie : %1$s</string>
     <string name="last_time">Dernière (%1$s) : %2$s · toucher pour répéter</string>
-    <string name="lets_go">C’EST PARTI !</string>
     <string name="live_start">C’est parti</string>
     <string name="only_track">Noter seulement</string>
     <string name="locale_tag">fr</string>
@@ -106,7 +105,6 @@
     <string name="my_plans">Mes propres programmes</string>
     <string name="name_optional">Nom (facultatif)</string>
     <string name="nav_body">Mesures</string>
-    <string name="nav_calendar">Calendrier</string>
     <string name="nav_plans">Programmes</string>
     <string name="nav_progress">Progrès</string>
     <string name="nav_settings">Réglages</string>
@@ -193,10 +191,6 @@
     <string name="streak_dry">Série sans alcool</string>
     <string name="streak_food">Série bien mangé</string>
     <string name="th_dry">Sans alc.</string>
-    <string name="theme">Thème</string>
-    <string name="theme_dark">Sombre</string>
-    <string name="theme_light">Clair</string>
-    <string name="theme_system">Comme le système</string>
     <string name="total_change">%1$s au total</string>
     <string name="total_reps">Répétitions totales</string>
     <string name="type_to_confirm">Écris %1$s</string>
@@ -230,4 +224,5 @@
     <string name="level_high">Élevé</string>
     <string name="rename">Renommer</string>
     <string name="streak_training">Série d’entraînements</string>
+    <string name="completed">Terminé</string>
 </resources>

@@ -87,7 +87,7 @@
     <string name="import_plan">Import a plan</string>
     <string name="last_copy">Last copy: %1$s</string>
     <string name="last_time">Last (%1$s): %2$s · tap to repeat</string>
-    <string name="lets_go">LET’S GO!</string>
+    <string name="bring_it" translatable="false">BRING IT!</string>
     <string name="live_cheer" translatable="false">Do your best and forget the rest</string>
     <string name="live_skip" translatable="false">Skip</string>
     <string name="live_start">Go</string>
@@ -108,7 +108,7 @@
     <string name="my_plans">My own plans</string>
     <string name="name_optional">Name (optional)</string>
     <string name="nav_body">Body</string>
-    <string name="nav_calendar">Calendar</string>
+    <string name="nav_calendar" translatable="false">Home</string>
     <string name="nav_plans">Plans</string>
     <string name="nav_progress">Progress</string>
     <string name="nav_settings">Settings</string>
@@ -195,10 +195,6 @@
     <string name="streak_dry">Alcohol-free streak</string>
     <string name="streak_food">Eating-well streak</string>
     <string name="th_dry">No alc.</string>
-    <string name="theme">Theme</string>
-    <string name="theme_dark">Dark</string>
-    <string name="theme_light">Light</string>
-    <string name="theme_system">System default</string>
     <string name="total_change">%1$s in total</string>
     <string name="total_reps">Total reps</string>
     <string name="type_to_confirm">Type %1$s</string>
@@ -255,4 +251,5 @@
     <string name="server_on">Connected</string>
     <string name="server_off">Not connected</string>
     <string name="habit_food">Eat well</string>
+    <string name="completed">Completed</string>
 </resources>

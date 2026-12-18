@@ -16,6 +16,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -196,9 +198,11 @@ private fun Summary(data: AppData, values: List<Stat>, today: LocalDate, unit: M
             Tile(stringResource(R.string.eating_well), percent(values.sumOf { it.ateWell ?: 0 }, values.sumOf { it.foodDays }), Modifier.weight(1f))
             Tile(stringResource(R.string.no_alcohol), percent(values.sumOf { it.dry ?: 0 }, values.sumOf { it.alcoholDays }), Modifier.weight(1f))
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Tile(stringResource(R.string.streak_food), stringResource(R.string.days_short, streak(data, today) { it.food }), Modifier.weight(1f))
-            Tile(stringResource(R.string.streak_dry), stringResource(R.string.days_short, streak(data, today) { it.alcoholFree }), Modifier.weight(1f))
+        // Their labels run to one line or two: the three stand as tall as the tallest.
+        Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Tile(stringResource(R.string.streak_training), stringResource(R.string.days_short, trainingStreak(data, today)), Modifier.weight(1f).fillMaxHeight())
+            Tile(stringResource(R.string.streak_food), stringResource(R.string.days_short, streak(data, today) { it.food }), Modifier.weight(1f).fillMaxHeight())
+            Tile(stringResource(R.string.streak_dry), stringResource(R.string.days_short, streak(data, today) { it.alcoholFree }), Modifier.weight(1f).fillMaxHeight())
         }
     }
 }
@@ -206,7 +210,7 @@ private fun Summary(data: AppData, values: List<Stat>, today: LocalDate, unit: M
 @Composable
 private fun Tile(label: String, value: String, modifier: Modifier) {
     NCard(modifier) {
-        Column(Modifier.fillMaxWidth().heightIn(min = 72.dp).padding(8.dp), Arrangement.Center, Alignment.CenterHorizontally) {
+        Column(Modifier.fillMaxSize().heightIn(min = 72.dp).padding(8.dp), Arrangement.Center, Alignment.CenterHorizontally) {
             Text(value, style = MaterialTheme.typography.headlineMedium, color = MaterialTheme.colorScheme.primary)
             Text(label, style = MaterialTheme.typography.labelMedium, textAlign = TextAlign.Center)
         }

@@ -87,7 +87,6 @@
     <string name="import_plan">Plan importieren</string>
     <string name="last_copy">Letzte Sicherung: %1$s</string>
     <string name="last_time">Zuletzt (%1$s): %2$s · zum Übernehmen tippen</string>
-    <string name="lets_go">LOS GEHT’S!</string>
     <string name="live_start">Los geht’s</string>
     <string name="only_track">Nur eintragen</string>
     <string name="locale_tag">de</string>
@@ -106,7 +105,6 @@
     <string name="my_plans">Eigene Pläne</string>
     <string name="name_optional">Name (optional)</string>
     <string name="nav_body">Körper</string>
-    <string name="nav_calendar">Kalender</string>
     <string name="nav_plans">Pläne</string>
     <string name="nav_progress">Fortschritt</string>
     <string name="nav_settings">Optionen</string>
@@ -193,10 +191,6 @@
     <string name="streak_dry">Serie ohne Alkohol</string>
     <string name="streak_food">Serie gutes Essen</string>
     <string name="th_dry">Ohne Alk.</string>
-    <string name="theme">Design</string>
-    <string name="theme_dark">Dunkel</string>
-    <string name="theme_light">Hell</string>
-    <string name="theme_system">Wie das System</string>
     <string name="total_change">%1$s insgesamt</string>
     <string name="total_reps">Wiederholungen gesamt</string>
     <string name="type_to_confirm">Tippe %1$s</string>
@@ -230,4 +224,5 @@
     <string name="level_high">Hoch</string>
     <string name="rename">Umbenennen</string>
     <string name="streak_training">Trainingsserie</string>
+    <string name="completed">Abgeschlossen</string>
 </resources>

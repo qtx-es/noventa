@@ -87,7 +87,6 @@
     <string name="import_plan">플랜 가져오기</string>
     <string name="last_copy">마지막 백업: %1$s</string>
     <string name="last_time">지난번 (%1$s): %2$s · 눌러서 반복</string>
-    <string name="lets_go">시작!</string>
     <string name="live_start">시작</string>
     <string name="only_track">기록만 하기</string>
     <string name="locale_tag">ko</string>
@@ -106,7 +105,6 @@
     <string name="my_plans">내가 만든 플랜</string>
     <string name="name_optional">이름 (선택)</string>
     <string name="nav_body">신체</string>
-    <string name="nav_calendar">달력</string>
     <string name="nav_plans">계획</string>
     <string name="nav_progress">진행</string>
     <string name="nav_settings">설정</string>
@@ -193,10 +191,6 @@
     <string name="streak_dry">연속 금주일</string>
     <string name="streak_food">잘 먹은 연속일</string>
     <string name="th_dry">금주</string>
-    <string name="theme">테마</string>
-    <string name="theme_dark">어둡게</string>
-    <string name="theme_light">밝게</string>
-    <string name="theme_system">시스템 설정</string>
     <string name="total_change">총 %1$s</string>
     <string name="total_reps">총 반복 횟수</string>
     <string name="type_to_confirm">%1$s 입력</string>
@@ -230,4 +224,5 @@
     <string name="level_high">높음</string>
     <string name="rename">이름 바꾸기</string>
     <string name="streak_training">운동 연속 기록</string>
+    <string name="completed">완료</string>
 </resources>

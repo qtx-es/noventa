@@ -87,7 +87,6 @@
     <string name="import_plan">Importa un piano</string>
     <string name="last_copy">Ultima copia: %1$s</string>
     <string name="last_time">Ultima (%1$s): %2$s · tocca per ripetere</string>
-    <string name="lets_go">FORZA!</string>
     <string name="live_start">Via</string>
     <string name="only_track">Solo registrare</string>
     <string name="locale_tag">it</string>
@@ -106,7 +105,6 @@
     <string name="my_plans">I miei piani</string>
     <string name="name_optional">Nome (facoltativo)</string>
     <string name="nav_body">Misure</string>
-    <string name="nav_calendar">Calendario</string>
     <string name="nav_plans">Programmi</string>
     <string name="nav_progress">Progressi</string>
     <string name="nav_settings">Opzioni</string>
@@ -193,10 +191,6 @@
     <string name="streak_dry">Serie senza alcol</string>
     <string name="streak_food">Serie mangiando bene</string>
     <string name="th_dry">No alcol</string>
-    <string name="theme">Tema</string>
-    <string name="theme_dark">Scuro</string>
-    <string name="theme_light">Chiaro</string>
-    <string name="theme_system">Come il sistema</string>
     <string name="total_change">%1$s in totale</string>
     <string name="total_reps">Ripetizioni totali</string>
     <string name="type_to_confirm">Scrivi %1$s</string>
@@ -230,4 +224,5 @@
     <string name="level_high">Alto</string>
     <string name="rename">Rinomina</string>
     <string name="streak_training">Serie di allenamenti</string>
+    <string name="completed">Completato</string>
 </resources>

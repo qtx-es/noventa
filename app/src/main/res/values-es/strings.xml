@@ -87,7 +87,6 @@
     <string name="import_plan">Importar un plan</string>
     <string name="last_copy">Última copia: %1$s</string>
     <string name="last_time">Última (%1$s): %2$s · tocar para repetir</string>
-    <string name="lets_go">¡A POR ELLO!</string>
     <string name="live_start">¡Vamos!</string>
     <string name="only_track">Solo apuntar</string>
     <string name="locale_tag">es</string>
@@ -106,7 +105,6 @@
     <string name="my_plans">Planes propios</string>
     <string name="name_optional">Nombre (opcional)</string>
     <string name="nav_body">Medidas</string>
-    <string name="nav_calendar">Calendario</string>
     <string name="nav_plans">Entrenos</string>
     <string name="nav_progress">Progreso</string>
     <string name="nav_settings">Ajustes</string>
@@ -193,10 +191,6 @@
     <string name="streak_dry">Racha sin alcohol</string>
     <string name="streak_food">Racha comiendo bien</string>
     <string name="th_dry">Sin alc.</string>
-    <string name="theme">Tema</string>
-    <string name="theme_dark">Oscuro</string>
-    <string name="theme_light">Claro</string>
-    <string name="theme_system">Como el sistema</string>
     <string name="total_change">%1$s en total</string>
     <string name="total_reps">Repeticiones totales</string>
     <string name="type_to_confirm">Escribe %1$s</string>
@@ -253,4 +247,5 @@
     <string name="server_on">Conectado</string>
     <string name="server_off">Sin conexión</string>
     <string name="habit_food">Comer bien</string>
+    <string name="completed">Completado</string>
 </resources>

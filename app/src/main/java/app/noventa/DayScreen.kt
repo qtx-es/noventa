@@ -46,6 +46,18 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.dp
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.Path
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.Animatable
+import androidx.compose.ui.semantics.Role
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.border
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
@@ -90,33 +102,19 @@ fun DayScreen(model: TrackViewModel, date: LocalDate, onBack: () -> Unit) {
             model.update { it.addWorkout(date, workout.id) }
         }
     }
-    // A tablet always keeps room under the sessions to show what they are made of;
-    // a phone shows it only where the page leaves a gap.
-    val tablet = !isPhone()
-    Column(Modifier.fillMaxSize()) {
-        Box(if (tablet) Modifier.weight(1f) else Modifier) {
-        LazyPanes(firstWeight = if (isShort()) 0.72f else 0.5f, wrap = !tablet, first = {
-            item {
-                TextButton(onClick = onBack, if (isPhone()) Modifier.height(36.dp) else Modifier) { Text("‹ " + stringResource(R.string.nav_calendar)) }
-                DayHeader(model, date, ids)
-            }
-            item { HabitsCard(model, date) }
-            if (side) add()
-        }, second = {
-            items(ids, key = { it }) { id ->
-                WORKOUTS[id]?.let { WorkoutCard(model, date, it, onTrack = { track = id }) }
-            }
-            if (!side) add()
-        })
+    LazyPanes(firstWeight = if (isShort()) 0.72f else 0.5f, first = {
+        item {
+            TextButton(onClick = onBack, if (isPhone()) Modifier.height(36.dp) else Modifier) { Text("‹ " + stringResource(R.string.nav_calendar)) }
+            DayHeader(model, date, ids)
         }
-        if (tablet) {
-            ExerciseCarousel(ids)
-        } else {
-            BoxWithConstraints(Modifier.weight(1f).fillMaxWidth(), Alignment.BottomCenter) {
-                if (maxHeight >= 150.dp) ExerciseCarousel(ids, minOf(maxHeight, 320.dp))
-            }
+        item { HabitsCard(model, date) }
+        if (side) add()
+    }, second = {
+        items(ids, key = { it }) { id ->
+            WORKOUTS[id]?.let { WorkoutCard(model, date, it, onTrack = { track = id }) }
         }
-    }
+        if (!side) add()
+    })
 }
 
 private fun isFilled(data: AppData, date: LocalDate, workout: Workout, step: Step) =
@@ -224,6 +222,55 @@ private fun DayHeader(model: TrackViewModel, date: LocalDate, ids: List<String>)
     }
 }
 
+/**
+ * The one control on a session: a round check you tap to mark it done and tap again to undo. Empty ring when
+ * open, filled green with a drawn check when done; it pops a little on every change.
+ */
+@Composable
+private fun DoneButton(done: Boolean, label: String, onToggle: () -> Unit) {
+    val haptic = LocalHapticFeedback.current
+    val colors = MaterialTheme.colorScheme
+    val fill by animateColorAsState(if (done) Mint else Color.Transparent, tween(220), label = "fill")
+    val edge by animateColorAsState(if (done) Mint else colors.outline, tween(220), label = "edge")
+    val ink by animateColorAsState(if (done) Color.White else colors.onSurfaceVariant.copy(alpha = 0.55f), tween(220), label = "ink")
+    val pop = remember { Animatable(1f) }
+    var seen by remember { mutableStateOf(false) }
+    LaunchedEffect(done) {
+        if (seen) {
+            pop.snapTo(0.8f)
+            pop.animateTo(1f, spring(dampingRatio = 0.4f, stiffness = 500f))
+        }
+        seen = true
+    }
+    // The touch area is larger than the circle drawn in it.
+    Box(
+        Modifier.size(52.dp).clip(CircleShape)
+            .toggleable(value = done, role = Role.Checkbox, onValueChange = {
+                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                onToggle()
+            })
+            .semantics { contentDescription = label },
+        Alignment.Center,
+    ) {
+        Box(
+            Modifier.size(40.dp)
+                .graphicsLayer { scaleX = pop.value; scaleY = pop.value }
+                .background(fill, CircleShape)
+                .border(2.dp, edge, CircleShape),
+            Alignment.Center,
+        ) {
+            Canvas(Modifier.size(20.dp)) {
+                val check = Path().apply {
+                    moveTo(size.width * 0.14f, size.height * 0.54f)
+                    lineTo(size.width * 0.40f, size.height * 0.78f)
+                    lineTo(size.width * 0.86f, size.height * 0.24f)
+                }
+                drawPath(check, ink, style = Stroke(2.8.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
+            }
+        }
+    }
+}
+
 @Composable
 private fun WorkoutCard(model: TrackViewModel, date: LocalDate, workout: Workout, onTrack: () -> Unit) {
     val context = LocalContext.current
@@ -233,7 +280,7 @@ private fun WorkoutCard(model: TrackViewModel, date: LocalDate, workout: Workout
     val (filled, total) = setProgress(data, date, workout)
     val remove = stringResource(R.string.remove)
     var asking by rememberSaveable(date.toString(), workout.id) { mutableStateOf(false) }
-    var menu by remember { mutableStateOf(false) }
+    val haptic = LocalHapticFeedback.current
     val colors = MaterialTheme.colorScheme
 
     Surface(
@@ -243,7 +290,14 @@ private fun WorkoutCard(model: TrackViewModel, date: LocalDate, workout: Workout
         border = BorderStroke(1.dp, (if (done) Mint else colors.outlineVariant).copy(alpha = if (done) 0.5f else 0.6f)),
     ) {
         Column(Modifier.padding(start = 14.dp, end = 6.dp, top = 8.dp, bottom = 10.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(
+                // Taking a session off the day is rare and not easy to undo, so it is a long press, not a button.
+                Modifier.combinedClickable(
+                    onClick = {},
+                    onLongClick = { haptic.performHapticFeedback(HapticFeedbackType.LongPress); asking = true },
+                ),
+                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
                 DayRing(if (total == 0) (if (done) 1f else 0f) else filled.toFloat() / total, color, done, Modifier.size(46.dp)) {
                     if (done) Text("✓", style = MaterialTheme.typography.titleLarge, color = Mint)
                     else if (total > 0) Text("$filled", style = MaterialTheme.typography.titleMedium)
@@ -257,21 +311,9 @@ private fun WorkoutCard(model: TrackViewModel, date: LocalDate, workout: Workout
                         )
                     }
                 }
-                Box {
-                    TextButton(onClick = { menu = true }, Modifier.semantics { contentDescription = remove }) {
-                        Text("⋯", style = MaterialTheme.typography.headlineSmall, color = colors.onSurfaceVariant)
-                    }
-                    DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
-                        DropdownMenuItem(
-                            text = { Text(stringResource(if (done) R.string.mark_undone else R.string.mark_done)) },
-                            onClick = {
-                                menu = false
-                                model.update { all ->
-                                    all.withDay(date) { it.copy(done = if (done) it.done - workout.id else it.done + workout.id) }
-                                }
-                            },
-                        )
-                        DropdownMenuItem(text = { Text(remove) }, onClick = { menu = false; asking = true })
+                DoneButton(done, stringResource(if (done) R.string.mark_undone else R.string.mark_done)) {
+                    model.update { all ->
+                        all.withDay(date) { it.copy(done = if (done) it.done - workout.id else it.done + workout.id) }
                     }
                 }
                 if (asking) {

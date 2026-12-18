@@ -87,7 +87,6 @@
     <string name="import_plan">导入计划</string>
     <string name="last_copy">上次备份：%1$s</string>
     <string name="last_time">上次（%1$s）：%2$s · 点按沿用</string>
-    <string name="lets_go">开练！</string>
     <string name="live_start">开始</string>
     <string name="only_track">仅记录</string>
     <string name="locale_tag">zh</string>
@@ -106,7 +105,6 @@
     <string name="my_plans">自定义计划</string>
     <string name="name_optional">名称（可选）</string>
     <string name="nav_body">身体</string>
-    <string name="nav_calendar">日历</string>
     <string name="nav_plans">计划</string>
     <string name="nav_progress">进展</string>
     <string name="nav_settings">设置</string>
@@ -193,10 +191,6 @@
     <string name="streak_dry">连续未饮酒</string>
     <string name="streak_food">连续吃得好</string>
     <string name="th_dry">禁酒</string>
-    <string name="theme">主题</string>
-    <string name="theme_dark">深色</string>
-    <string name="theme_light">浅色</string>
-    <string name="theme_system">跟随系统</string>
     <string name="total_change">累计 %1$s</string>
     <string name="total_reps">总次数</string>
     <string name="type_to_confirm">请输入 %1$s</string>
@@ -230,4 +224,5 @@
     <string name="level_high">偏高</string>
     <string name="rename">重命名</string>
     <string name="streak_training">连续训练</string>
+    <string name="completed">已完成</string>
 </resources>
