@@ -244,7 +244,7 @@ fun CalendarScreen(
                         layout(constraints.maxWidth, constraints.maxHeight) { placeable.place(0, -top) }
                     }
                     .graphicsLayer { alpha = 0.15f },
-            ) { drawWeather(kind, monthClock.value) }
+            ) { drawWeather(kind, monthClock.value, wide = true) }
         }
         // The month reaches the foot of the screen: its weeks share what is left, after
         // margins and the two heading rows. Too little, and it scrolls.
@@ -1391,11 +1391,44 @@ private fun weatherOf(data: AppData, date: LocalDate, today: LocalDate): Weather
     }
 }
 
-private fun DrawScope.drawWeather(weather: Weather, t: Float) = when (weather) {
+private fun DrawScope.drawWeather(weather: Weather, t: Float, wide: Boolean = false) = when (weather) {
     Weather.SKY -> drawSky(t)
     Weather.NIGHT -> drawNight(t)
     Weather.CONFETTI -> drawConfetti(t)
     Weather.RAIN -> drawFineRain(t)
-    Weather.FIRE -> drawFire(t)
+    Weather.FIRE -> if (wide) drawFireFall(t) else drawFire(t)
     Weather.EMBERS -> drawEmbers(t)
+}
+
+/**
+ * Behind the whole page, today's fire is a slow fall of burning flecks, like snow that glows and gives way:
+ * each one catches yellow, cools to red as it drops and goes out before it lands.
+ */
+private fun DrawScope.drawFireFall(t: Float) {
+    val w = size.width
+    val h = size.height
+    val tau = 2f * PI.toFloat()
+    for (i in 0 until crowd(46)) {
+        val cycles = if (i % 3 == 0) 2f else 1f
+        val p = (t / 20f * cycles + noise(i, 41)) % 1f
+        val x = noise(i, 42) * w + sin(tau * t / 10f * cycles + noise(i, 43) * tau) * 14.dp.toPx() * (0.5f + noise(i, 44))
+        val y = p * (h + 40.dp.toPx()) - 20.dp.toPx()
+        // Caught at the top, a quick rise of light, then a long cooling.
+        val life = (p * 10f).coerceAtMost(1f)
+        val heat = (1f - p).coerceIn(0f, 1f)
+        val flicker = 0.8f + 0.2f * sin(tau * t * (1f + (noise(i, 45) * 30f).toInt() * 0.05f) + noise(i, 46) * tau)
+        val a = (life * (1f - p) * flicker).coerceIn(0f, 1f)
+        val glow = Color(1f, 0.22f + 0.55f * heat, 0.05f + 0.2f * heat * heat)
+        val r = (1.4f + 1.8f * noise(i, 47)).dp.toPx()
+        drawCircle(Brush.radialGradient(listOf(glow.copy(alpha = 0.35f * a), Color.Transparent), Offset(x, y), r * 5f), r * 5f, Offset(x, y))
+        if (i % 3 == 0) {
+            // A sliver of wood, turning slowly as it burns.
+            val len = (4f + 5f * noise(i, 48)).dp.toPx()
+            rotate(360f * noise(i, 49) + 40f * sin(tau * t / 10f + i), Offset(x, y)) {
+                drawRoundRect(glow.copy(alpha = 0.55f * a), Offset(x - len / 2f, y - r * 0.45f), Size(len, r * 0.9f), CornerRadius(r * 0.45f))
+            }
+        } else {
+            drawCircle(glow.copy(alpha = 0.3f + 0.6f * a), r * (1f - 0.4f * p), Offset(x, y))
+        }
+    }
 }
