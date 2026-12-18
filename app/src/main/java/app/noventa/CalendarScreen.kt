@@ -23,6 +23,7 @@ import androidx.compose.runtime.State
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.widthIn
@@ -557,6 +558,10 @@ private fun WeekPage(data: AppData, date: LocalDate, isToday: Boolean, side: Dp,
     val beating = isToday && ids.isNotEmpty() && !complete
     val beat = rememberBreath(beating)
     val glint = rememberSpin(complete)
+    // A day off inside a round gets a bright sky; a day outside any round, a street lamp in the rain.
+    val planned = data.cycleOn(date) != null
+    val weather = ids.isEmpty()
+    val clock = rememberClock(weather)
 
     var modifier = Modifier.width(side).height(height)
         .then(
@@ -595,6 +600,9 @@ private fun WeekPage(data: AppData, date: LocalDate, isToday: Boolean, side: Dp,
         .background(
             if (complete) Brush.verticalGradient(listOf(color.copy(alpha = 0.30f), color.copy(alpha = 0.12f)))
             else Brush.verticalGradient(listOf(color.copy(alpha = if (ids.isEmpty()) 0f else 0.20f), color.copy(alpha = if (ids.isEmpty()) 0f else 0.08f))),
+        )
+        .then(
+            if (weather) Modifier.drawBehind { if (planned) drawSky(clock.value) else drawNight(clock.value) } else Modifier,
         )
         .clickable(onClick = onClick)
         .drawWithContent {
@@ -668,7 +676,7 @@ private fun WeekPage(data: AppData, date: LocalDate, isToday: Boolean, side: Dp,
             Modifier.fillMaxWidth().weight(1f).padding(start = 22.dp, end = 22.dp, top = 20.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            if (ids.isEmpty()) {
+            if (ids.isEmpty() && planned) {
                 Text(stringResource(R.string.week_rest), Modifier.fillMaxWidth(), color = quiet, textAlign = TextAlign.Center, style = MaterialTheme.typography.titleMedium)
             }
             ids.mapNotNull { WORKOUTS[it] }.forEach { workout ->
@@ -964,3 +972,116 @@ private fun HabitNote(text: String, good: Boolean) {
     }
 }
 
+
+/** Seconds into a twenty-second loop; every motion below repeats a whole number of times in it. */
+@Composable
+private fun rememberClock(active: Boolean): State<Float> {
+    if (!active || LocalContext.current.let { Settings.Global.getFloat(it.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f }) {
+        return remember { mutableFloatStateOf(0f) }
+    }
+    return rememberInfiniteTransition(label = "clock").animateFloat(
+        0f, 20f, infiniteRepeatable(tween(20000, easing = LinearEasing)), label = "seconds",
+    )
+}
+
+private fun noise(i: Int, salt: Int = 0): Float {
+    val x = sin((i * 12.9898f + salt * 78.233f).toDouble()) * 43758.5453
+    return (x - kotlin.math.floor(x)).toFloat()
+}
+
+/** A day off: a pale sky, a few clouds drifting across the top and slow beams of light swaying down from above. */
+private fun DrawScope.drawSky(t: Float) {
+    val w = size.width
+    val h = size.height
+    val tau = 2f * PI.toFloat()
+    drawRect(Brush.verticalGradient(listOf(Color(0xFF2C4A78).copy(alpha = 0.55f), Color.Transparent), 0f, h * 0.75f))
+    // Beams from a sun just above the top edge.
+    val origin = Offset(w * 0.28f, -h * 0.06f)
+    val reach = h * 1.25f
+    for (i in 0 until 6) {
+        val angle = 1.05f + i * 0.2f + 0.04f * sin(tau * t / 10f + i)
+        val half = 0.045f + 0.02f * noise(i)
+        val glow = 0.035f + 0.035f * (0.5f + 0.5f * sin(tau * t / 5f + i * 1.7f))
+        val left = Offset(origin.x + cos(angle - half) * reach, origin.y + sin(angle - half) * reach)
+        val right = Offset(origin.x + cos(angle + half) * reach, origin.y + sin(angle + half) * reach)
+        val beam = Path().apply {
+            moveTo(origin.x, origin.y); lineTo(left.x, left.y); lineTo(right.x, right.y); close()
+        }
+        drawPath(beam, Brush.linearGradient(
+            listOf(Color(0xFFFFF1B8).copy(alpha = glow * 2f), Color.Transparent),
+            start = origin, end = Offset(origin.x + cos(angle) * reach, origin.y + sin(angle) * reach),
+        ))
+    }
+    // Clouds: soft clusters of circles, each crossing the leaf in its own time.
+    for (i in 0 until 3) {
+        val cw = w * (0.42f + 0.1f * noise(i, 3))
+        val x = (((t / (if (i % 2 == 0) 20f else 10f)) + noise(i, 1)) % 1f) * (w + cw) - cw
+        val y = h * (0.1f + 0.075f * i)
+        val r = cw * 0.2f
+        val tint = Color(0xFFE4ECFA)
+        // Drawn solid in a layer and faded as one, so the circles do not show through each other.
+        val layer = androidx.compose.ui.graphics.Paint().apply { alpha = 0.18f + 0.05f * i }
+        drawContext.canvas.saveLayer(androidx.compose.ui.geometry.Rect(x - 4f, y - r * 2f, x + cw + 4f, y + r * 1.5f), layer)
+        drawCircle(tint, r, Offset(x + cw * 0.28f, y))
+        drawCircle(tint, r * 1.35f, Offset(x + cw * 0.5f, y - r * 0.35f))
+        drawCircle(tint, r * 1.05f, Offset(x + cw * 0.74f, y))
+        drawRoundRect(tint, Offset(x + cw * 0.1f, y), Size(cw * 0.8f, r), CornerRadius(r / 2f))
+        drawContext.canvas.restore()
+    }
+}
+
+/** No round that day: a street lamp at night, its cone full of rain. */
+private fun DrawScope.drawNight(t: Float) {
+    val w = size.width
+    val h = size.height
+    val tau = 2f * PI.toFloat()
+    drawRect(Brush.verticalGradient(listOf(Color(0xFF05070F), Color(0xFF111A2B))))
+    val head = Offset(w * 0.7f, h * 0.2f)
+    val flicker = 0.9f + 0.1f * sin(tau * t * 3f) * sin(tau * t * 0.5f)
+    val ground = h * 0.93f
+    val spread = w * 0.42f
+    val cone = Path().apply {
+        moveTo(head.x - 5f, head.y + 4f)
+        lineTo(head.x + 5f, head.y + 4f)
+        lineTo(head.x + spread, ground)
+        lineTo(head.x - spread, ground)
+        close()
+    }
+    drawPath(cone, Brush.verticalGradient(
+        listOf(Color(0xFFFFD27A).copy(alpha = 0.3f * flicker), Color(0xFFFFD27A).copy(alpha = 0.05f)), head.y, ground,
+    ))
+    drawCircle(Brush.radialGradient(
+        listOf(Color(0xFFFFE2A0).copy(alpha = 0.55f * flicker), Color.Transparent), head, w * 0.3f,
+    ), w * 0.3f, head)
+    // The post, with its curved arm and the lamp.
+    val iron = Color(0xFF020308)
+    val postX = w * 0.9f
+    val stroke = 4.dp.toPx()
+    drawLine(iron, Offset(postX, h), Offset(postX, head.y + 10.dp.toPx()), stroke)
+    drawArc(iron, 180f, 90f, false, Offset(head.x, head.y - 10.dp.toPx()), Size((postX - head.x) * 2f, 20.dp.toPx() * 2f), style = Stroke(stroke))
+    drawRoundRect(iron, Offset(head.x - 11.dp.toPx(), head.y - 4.dp.toPx()), Size(22.dp.toPx(), 8.dp.toPx()), CornerRadius(4.dp.toPx()))
+    drawRoundRect(Color(0xFFFFE9B0).copy(alpha = flicker), Offset(head.x - 7.dp.toPx(), head.y + 3.dp.toPx()), Size(14.dp.toPx(), 3.dp.toPx()), CornerRadius(2.dp.toPx()))
+    // Rain: slanting streaks falling at three speeds, brighter inside the light.
+    for (i in 0 until 46) {
+        val speed = listOf(0.8f, 1f, 1.2f)[i % 3]
+        val x0 = noise(i, 5) * (w + 40.dp.toPx())
+        val fall = (t * speed + noise(i, 9)) % 1f
+        val y = fall * (h + 30.dp.toPx()) - 15.dp.toPx()
+        val x = x0 - fall * 24.dp.toPx()
+        val len = (10 + 10 * noise(i, 2)).dp.toPx()
+        val lit = y > head.y && kotlin.math.abs(x - head.x) < (y - head.y) / (ground - head.y) * spread + 12.dp.toPx()
+        drawLine(
+            Color(0xFFBFD3FF).copy(alpha = if (lit) 0.55f else 0.2f),
+            Offset(x, y), Offset(x - len * 0.25f, y + len), 1.2.dp.toPx(), StrokeCap.Round,
+        )
+    }
+    // Ripples on the wet ground under the lamp.
+    for (i in 0 until 3) {
+        val k = ((t / 2f) + i / 3f) % 1f
+        val rw = (8 + 40 * k).dp.toPx()
+        drawOval(
+            Color(0xFFD6E4FF).copy(alpha = 0.35f * (1f - k)),
+            Offset(head.x + (i - 1) * w * 0.12f - rw, ground + 4.dp.toPx() - rw * 0.22f), Size(rw * 2f, rw * 0.44f), style = Stroke(1.dp.toPx()),
+        )
+    }
+}
