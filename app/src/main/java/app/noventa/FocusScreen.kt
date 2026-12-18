@@ -209,7 +209,7 @@ fun FocusScreen(model: TrackViewModel, date: LocalDate, workout: Workout, onClos
                 )
             }
         }
-        // One long bar at the foot: held for a second and a half, it logs the set.
+        // One long bar at the foot: held for a second, it logs the set.
         val high = if (isShort()) 50.dp else 62.dp
         HoldButton(
             stringResource(R.string.done),
@@ -221,9 +221,9 @@ fun FocusScreen(model: TrackViewModel, date: LocalDate, workout: Workout, onClos
     }
 }
 
-/** A button that has to be held for [seconds] to count: it fills as it is held, and lets go if it is let go. */
+/** A button that has to be held for [seconds] (one) to count: it fills as it is held, and lets go if it is let go. */
 @Composable
-private fun HoldButton(label: String, modifier: Modifier, seconds: Float = 1.5f, onHold: () -> Unit) {
+private fun HoldButton(label: String, modifier: Modifier, seconds: Float = 1f, onHold: () -> Unit) {
     val progress = remember { Animatable(0f) }
     val scope = rememberCoroutineScope()
     val haptic = LocalHapticFeedback.current
@@ -440,6 +440,7 @@ private fun StepPage(
                 outer = if (exercise.weighted) Arc(loadNow, loadBefore) else null,
                 figure = figure,
                 glow = if (current) glow else ({ 0f }),
+                done = entry.isDone,
                 overlay = {
                     if (hasFigure(exercise.name)) {
                         AnimationToggle(animated, stringResource(R.string.focus_animation), Modifier.align(Alignment.TopEnd), onAnimated)
@@ -556,6 +557,7 @@ private fun LoadRing(
     outer: Arc?,
     figure: (@Composable (Modifier) -> Unit)?,
     glow: () -> Float,
+    done: Boolean,
     overlay: @Composable BoxScope.() -> Unit,
     content: @Composable (compact: Boolean) -> Unit,
 ) {
@@ -573,6 +575,8 @@ private fun LoadRing(
     val innerB by animateColorAsState(if (beaten(inner)) Mint else Ember, tween(400), label = "ib")
     val outerA by animateColorAsState(if (outer != null && beaten(outer)) Lime else Red, tween(400), label = "oa")
     val outerB by animateColorAsState(if (outer != null && beaten(outer)) Mint else Ember, tween(400), label = "ob")
+    // A set that is written down keeps its ring bright green.
+    val settled by animateFloatAsState(if (done) 1f else 0f, tween(500), label = "settled")
     val innerMark = mark(inner)
     val outerMark = outer?.let(::mark)
 
@@ -596,10 +600,13 @@ private fun LoadRing(
                         drawArc(brush, -90f, 360f * fill, false, corner, box, style = Stroke(stroke, cap = StrokeCap.Round))
                     }
                     // A set just written down lights the ring bright green.
-                    val lit = glow()
+                    // The burst when it is written down is the strongest; once done it settles to a quieter halo.
+                    val burst = glow()
+                    val lit = max(burst, settled)
+                    val halo = max(burst, 0.4f * settled)
                     if (lit > 0.01f) {
                         val green = Color(0xFF39FF6A)
-                        for (k in 1..6) drawArc(green, -90f, 360f, false, Offset(c.x - r, c.y - r), box, alpha = 0.22f * lit * (1f - k / 7f), style = Stroke(stroke * (1f + 0.55f * k)))
+                        for (k in 1..6) drawArc(green, -90f, 360f, false, Offset(c.x - r, c.y - r), box, alpha = 0.22f * halo * (1f - k / 7f), style = Stroke(stroke * (1f + 0.55f * k)))
                         drawArc(green, -90f, 360f, false, Offset(c.x - r, c.y - r), box, alpha = 0.95f * lit, style = Stroke(stroke))
                     }
                     if (at != null) {
