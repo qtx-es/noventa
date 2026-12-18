@@ -471,6 +471,8 @@ fun CalendarScreen(
                                     },
                                     contentPadding = PaddingValues(horizontal = (maxWidth - side) / 2),
                                     pageSize = PageSize.Fixed(side),
+                                    // The leaves are tucked in towards the middle, so those two or three away must exist too.
+                                    beyondViewportPageCount = 3,
                                     verticalAlignment = Alignment.CenterVertically,
                                     // The drag above moves it; the week ends at its first and last day.
                                     userScrollEnabled = false,
