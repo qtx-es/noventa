@@ -233,7 +233,7 @@ fun CalendarScreen(
                 Modifier.onSizeChanged { above = with(density) { it.height.toDp() } },
                 verticalArrangement = Arrangement.spacedBy(if (isShort()) 6.dp else 12.dp),
             ) {
-                // The name leads, large; the week or month it is showing sits below it.
+                // The name leads, large, at the left; the week or month it is showing sits at the right of the block line.
                 Column {
                     // Touching the name brings you back to today.
                     Text(
@@ -258,7 +258,8 @@ fun CalendarScreen(
                         },
                         maxLines = 1, softWrap = false, style = MaterialTheme.typography.headlineSmall.copy(fontSize = 40.sp, lineHeight = 40.sp),
                     )
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Start) {
+                }
+                BlockProgress(data, today, onNewCycle) {
                     // Which week or month is shown; touching it opens or closes the month.
                     Row(Modifier.clip(CircleShape).clickable(onClick = toggle).padding(horizontal = 6.dp, vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
                         Text(
@@ -268,9 +269,7 @@ fun CalendarScreen(
                         )
                         Text(if (expanded) "  ▴" else "  ▾", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.titleMedium)
                     }
-                    }
                 }
-                BlockProgress(data, today, onNewCycle)
                 // Lying down, the left column has the room: the way to the other places goes there.
                 if (landscape) Hub(onGo, columns = 2, modifier = Modifier.padding(top = 12.dp))
             }
@@ -484,17 +483,21 @@ fun CalendarScreen(
 
 /** Where the block stands: its name and week, and how far in. Without a block, the way to make one. */
 @Composable
-private fun BlockProgress(data: AppData, today: LocalDate, onNewCycle: () -> Unit) {
+private fun BlockProgress(data: AppData, today: LocalDate, onNewCycle: () -> Unit, trailing: @Composable () -> Unit = {}) {
     val colors = MaterialTheme.colorScheme
     val cycle = data.cycleOn(today)
     if (cycle != null) {
         val day = cycle.dayIndex(today)!!
         Column(Modifier.fillMaxWidth()) {
-            Text(
-                stringResource(R.string.block_week, cycle.name, day / 7 + 1, cycle.weeks),
-                maxLines = 1, overflow = TextOverflow.Ellipsis,
-                style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant,
-            )
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom) {
+                Text(
+                    stringResource(R.string.block_week, cycle.name, day / 7 + 1, cycle.weeks),
+                    Modifier.weight(1f).padding(bottom = 4.dp),
+                    maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant,
+                )
+                trailing()
+            }
             Box(Modifier.fillMaxWidth().padding(top = 5.dp).height(5.dp).clip(CircleShape).background(colors.surfaceContainerHigh)) {
                 Box(
                     Modifier.fillMaxWidth((day + 1f) / cycle.program.days.size).height(5.dp)
@@ -503,6 +506,7 @@ private fun BlockProgress(data: AppData, today: LocalDate, onNewCycle: () -> Uni
             }
         }
     } else if (data.cycles.isEmpty()) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) { trailing() }
         Box(
             Modifier.fillMaxWidth().height(46.dp).clip(CircleShape)
                 .background(Brush.horizontalGradient(listOf(Red, Ember))).clickable(onClick = onNewCycle),
