@@ -92,16 +92,19 @@ fun MyPlans(model: TrackViewModel, onEdit: (Program) -> Unit) {
     SectionTitle(stringResource(R.string.my_plans))
     plans.forEach { plan ->
         NCard(Modifier.fillMaxWidth()) {
-            Column(Modifier.padding(14.dp)) {
-                Text(context.programName(plan), style = MaterialTheme.typography.titleLarge)
-                Text(stringResource(R.string.plan_size, plan.order.size), color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Row {
-                    TextButton(onClick = { onEdit(plan.copy(name = context.programName(plan))) }) { Text(stringResource(R.string.edit)) }
-                    TextButton(onClick = {
+            Column(Modifier.padding(horizontal = 16.dp, vertical = 14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Column {
+                    Text(context.programName(plan), style = MaterialTheme.typography.titleLarge)
+                    Text(stringResource(R.string.plan_size, plan.order.size), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelMedium)
+                }
+                DayStrip(plan.weeks[plan.order.first()])
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    ActionPill(stringResource(R.string.edit), { onEdit(plan.copy(name = context.programName(plan))) })
+                    ActionPill(stringResource(R.string.export), {
                         exporting = plan.id
                         export.launch("${context.programName(plan).replace(':', ' ')}.plan.json")
-                    }) { Text(stringResource(R.string.export)) }
-                    TextButton(onClick = { deleting = plan.id }) { Text(stringResource(R.string.delete)) }
+                    })
+                    ActionPill(stringResource(R.string.delete), { deleting = plan.id }, danger = true)
                 }
             }
         }

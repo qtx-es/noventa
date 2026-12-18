@@ -14,6 +14,16 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.border
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -84,21 +94,9 @@ fun CyclesScreen(model: TrackViewModel) {
         Text(stringResource(R.string.plans_title), style = MaterialTheme.typography.headlineSmall)
         SectionTitle(stringResource(R.string.new_block))
         TextBox(name, { name = it.take(40) }, stringResource(R.string.name_optional), Modifier.fillMaxWidth())
-        // Each plan is a card, with the colours of its first week.
+        // Each plan is a card with its name and the days of its first week; the chosen one is lit.
         data.programs.forEach {
-            val on = it.id == program.id
-            NCard(
-                Modifier.fillMaxWidth().selectable(selected = on) { programId = it.id },
-                border = if (on) BorderStroke(2.dp, MaterialTheme.colorScheme.primary) else null,
-            ) {
-                Column(Modifier.padding(horizontal = 14.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(context.programName(it), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
-                        RadioButton(selected = on, onClick = null)
-                    }
-                    WeekStrip(it.weeks[it.order.first()])
-                }
-            }
+            PlanChoice(context.programName(it), it.weeks[it.order.first()], it.id == program.id) { programId = it.id }
         }
         SelectField(stringResource(R.string.starts_monday, start.pretty()), { picking = true }, icon = R.drawable.ic_calendar)
         if (clash != null) {
@@ -121,21 +119,27 @@ fun CyclesScreen(model: TrackViewModel) {
         data.cycles.asReversed().forEach { cycle ->
             val elapsed = cycle.dayIndex(today)?.plus(1) ?: if (today < cycle.first) 0 else cycle.program.days.size
             NCard(Modifier.fillMaxWidth()) {
-                Column(Modifier.padding(14.dp)) {
-                    Text(cycle.name, style = MaterialTheme.typography.titleLarge)
-                    Text(context.programName(cycle.program))
-                    Text(
-                        "${cycle.first.pretty()} – ${cycle.last.pretty()}",
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    LinearProgressIndicator(
-                        progress = { elapsed.toFloat() / cycle.program.days.size },
-                        modifier = Modifier.fillMaxWidth().padding(top = 8.dp).height(6.dp),
-                        drawStopIndicator = {},
-                    )
-                    Row {
-                        TextButton(onClick = { renaming = cycle.id }) { Text(stringResource(R.string.rename)) }
-                        TextButton(onClick = { deleting = cycle.id }) { Text(stringResource(R.string.delete)) }
+                Column(Modifier.padding(horizontal = 16.dp, vertical = 14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Column {
+                        Text(cycle.name, style = MaterialTheme.typography.titleLarge)
+                        Text(context.programName(cycle.program), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelMedium)
+                    }
+                    DayStrip(cycle.program.weeks[cycle.program.order.first()])
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text(
+                            "${cycle.first.pretty()} – ${cycle.last.pretty()}",
+                            color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium,
+                        )
+                        Box(Modifier.fillMaxWidth().height(6.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceVariant)) {
+                            Box(
+                                Modifier.fillMaxWidth((elapsed.toFloat() / cycle.program.days.size).coerceIn(0f, 1f)).height(6.dp)
+                                    .background(Brush.horizontalGradient(listOf(Red, Ember)), CircleShape),
+                            )
+                        }
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        ActionPill(stringResource(R.string.rename), { renaming = cycle.id })
+                        ActionPill(stringResource(R.string.delete), { deleting = cycle.id }, danger = true)
                     }
                 }
             }
@@ -183,6 +187,39 @@ fun CyclesScreen(model: TrackViewModel) {
             },
             dismissButton = { TextButton(onClick = { deleting = null }) { Text(stringResource(R.string.cancel)) } },
         )
+    }
+}
+
+/** A plan to pick: name, length, the seven days of its first week, and a tick when chosen. */
+@Composable
+private fun PlanChoice(title: String, week: List<List<String>>, on: Boolean, onClick: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    val shape = RoundedCornerShape(26.dp)
+    // "P90X Classic (13 weeks)" is told as a name and a small line under it.
+    val match = Regex("^(.*?)\\s*\\((.*)\\)$").find(title)
+    val name = match?.groupValues?.get(1) ?: title
+    val detail = match?.groupValues?.get(2)
+    Box(
+        Modifier.fillMaxWidth().clip(shape)
+            .background(colors.surfaceContainerHigh)
+            .then(if (on) Modifier.background(Brush.verticalGradient(listOf(Red.copy(alpha = 0.16f), Red.copy(alpha = 0.05f)))) else Modifier)
+            .border(if (on) 2.dp else 1.dp, if (on) Ember else colors.outlineVariant.copy(alpha = 0.6f), shape)
+            .selectable(selected = on, onClick = onClick),
+    ) {
+        Column(Modifier.padding(horizontal = 16.dp, vertical = 14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text(name, style = MaterialTheme.typography.titleLarge)
+                    if (detail != null) Text(detail, color = colors.onSurfaceVariant, style = MaterialTheme.typography.labelMedium)
+                }
+                Box(
+                    Modifier.size(26.dp).clip(CircleShape)
+                        .then(if (on) Modifier.background(Brush.linearGradient(listOf(Red, Ember))) else Modifier.border(2.dp, colors.outline, CircleShape)),
+                    Alignment.Center,
+                ) { if (on) Text("✓", color = Color.White, style = MaterialTheme.typography.labelLarge) }
+            }
+            DayStrip(week)
+        }
     }
 }
 

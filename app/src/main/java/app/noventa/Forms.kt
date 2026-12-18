@@ -1,5 +1,9 @@
 package app.noventa
 
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.border
 import androidx.compose.ui.res.painterResource
 import androidx.compose.material3.Icon
 import androidx.compose.foundation.BorderStroke
@@ -160,4 +164,39 @@ fun WeekStrip(week: List<List<String>>, modifier: Modifier = Modifier) {
             Box(Modifier.weight(1f).height(8.dp).clip(CircleShape).background(color))
         }
     }
+}
+
+/** The seven days of a week as small coloured tiles with their initials; rest days stay grey. */
+@Composable
+fun DayStrip(week: List<List<String>>, modifier: Modifier = Modifier) {
+    val colors = MaterialTheme.colorScheme
+    Row(modifier.fillMaxWidth(), Arrangement.spacedBy(6.dp)) {
+        week.forEachIndexed { i, ids ->
+            val color = mainWorkout(ids)?.let(::workoutColor)
+            Box(
+                Modifier.weight(1f).height(32.dp).clip(RoundedCornerShape(10.dp))
+                    .background(color ?: colors.surfaceVariant.copy(alpha = 0.6f)),
+                Alignment.Center,
+            ) {
+                Text(
+                    java.time.DayOfWeek.of(i % 7 + 1).getDisplayName(java.time.format.TextStyle.NARROW_STANDALONE, textLocale),
+                    color = if (color != null) Color.White else colors.onSurfaceVariant,
+                    style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+                )
+            }
+        }
+    }
+}
+
+/** A small action under a card: an outlined pill, red when it destroys something. */
+@Composable
+fun ActionPill(label: String, onClick: () -> Unit, danger: Boolean = false) {
+    val colors = MaterialTheme.colorScheme
+    val tint = if (danger) colors.error else colors.onSurface
+    Box(
+        Modifier.height(38.dp).clip(CircleShape)
+            .border(1.dp, if (danger) colors.error.copy(alpha = 0.6f) else colors.outline, CircleShape)
+            .clickable(onClick = onClick).padding(horizontal = 18.dp),
+        Alignment.Center,
+    ) { Text(label, color = tint, style = MaterialTheme.typography.titleSmall.copy(fontFamily = Display, fontWeight = FontWeight.Bold, fontSize = 16.sp)) }
 }
