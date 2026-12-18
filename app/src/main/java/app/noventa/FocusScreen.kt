@@ -763,14 +763,7 @@ private fun DialSheet(
         }
         // A warm glow behind the wheel, from the foot of the sheet.
         Box(
-            Modifier.fillMaxWidth().drawBehind {
-                drawRect(
-                    Brush.radialGradient(
-                        listOf(Red.copy(alpha = 0.13f), Ember.copy(alpha = 0.04f), Color.Transparent),
-                        Offset(size.width * if (short) 0.72f else 0.5f, size.height), minOf(size.width * 0.8f, size.height * 0.95f),
-                    ),
-                )
-            },
+            Modifier.fillMaxWidth(),
         ) {
             if (short) {
                 // Lying down there is little height: the figures on one side, the wheel on the other.
@@ -793,7 +786,7 @@ private fun Dial(values: List<Double>, start: Double?, last: Double?, hole: Colo
     val colors = MaterialTheme.colorScheme
     val all = remember(values, start, last) { (values + listOfNotNull(start, last)).distinct().sorted() }
     fun place(of: Double) = all.indices.minBy { abs(all[it] - of) }
-    val stepPx = with(androidx.compose.ui.platform.LocalDensity.current) { 58.dp.toPx() }
+    val stepPx = with(androidx.compose.ui.platform.LocalDensity.current) { 74.dp.toPx() }
     val pos = remember { Animatable(place(start ?: all[all.size / 2]).toFloat()).also { it.updateBounds(0f, (all.size - 1).toFloat()) } }
     val scope = rememberCoroutineScope()
     val haptic = LocalHapticFeedback.current
@@ -816,7 +809,7 @@ private fun Dial(values: List<Double>, start: Double?, last: Double?, hole: Colo
     val short = isShort()
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         // The whole wheel is as wide as the sheet allows; the foot of the screen cuts it low, not at its middle.
-        val radiusDp = minOf(maxWidth / 2 - 2.dp, if (short) 128.dp else 400.dp)
+        val radiusDp = minOf(maxWidth / 2 - 24.dp, if (short) 128.dp else 400.dp)
         val topDp = 44.dp
         Canvas(
             Modifier.fillMaxWidth().height(topDp + radiusDp * 1.28f).clipToBounds()
@@ -840,6 +833,15 @@ private fun Dial(values: List<Double>, start: Double?, last: Double?, hole: Colo
             val step = stepPx / labelR
             val hub = radius - bandWidth
 
+            // A close halo of warm light around the rim, with little spread.
+            val halo = radius + 22.dp.toPx()
+            drawCircle(
+                Brush.radialGradient(
+                    colorStops = arrayOf(0f to Color.Transparent, (radius * 0.97f / halo) to Red.copy(alpha = 0.5f), 1f to Color.Transparent),
+                    center = c, radius = halo,
+                ),
+                halo, c,
+            )
             // A grey wheel, lighter than the sheet as if lit from above, with a bright rim.
             drawCircle(
                 Brush.verticalGradient(listOf(Color(0xFF454751), Color(0xFF32343D), Color(0xFF2A2C34)), top, top + radius * 1.3f),
@@ -854,8 +856,8 @@ private fun Dial(values: List<Double>, start: Double?, last: Double?, hole: Colo
             drawCircle(Color.Black.copy(alpha = 0.35f), hub, c, style = Stroke(1.dp.toPx()))
 
             // The place that is read.
-            val boxW = 76.dp.toPx()
-            val boxH = 54.dp.toPx()
+            val boxW = 88.dp.toPx()
+            val boxH = 64.dp.toPx()
             val boxAt = Offset(c.x - boxW / 2, c.y - labelR - boxH / 2)
             val corner = CornerRadius(14.dp.toPx())
             drawRoundRect(Red.copy(alpha = 0.18f), boxAt - Offset(5.dp.toPx(), 5.dp.toPx()), Size(boxW + 10.dp.toPx(), boxH + 10.dp.toPx()), CornerRadius(18.dp.toPx()))
@@ -871,13 +873,13 @@ private fun Dial(values: List<Double>, start: Double?, last: Double?, hole: Colo
 
             for (i in all.indices) {
                 val d = i - pos.value
-                if (abs(d) > 3.9f) continue
+                if (abs(d) > 5.2f) continue
                 val a = d * step
                 val dir = Offset(sin(a), -cos(a))
                 val deg = a * 180f / PI.toFloat()
                 // Tick on the rim.
                 drawLine(
-                    (if (abs(d) < 0.5f) Red else dim.copy(alpha = (0.6f - 0.14f * abs(d)).coerceIn(0.05f, 0.6f))),
+                    (if (abs(d) < 0.5f) Red else dim.copy(alpha = (0.6f - 0.07f * abs(d)).coerceIn(0.15f, 0.6f))),
                     c + dir * (radius - 6.dp.toPx()), c + dir * (radius - (if (abs(d) < 0.5f) 20 else 14).dp.toPx()),
                     (if (abs(d) < 0.5f) 3 else 2).dp.toPx(), StrokeCap.Round,
                 )
@@ -888,8 +890,8 @@ private fun Dial(values: List<Double>, start: Double?, last: Double?, hole: Colo
                     text,
                     TextStyle(
                         fontFamily = Display, fontWeight = FontWeight.ExtraBold,
-                        fontSize = (19f + 9f * near).sp,
-                        color = (if (near > 0.5f) ink else dim).copy(alpha = (1f - 0.26f * abs(d)).coerceIn(0.06f, 1f)),
+                        fontSize = (19f + 19f * near).sp,
+                        color = (if (near > 0.5f) ink else dim).copy(alpha = (1f - 0.16f * abs(d)).coerceIn(0.2f, 1f)),
                     ),
                 )
                 val at = c + dir * labelR
