@@ -40,6 +40,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
@@ -662,6 +663,8 @@ private fun DialSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
         containerColor = container,
+        // The wheel runs on under the navigation bar, down to the edge of the screen.
+        contentWindowInsets = { androidx.compose.foundation.layout.WindowInsets(0, 0, 0, 0) },
     ) {
         val short = isShort()
         val tabs: @Composable () -> Unit = {
@@ -821,8 +824,9 @@ private fun Dial(values: List<Double>, start: Double?, last: Double?, hole: Colo
         // The whole wheel is as wide as the sheet allows; the foot of the screen cuts it low, not at its middle.
         val radiusDp = minOf(maxWidth / 2 - 1.dp, if (short) 128.dp else 400.dp)
         val topDp = 44.dp
+        val footDp = with(androidx.compose.ui.platform.LocalDensity.current) { androidx.compose.foundation.layout.WindowInsets.Companion.navigationBars.getBottom(this).toDp() }
         Canvas(
-            Modifier.fillMaxWidth().height(topDp + radiusDp * 1.28f).clipToBounds()
+            Modifier.fillMaxWidth().height(topDp + radiusDp * 1.28f + footDp).clipToBounds()
                 .draggable(
                     orientation = Orientation.Horizontal,
                     state = rememberDraggableState { dx -> scope.launch { pos.snapTo((pos.value - dx / stepPx)) } },
