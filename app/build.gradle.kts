@@ -27,8 +27,8 @@ android {
         applicationId = "app.noventa"
         minSdk = 28
         targetSdk = 35
-        versionCode = 13
-        versionName = "3.0"
+        versionCode = 14
+        versionName = "3.1"
         resValue("string", "server_url", if (server.isEmpty()) "" else "https://$server")
         // Lets that web page know the app is already installed.
         val quote = "\\\""

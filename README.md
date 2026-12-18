@@ -13,13 +13,37 @@ your own.</p>
 <p align="center"><sub>Android 9 and later · works offline · no account, no ads · 11 languages · MIT or Apache-2.0</sub><br>
 <a href="#-install">Install</a> · <a href="#-plans">Plans</a> · <a href="#%EF%B8%8F-your-own-server-optional">Your own server</a> · <a href="https://github.com/qtx-es/noventa/releases/latest">Releases</a></p>
 
-<p align="center"><img src="docs/demo.gif" alt="Noventa 3.0 in motion: the week as a cover flow, the month, the day, the opening before a session, the step-by-step mode and the hub" width="300"></p>
+<p align="center"><img src="docs/demo.gif" alt="Noventa in motion: the week as a cover flow, the month, the day, the opening before a session, the step-by-step mode and the hub" width="300"></p>
 
 <p align="center"><sub>Use it as a plain log, or switch on the 3D figures: the animations are optional.</sub></p>
 
-<p align="center"><img src="docs/readme-hero.png" alt="Noventa 3.0: the step-by-step screen, Home with today's leaf and the progress of a training block" width="760"></p>
+<p align="center"><img src="docs/readme-hero.png" alt="Noventa: the step-by-step screen, Home with today's leaf and the progress of a training block" width="760"></p>
 
 <p align="center"><sub>Independent project, not affiliated with, sponsored or endorsed by BODi (Beachbody). Screenshots use made-up data.</sub></p>
+
+## ✨ New in 3.1
+
+Weather on every leaf, a smoother week, and the focus screen in every language.
+
+- **Quiet weather on the leaves.** Days off get slow clouds and swaying beams of light; days outside any round, a
+  street lamp in the rain. A finished day lets slow confetti fall, a missed one fine rain, days to come a few embers,
+  and today a slow fall of burning flecks. The weather of the day in the middle shows faintly behind the whole page,
+  under the status and navigation bars, and crossfades as the leaves turn.
+- **A smoother week.** Pull past the first or last day and the next week's leaves slide in over the current one,
+  carrying on into place as the old ones leave. A flick glides with the speed of the finger and always settles on a
+  leaf. Drag up or down, either way, to swap between the week and the month.
+- **Gold for good days.** A day eaten well and alcohol-free gets a soft gold lustre over the whole leaf and a
+  highlight that glides across every few seconds, in the month too.
+- **A tidier Home.** NOVENTA large at the top, the week next to the block progress, translucent boxes at the foot,
+  and the month spaced evenly between the progress bar and the boxes. Tapping NOVENTA goes back to today, and from
+  another week today's leaf runs in through the cover flow.
+- **A lower dial.** The sheet with the wheel shows only its upper half, down to the edge of the screen with no empty
+  strip, a shorter card with a soft shadow. The opening animation before a session is gone: it goes straight to the
+  first exercise.
+- **Every language, fitted.** The 23 texts of the focus screen (the dial, "less / more next time", the totals, last
+  session…) were only in English and Spanish and are now translated into Catalan, German, French, Hindi, Italian,
+  Korean, Portuguese, Russian and Chinese. Button names, pills and the boxes on Home shrink to fit rather than
+  being cut with "…" or pushed out of shape, and a few long names are shorter.
 
 ## ✨ New in 3.0
 
