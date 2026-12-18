@@ -44,6 +44,25 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.dp
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.Surface
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.sp
 import java.time.LocalDate
 
 @Composable
@@ -78,19 +97,7 @@ fun DayScreen(model: TrackViewModel, date: LocalDate, onBack: () -> Unit) {
         LazyPanes(firstWeight = if (isShort()) 0.72f else 0.5f, wrap = !tablet, first = {
             item {
                 TextButton(onClick = onBack, if (isPhone()) Modifier.height(36.dp) else Modifier) { Text("‹ " + stringResource(R.string.nav_calendar)) }
-                Hero(mainWorkout(ids)?.let(::workoutColor) ?: MaterialTheme.colorScheme.primary, isPhone()) {
-                    Text(
-                        date.show("EEEEdMMMM").capitalized(),
-                        style = MaterialTheme.typography.run { if (isPhone()) titleLarge else headlineMedium },
-                    )
-                    data.cycleOn(date)?.let {
-                        Text(stringResource(R.string.block_week, it.name, it.dayIndex(date)!! / 7 + 1, it.weeks))
-                    }
-                    Text(
-                        if (ids.isEmpty()) stringResource(R.string.day_rest)
-                        else stringResource(R.string.day_done, ids.count { it in data.day(date).done }, ids.size),
-                    )
-                }
+                DayHeader(model, date, ids)
             }
             item { HabitsCard(model, date) }
             if (side) add()
@@ -111,43 +118,159 @@ fun DayScreen(model: TrackViewModel, date: LocalDate, onBack: () -> Unit) {
     }
 }
 
+private fun isFilled(data: AppData, date: LocalDate, workout: Workout, step: Step) =
+    data.entry(date, setKey(workout, step.exercise, step.round)).isDone
+
+/** Sets written down and sets to write, the extras only counting once they are done. */
+private fun setProgress(data: AppData, date: LocalDate, workout: Workout): Pair<Int, Int> {
+    val filled = workout.steps.count { isFilled(data, date, workout, it) }
+    val total = workout.steps.count { !it.exercise.optional || isFilled(data, date, workout, it) }
+    return filled to total
+}
+
+/** A ring that fills as [fraction] goes up; it turns green when [complete]. */
+@Composable
+private fun DayRing(
+    fraction: Float,
+    color: Color,
+    complete: Boolean,
+    modifier: Modifier,
+    track: Color = MaterialTheme.colorScheme.surface,
+    content: @Composable () -> Unit,
+) {
+    val fill by animateFloatAsState(fraction.coerceIn(0f, 1f), tween(500), label = "ring")
+    val a by animateColorAsState(if (complete) Lime else color, tween(400), label = "a")
+    val b by animateColorAsState(if (complete) Mint else Ember, tween(400), label = "b")
+    Box(modifier, Alignment.Center) {
+        Canvas(Modifier.fillMaxSize()) {
+            val stroke = size.minDimension * 0.11f
+            val r = size.minDimension / 2 - stroke
+            val corner = Offset(center.x - r, center.y - r)
+            val box = Size(2 * r, 2 * r)
+            drawArc(track, -90f, 360f, false, corner, box, style = Stroke(stroke))
+            if (fill > 0.004f) {
+                val brush = Brush.linearGradient(listOf(a, b), Offset(size.width, 0f), Offset(0f, size.height))
+                drawArc(brush, -90f, 360f * fill, false, corner, box, alpha = 0.16f, style = Stroke(stroke * 1.3f, cap = StrokeCap.Round))
+                drawArc(brush, -90f, 360f * fill, false, corner, box, style = Stroke(stroke, cap = StrokeCap.Round))
+            }
+        }
+        content()
+    }
+}
+
+/** The day at a glance: how much of it is written down, and which day it is. */
+@Composable
+private fun DayHeader(model: TrackViewModel, date: LocalDate, ids: List<String>) {
+    val data = model.data
+    val log = data.day(date)
+    val progress = ids.mapNotNull { WORKOUTS[it] }.map { setProgress(data, date, it) }
+    val sets = progress.sumOf { it.second }
+    val filled = progress.sumOf { it.first }
+    val sessions = ids.count { it in log.done }
+    val bySets = sets > 0
+    val done = ids.isNotEmpty() && sessions == ids.size
+    val color = mainWorkout(ids)?.let(::workoutColor) ?: MaterialTheme.colorScheme.primary
+    val small = isPhone()
+    Surface(
+        Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(26.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        border = BorderStroke(1.dp, (if (done) Mint else color).copy(alpha = 0.45f)),
+    ) {
+        Row(
+            Modifier.background(Brush.verticalGradient(listOf(color.copy(alpha = 0.20f), Color.Transparent)))
+                .padding(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            val shown = if (bySets) filled else sessions
+            val of = if (bySets) sets else ids.size
+            DayRing(
+                if (of == 0) 0f else shown.toFloat() / of, color, done, Modifier.size(if (small) 92.dp else 128.dp),
+            ) {
+                if (ids.isEmpty()) {
+                    Text("—", style = MaterialTheme.typography.headlineLarge)
+                } else {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text(
+                            "$shown", style = MaterialTheme.typography.displayLarge.copy(fontSize = 34.sp, lineHeight = 34.sp),
+                            color = if (done) Mint else MaterialTheme.colorScheme.onSurface,
+                        )
+                        Text("/ $of", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+            }
+            Column(Modifier.weight(1f)) {
+                Text(
+                    date.show("EEEEdMMMM").capitalized(),
+                    style = MaterialTheme.typography.headlineMedium.copy(fontSize = if (small) 28.sp else 32.sp, lineHeight = if (small) 30.sp else 34.sp),
+                )
+                data.cycleOn(date)?.let {
+                    Text(
+                        stringResource(R.string.block_week, it.name, it.dayIndex(date)!! / 7 + 1, it.weeks),
+                        style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                Text(
+                    if (ids.isEmpty()) stringResource(R.string.day_rest) else stringResource(R.string.day_done, sessions, ids.size),
+                    Modifier.padding(top = 4.dp),
+                    style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
+                    color = if (done) Mint else MaterialTheme.colorScheme.onSurface,
+                )
+            }
+        }
+    }
+}
+
 @Composable
 private fun WorkoutCard(model: TrackViewModel, date: LocalDate, workout: Workout, onTrack: () -> Unit) {
     val context = LocalContext.current
     val data = model.data
     val done = workout.id in data.day(date).done
-
     val color = workoutColor(workout.id)
-    fun isFilled(step: Step) =
-        data.entry(date, setKey(workout, step.exercise, step.round)).let { it.reps.isNotBlank() || it.left.isNotBlank() }
-    // Extras only count once they are done.
-    val total = workout.steps.count { !it.exercise.optional || isFilled(it) }
-    val filled = workout.steps.count(::isFilled)
+    val (filled, total) = setProgress(data, date, workout)
+    val remove = stringResource(R.string.remove)
+    var asking by rememberSaveable(date.toString(), workout.id) { mutableStateOf(false) }
+    var menu by remember { mutableStateOf(false) }
+    val colors = MaterialTheme.colorScheme
 
-    Card(Modifier.fillMaxWidth()) {
-        // A stripe of the session colour down the left side.
-        Column(
-            Modifier.drawBehind { drawRect(color, size = Size(6.dp.toPx(), size.height)) }
-                .padding(start = 14.dp, end = 10.dp, top = if (isPhone()) 4.dp else 6.dp, bottom = if (isPhone()) 2.dp else 6.dp),
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f).padding(vertical = if (isPhone()) 2.dp else 8.dp)) {
+    Surface(
+        Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(26.dp),
+        color = colors.surfaceContainerHigh,
+        border = BorderStroke(1.dp, (if (done) Mint else colors.outlineVariant).copy(alpha = if (done) 0.5f else 0.6f)),
+    ) {
+        Column(Modifier.padding(start = 14.dp, end = 6.dp, top = 8.dp, bottom = 10.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                DayRing(if (total == 0) (if (done) 1f else 0f) else filled.toFloat() / total, color, done, Modifier.size(46.dp)) {
+                    if (done) Text("✓", style = MaterialTheme.typography.titleLarge, color = Mint)
+                    else if (total > 0) Text("$filled", style = MaterialTheme.typography.titleMedium)
+                }
+                Column(Modifier.weight(1f)) {
                     Text(context.workoutName(workout.id), style = MaterialTheme.typography.titleLarge)
                     if (total > 0) {
                         Text(
                             stringResource(R.string.sets_filled, filled, total),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant,
                         )
                     }
                 }
-                val remove = stringResource(R.string.remove)
-                var asking by rememberSaveable(date.toString(), workout.id) { mutableStateOf(false) }
-                TextButton(
-                    onClick = { asking = true },
-                    modifier = Modifier.semantics { contentDescription = remove },
-                ) {
-                    Text("✕", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Box {
+                    TextButton(onClick = { menu = true }, Modifier.semantics { contentDescription = remove }) {
+                        Text("⋯", style = MaterialTheme.typography.headlineSmall, color = colors.onSurfaceVariant)
+                    }
+                    DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                        DropdownMenuItem(
+                            text = { Text(stringResource(if (done) R.string.mark_undone else R.string.mark_done)) },
+                            onClick = {
+                                menu = false
+                                model.update { all ->
+                                    all.withDay(date) { it.copy(done = if (done) it.done - workout.id else it.done + workout.id) }
+                                }
+                            },
+                        )
+                        DropdownMenuItem(text = { Text(remove) }, onClick = { menu = false; asking = true })
+                    }
                 }
                 if (asking) {
                     AlertDialog(
@@ -163,33 +286,24 @@ private fun WorkoutCard(model: TrackViewModel, date: LocalDate, workout: Workout
                         dismissButton = { TextButton(onClick = { asking = false }) { Text(stringResource(R.string.cancel)) } },
                     )
                 }
-                Checkbox(
-                    checked = done,
-                    onCheckedChange = { checked ->
-                        model.update { all ->
-                            all.withDay(date) {
-                                it.copy(done = if (checked) it.done + workout.id else it.done - workout.id)
-                            }
-                        }
-                    },
-                    colors = CheckboxDefaults.colors(checkedColor = color, checkmarkColor = Color.White),
-                )
             }
             if (total > 0) {
-                LinearProgressIndicator(
-                    progress = { filled.toFloat() / total },
-                    modifier = Modifier.fillMaxWidth().height(4.dp),
-                    color = color,
-                    trackColor = MaterialTheme.colorScheme.surfaceVariant,
-                    drawStopIndicator = {},
-                )
+                Box(Modifier.padding(end = 8.dp, top = 8.dp)) {
+                    Segments(workout.steps.size, -1, { isFilled(data, date, workout, workout.steps[it]) }, color, colors.surface)
+                }
             }
             if (workout.exercises.isNotEmpty()) {
-                // One way to write a session down: set by set, or the card of a cardio one.
-                Button(onClick = onTrack, Modifier.fillMaxWidth().padding(top = if (isPhone()) 4.dp else 10.dp)) {
+                Box(
+                    Modifier.fillMaxWidth().padding(top = 10.dp, end = 8.dp).height(if (isPhone()) 46.dp else 58.dp)
+                        .clip(CircleShape)
+                        .background(Brush.horizontalGradient(listOf(Red, Ember)))
+                        .clickable(onClick = onTrack),
+                    Alignment.Center,
+                ) {
                     Text(
                         if (workout.steps.isNotEmpty() && workout.id !in CARDIO) "▶  " + stringResource(R.string.live_start)
                         else stringResource(R.string.only_track),
+                        style = MaterialTheme.typography.titleMedium, color = Color.White,
                     )
                 }
             }

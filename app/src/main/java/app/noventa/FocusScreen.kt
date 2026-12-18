@@ -106,11 +106,11 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.random.Random
 
-private val Red = Color(0xFFFF4B2B)
-private val Ember = Color(0xFFFF8F3D)
-private val Amber = Color(0xFFFFA23A)
-private val Lime = Color(0xFF9BF05A)
-private val Mint = Color(0xFF2EDC6E)
+internal val Red = Color(0xFFFF4B2B)
+internal val Ember = Color(0xFFFF8F3D)
+internal val Amber = Color(0xFFFFA23A)
+internal val Lime = Color(0xFF9BF05A)
+internal val Mint = Color(0xFF2EDC6E)
 
 /** One figure of a set that can be changed. */
 private enum class Field { RIGHT, LEFT, WEIGHT }
@@ -172,8 +172,13 @@ fun FocusScreen(model: TrackViewModel, date: LocalDate, workout: Workout, onClos
 }
 
 @Composable
-private fun Segments(count: Int, index: Int, filled: (Int) -> Boolean, color: Color) {
-    val track = MaterialTheme.colorScheme.surfaceVariant
+internal fun Segments(
+    count: Int,
+    index: Int,
+    filled: (Int) -> Boolean,
+    color: Color,
+    track: Color = MaterialTheme.colorScheme.surfaceVariant,
+) {
     val thin = count > 45
     Row(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(if (thin) 1.5.dp else 3.dp)) {
         repeat(count) { i ->

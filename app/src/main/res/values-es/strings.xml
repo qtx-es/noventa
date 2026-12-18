@@ -249,4 +249,6 @@
     <string name="asked_more">la última vez pediste más</string>
     <string name="asked_less">la última vez pediste menos</string>
     <string name="focus_animation">Animación</string>
+    <string name="mark_done">Marcar como hecha</string>
+    <string name="mark_undone">Marcar como no hecha</string>
 </resources>
