@@ -13,7 +13,7 @@ your own.</p>
 <p align="center"><sub>Android 9 and later · works offline · no account, no ads · 11 languages · MIT or Apache-2.0</sub><br>
 <a href="#-install">Install</a> · <a href="#-plans">Plans</a> · <a href="#%EF%B8%8F-your-own-server-optional">Your own server</a> · <a href="https://github.com/qtx-es/noventa/releases/latest">Releases</a></p>
 
-<p align="center"><img src="docs/demo.gif" alt="Noventa in motion: the week as a cover flow, the month, the day, the opening before a session, the step-by-step mode and the hub" width="300"></p>
+<p align="center"><img src="docs/demo.webp" alt="Noventa in motion: the week as a cover flow, the month, the day, the step-by-step mode with its dial and the hub" width="300"></p>
 
 <p align="center"><sub>Use it as a plain log, or switch on the 3D figures: the animations are optional.</sub></p>
 
