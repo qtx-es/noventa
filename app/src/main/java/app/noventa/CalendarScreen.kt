@@ -188,7 +188,7 @@ fun CalendarScreen(
                             val scope = rememberCoroutineScope()
                             val picked = days[pager.currentPage]
                             BoxWithConstraints(Modifier.fillMaxWidth().padding(top = 4.dp)) {
-                                val side = (maxWidth * 0.46f).coerceAtMost(if (isShort()) 140.dp else 200.dp)
+                                val side = (maxWidth * 0.64f).coerceAtMost(if (isShort()) 150.dp else 260.dp)
                                 val density = LocalDensity.current
                                 HorizontalPager(
                                     pager,
@@ -208,7 +208,7 @@ fun CalendarScreen(
                                                 alpha = 0.5f + 0.5f * near
                                                 // The sides turn away a little and tuck in behind the centre.
                                                 rotationY = (offset * -34f).coerceIn(-50f, 50f)
-                                                translationX = offset * side.toPx() * 0.40f
+                                                translationX = offset * side.toPx() * 0.46f
                                                 cameraDistance = 14f * density.density
                                             },
                                     ) {
@@ -421,6 +421,8 @@ private fun WeekPage(data: AppData, date: LocalDate, isToday: Boolean, side: Dp,
     val ink = if (complete) colors.onSurface.copy(alpha = 0.55f) else colors.onSurface
     val quiet = if (complete) colors.onSurfaceVariant.copy(alpha = 0.7f) else colors.onSurfaceVariant
     val roomy = side >= 130.dp
+    // On the leaf of a cover flow, with room to spare, everything grows.
+    val big = side >= 190.dp
 
     var modifier = Modifier.size(side).then(if (isToday) Modifier.shadow(14.dp, shape, ambientColor = color, spotColor = color) else Modifier.shadow(3.dp, shape)).clip(shape)
         .background(colors.surface)
@@ -446,7 +448,7 @@ private fun WeekPage(data: AppData, date: LocalDate, isToday: Boolean, side: Dp,
     Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
         // The head of the leaf, with two binding holes.
         Box(
-            Modifier.fillMaxWidth().height(if (roomy) 30.dp else 24.dp)
+            Modifier.fillMaxWidth().height(if (big) 38.dp else if (roomy) 30.dp else 24.dp)
                 .background(if (complete) color.copy(alpha = 0.55f) else if (ids.isEmpty()) colors.surfaceVariant else color),
             Alignment.Center,
         ) {
@@ -463,8 +465,8 @@ private fun WeekPage(data: AppData, date: LocalDate, isToday: Boolean, side: Dp,
             date.dayOfMonth.toString(),
             color = ink,
             style = MaterialTheme.typography.displayLarge.copy(
-                fontSize = if (roomy) (if (isToday) 60.sp else 46.sp) else (if (isToday) 45.sp else 38.sp),
-                lineHeight = if (roomy) (if (isToday) 64.sp else 50.sp) else (if (isToday) 46.sp else 40.sp),
+                fontSize = if (big) (if (isToday) 84.sp else 68.sp) else if (roomy) (if (isToday) 60.sp else 46.sp) else (if (isToday) 45.sp else 38.sp),
+                lineHeight = if (big) (if (isToday) 88.sp else 72.sp) else if (roomy) (if (isToday) 64.sp else 50.sp) else (if (isToday) 46.sp else 40.sp),
                 // Today's number glows.
                 shadow = if (isToday) Shadow(Color.White.copy(alpha = 0.9f), Offset.Zero, 28f) else null,
             ),
@@ -475,7 +477,7 @@ private fun WeekPage(data: AppData, date: LocalDate, isToday: Boolean, side: Dp,
             Modifier.padding(horizontal = 6.dp),
             color = quiet, textAlign = TextAlign.Center,
             textDecoration = if (complete) TextDecoration.LineThrough else null,
-            fontSize = if (roomy) 12.sp else 10.5.sp, lineHeight = if (roomy) 14.sp else 12.sp,
+            fontSize = if (big) 16.sp else if (roomy) 12.sp else 10.5.sp, lineHeight = if (big) 19.sp else if (roomy) 14.sp else 12.sp,
             maxLines = 3, overflow = TextOverflow.Ellipsis,
         )
         if (day.food != null || day.alcoholFree != null) {
