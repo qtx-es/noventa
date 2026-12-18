@@ -567,8 +567,7 @@ private fun DayCell(data: AppData, date: LocalDate, isToday: Boolean, tall: Dp, 
 
     // A small leaf of the same tear-off calendar as the week: a coloured head, a lit edge for today.
     var modifier = Modifier.fillMaxWidth().height(tall)
-        .then(if (isToday) Modifier.shadow(10.dp, shape, ambientColor = color, spotColor = color) else Modifier.shadow(2.dp, shape))
-        .clip(shape)
+                .clip(shape)
         .background(colors.surface)
         .background(if (complete) Brush.verticalGradient(listOf(color.copy(alpha = 0.30f), color.copy(alpha = 0.12f))) else Brush.verticalGradient(listOf(color.copy(alpha = if (ids.isEmpty()) 0f else 0.20f), color.copy(alpha = if (ids.isEmpty()) 0f else 0.08f))))
         .drawBehind {
@@ -694,11 +693,6 @@ private fun WeekPage(data: AppData, date: LocalDate, isToday: Boolean, side: Dp,
                     val b = beat.value
                     scaleX = 1f + 0.025f * b
                     scaleY = 1f + 0.025f * b
-                    shadowElevation = (3f + 5f * b).dp.toPx()
-                    this.shape = shape
-                    clip = false
-                    ambientShadowColor = color
-                    spotShadowColor = color
                 }
                 .drawBehind {
                     // The white edge gives off a halo that swells with the breath.
@@ -716,8 +710,8 @@ private fun WeekPage(data: AppData, date: LocalDate, isToday: Boolean, side: Dp,
                         )
                     }
                 }
-            else if (isToday) Modifier.shadow(6.dp, shape, ambientColor = color, spotColor = color)
-            else Modifier.shadow(3.dp, shape),
+            // No elevation shadows: on a turned leaf they come out as dark slabs beside it.
+            else Modifier,
         )
         .clip(shape)
         .background(colors.surface)
