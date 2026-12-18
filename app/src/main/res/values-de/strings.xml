@@ -106,7 +106,7 @@
     <string name="name_optional">Name (optional)</string>
     <string name="nav_body">Körper</string>
     <string name="nav_plans">Pläne</string>
-    <string name="nav_progress">Fortschritt</string>
+    <string name="nav_progress">Verlauf</string>
     <string name="nav_settings">Optionen</string>
     <string name="units">Einheiten</string>
     <string name="never_uploaded">Noch nichts hochgeladen.</string>

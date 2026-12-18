@@ -24,6 +24,11 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.getValue
 
 /** The places of the app: Home is the hub, and the rest are reached from it. */
 enum class Page(@StringRes val label: Int, val icon: Int) {
@@ -51,11 +56,7 @@ fun Hub(onGo: (Page) -> Unit, columns: Int, modifier: Modifier = Modifier) {
                                 Modifier.size(44.dp).clip(RoundedCornerShape(14.dp)).background(Red.copy(alpha = 0.16f)),
                                 Alignment.Center,
                             ) { Icon(painterResource(page.icon), contentDescription = null, tint = Ember) }
-                            Text(
-                                stringResource(page.label),
-                                maxLines = 1, overflow = TextOverflow.Ellipsis,
-                                style = MaterialTheme.typography.titleMedium,
-                            )
+                            FitLabel(stringResource(page.label))
                         }
                     }
                 }
@@ -70,4 +71,17 @@ fun BackToHome(onBack: () -> Unit) {
     TextButton(onClick = onBack, if (isPhone()) Modifier.height(36.dp) else Modifier) {
         Text("‹ " + stringResource(R.string.nav_calendar))
     }
+}
+
+/** A one-line name that shrinks until it fits its box, never cut with an ellipsis. */
+@Composable
+private fun FitLabel(text: String) {
+    val base = MaterialTheme.typography.titleMedium
+    var size by remember(text) { mutableStateOf(base.fontSize) }
+    Text(
+        text,
+        maxLines = 1, softWrap = false,
+        style = base.copy(fontSize = size),
+        onTextLayout = { if (it.hasVisualOverflow && size.value > 9f) size = (size.value - 1f).sp },
+    )
 }
