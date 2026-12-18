@@ -81,6 +81,7 @@ import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
@@ -807,9 +808,16 @@ private fun Dial(values: List<Double>, start: Double?, last: Double?, hole: Colo
     val ink = colors.onSurface
     val dim = colors.onSurfaceVariant
     val short = isShort()
-    BoxWithConstraints(Modifier.fillMaxWidth()) {
+    BoxWithConstraints(
+        Modifier.layout { measurable, constraints ->
+            // Reaches to the edges of the sheet, past its side padding.
+            val extra = if (short) 0 else 20.dp.roundToPx()
+            val placeable = measurable.measure(constraints.copy(maxWidth = constraints.maxWidth + 2 * extra, minWidth = constraints.maxWidth + 2 * extra))
+            layout(constraints.maxWidth, placeable.height) { placeable.place(-extra, 0) }
+        },
+    ) {
         // The whole wheel is as wide as the sheet allows; the foot of the screen cuts it low, not at its middle.
-        val radiusDp = minOf(maxWidth / 2 - 24.dp, if (short) 128.dp else 400.dp)
+        val radiusDp = minOf(maxWidth / 2 - 16.dp, if (short) 128.dp else 400.dp)
         val topDp = 44.dp
         Canvas(
             Modifier.fillMaxWidth().height(topDp + radiusDp * 1.28f).clipToBounds()
@@ -834,10 +842,15 @@ private fun Dial(values: List<Double>, start: Double?, last: Double?, hole: Colo
             val hub = radius - bandWidth
 
             // A close halo of warm light around the rim, with little spread.
-            val halo = radius + 22.dp.toPx()
+            val halo = radius + 28.dp.toPx()
+            val edge = radius * 0.985f / halo
+            fun along(x: Float) = edge + (1f - edge) * x
             drawCircle(
                 Brush.radialGradient(
-                    colorStops = arrayOf(0f to Color.Transparent, (radius * 0.97f / halo) to Red.copy(alpha = 0.5f), 1f to Color.Transparent),
+                    colorStops = arrayOf(
+                        0f to Color.Transparent, edge to Red.copy(alpha = 0.24f), along(0.25f) to Red.copy(alpha = 0.11f),
+                        along(0.55f) to Red.copy(alpha = 0.04f), 1f to Color.Transparent,
+                    ),
                     center = c, radius = halo,
                 ),
                 halo, c,
