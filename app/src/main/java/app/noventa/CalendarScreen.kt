@@ -130,6 +130,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextAlign
@@ -233,8 +234,16 @@ fun CalendarScreen(
                 Modifier.onSizeChanged { above = with(density) { it.height.toDp() } },
                 verticalArrangement = Arrangement.spacedBy(if (isShort()) 6.dp else 12.dp),
             ) {
-                // The name leads, large, at the left; the week or month it is showing sits at the right of the block line.
-                Column {
+                // The name leads, large, at the left, on the line where the way back to Home is on other pages;
+                // the week or month it is showing sits at the right of the block line, just under it.
+                Column(
+                    Modifier.layout { measurable, constraints ->
+                        val up = 16.dp.roundToPx()
+                        val placeable = measurable.measure(constraints)
+                        layout(placeable.width, placeable.height - up) { placeable.place(0, -up) }
+                    },
+                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                ) {
                     // Touching the name brings you back to today.
                     Text(
                         "NOVENTA",
@@ -258,7 +267,6 @@ fun CalendarScreen(
                         },
                         maxLines = 1, softWrap = false, style = MaterialTheme.typography.headlineSmall.copy(fontSize = 40.sp, lineHeight = 40.sp),
                     )
-                }
                 BlockProgress(data, today, onNewCycle) {
                     // Which week or month is shown; touching it opens or closes the month.
                     Row(Modifier.clip(CircleShape).clickable(onClick = toggle).padding(horizontal = 6.dp, vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -269,6 +277,7 @@ fun CalendarScreen(
                         )
                         Text(if (expanded) "  ▴" else "  ▾", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.titleMedium)
                     }
+                }
                 }
                 // Lying down, the left column has the room: the way to the other places goes there.
                 if (landscape) Hub(onGo, columns = 2, modifier = Modifier.padding(top = 12.dp))
@@ -660,7 +669,7 @@ private fun WeekPage(data: AppData, date: LocalDate, isToday: Boolean, side: Dp,
                     val b = beat.value
                     scaleX = 1f + 0.025f * b
                     scaleY = 1f + 0.025f * b
-                    shadowElevation = (10f + 14f * b).dp.toPx()
+                    shadowElevation = (3f + 5f * b).dp.toPx()
                     this.shape = shape
                     clip = false
                     ambientShadowColor = color
@@ -682,7 +691,7 @@ private fun WeekPage(data: AppData, date: LocalDate, isToday: Boolean, side: Dp,
                         )
                     }
                 }
-            else if (isToday) Modifier.shadow(14.dp, shape, ambientColor = color, spotColor = color)
+            else if (isToday) Modifier.shadow(6.dp, shape, ambientColor = color, spotColor = color)
             else Modifier.shadow(3.dp, shape),
         )
         .clip(shape)
