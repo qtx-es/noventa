@@ -81,7 +81,7 @@ private val closedPulls = r("Closed Grip Overhand Pull-Ups")
 private val switchPulls = r("Switch Grip Pull-Ups")
 
 private val legsBack = listOf(
-    sided("Balanced Lunges"), weighted("Calf-Raise Squats"), reverseChins,
+    sidedWeighted("Balanced Lunges"), weighted("Calf-Raise Squats"), reverseChins,
     sided("Super Skaters"), timed("Wall Squats"), widePulls,
     weighted("Step Back Lunges"), weighted("Alternating Side Lunges"), closedPulls,
     timed("Single-Leg Wall Squat"), sided("Deadlift Squats"), switchPulls,
