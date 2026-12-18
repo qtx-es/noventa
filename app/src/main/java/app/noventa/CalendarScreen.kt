@@ -422,7 +422,8 @@ private fun WeekPage(data: AppData, date: LocalDate, isToday: Boolean, side: Dp,
             date.dayOfMonth.toString(),
             color = ink,
             style = MaterialTheme.typography.displayLarge.copy(
-                fontSize = if (roomy) 46.sp else 38.sp, lineHeight = if (roomy) 50.sp else 40.sp,
+                fontSize = if (roomy) (if (isToday) 60.sp else 46.sp) else (if (isToday) 45.sp else 38.sp),
+                lineHeight = if (roomy) (if (isToday) 64.sp else 50.sp) else (if (isToday) 46.sp else 40.sp),
                 // Today's number glows.
                 shadow = if (isToday) Shadow(Color.White.copy(alpha = 0.9f), Offset.Zero, 28f) else null,
             ),
@@ -437,7 +438,7 @@ private fun WeekPage(data: AppData, date: LocalDate, isToday: Boolean, side: Dp,
             maxLines = 3, overflow = TextOverflow.Ellipsis,
         )
         if (day.food != null || day.alcoholFree != null) {
-            Row(Modifier.padding(top = 3.dp), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+            Row(Modifier.padding(top = 1.dp), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                 HabitDot(day.food, 8)
                 HabitDot(day.alcoholFree, 8)
             }
