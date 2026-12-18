@@ -85,7 +85,6 @@ fun CalendarScreen(
                 Streaks(data, today)
             }
                 TodayBanner(data, today, { onOpen(today) }, onNewCycle)
-                HabitsCard(model, today)
             }
         }, second = {
             Surface(
