@@ -58,12 +58,6 @@ fun DayScreen(model: TrackViewModel, date: LocalDate, onBack: () -> Unit) {
     val data = model.data
     val ids = data.workoutsOn(date)
 
-    // The session being followed set by set, if any.
-    var live by rememberSaveable(date.toString()) { mutableStateOf<String?>(null) }
-    WORKOUTS[live]?.let {
-        LiveScreen(model, date, it) { live = null }
-        return
-    }
     var track by rememberSaveable(date.toString(), "track") { mutableStateOf<String?>(null) }
     WORKOUTS[track]?.let {
         TrackScreen(model, date, it) { track = null }
@@ -102,7 +96,7 @@ fun DayScreen(model: TrackViewModel, date: LocalDate, onBack: () -> Unit) {
             if (side) add()
         }, second = {
             items(ids, key = { it }) { id ->
-                WORKOUTS[id]?.let { WorkoutCard(model, date, it, onLive = { live = id }, onTrack = { track = id }) }
+                WORKOUTS[id]?.let { WorkoutCard(model, date, it, onTrack = { track = id }) }
             }
             if (!side) add()
         })
@@ -118,7 +112,7 @@ fun DayScreen(model: TrackViewModel, date: LocalDate, onBack: () -> Unit) {
 }
 
 @Composable
-private fun WorkoutCard(model: TrackViewModel, date: LocalDate, workout: Workout, onLive: () -> Unit, onTrack: () -> Unit) {
+private fun WorkoutCard(model: TrackViewModel, date: LocalDate, workout: Workout, onTrack: () -> Unit) {
     val context = LocalContext.current
     val data = model.data
     val done = workout.id in data.day(date).done
@@ -191,13 +185,12 @@ private fun WorkoutCard(model: TrackViewModel, date: LocalDate, workout: Workout
                 )
             }
             if (workout.exercises.isNotEmpty()) {
-                OutlinedButton(onClick = onTrack, Modifier.fillMaxWidth().padding(top = if (isPhone()) 4.dp else 10.dp)) {
-                    Text(stringResource(R.string.only_track))
-                }
-            }
-            if (workout.steps.isNotEmpty() && workout.id !in CARDIO) {
-                Button(onClick = onLive, Modifier.fillMaxWidth()) {
-                    Text("▶  " + stringResource(R.string.live_start))
+                // One way to write a session down: set by set, or the card of a cardio one.
+                Button(onClick = onTrack, Modifier.fillMaxWidth().padding(top = if (isPhone()) 4.dp else 10.dp)) {
+                    Text(
+                        if (workout.steps.isNotEmpty() && workout.id !in CARDIO) "▶  " + stringResource(R.string.live_start)
+                        else stringResource(R.string.only_track),
+                    )
                 }
             }
         }
