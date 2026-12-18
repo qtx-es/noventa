@@ -21,7 +21,21 @@ your own.</p>
 
 <p align="center"><sub>Independent project, not affiliated with, sponsored or endorsed by BODi (Beachbody). Screenshots use made-up data.</sub></p>
 
-## ✨ New in 3.1
+## ✨ New in 3.2
+
+A calmer, clearer calendar.
+
+- **The week stays put.** The cover flow stops at its first and last day instead of turning to another week, and a
+  short drag is enough to pass a day or two. Week and month swap with a turn, the place you are going to coming in
+  the way a new month does.
+- **A calendar you can read.** The two habit dots sit at the foot of every cell at the same height, the week you are
+  in is framed, and the weather behind the leaves is more visible.
+- **More gold.** Perfect days are gold all through in the month, and so are rest days eaten well and
+  alcohol-free.
+- **Fitted.** The date sits at the far right of the NOVENTA line, and COMPLETED shrinks to fit in every language.
+- **Balanced Lunges** are logged with reps on each side and weight, like the other dumbbell lunges.
+
+## New in 3.1
 
 Weather on every leaf, a smoother week, and the focus screen in every language.
 
@@ -29,9 +43,9 @@ Weather on every leaf, a smoother week, and the focus screen in every language.
   street lamp in the rain. A finished day lets slow confetti fall, a missed one fine rain, days to come a few embers,
   and today a slow fall of burning flecks. The weather of the day in the middle shows faintly behind the whole page,
   under the status and navigation bars, and crossfades as the leaves turn.
-- **A steadier week.** The week stays put: the cover flow stops at its first and last day instead of turning to
-  another week, and a short drag is enough to pass a day or two. Drag up or down, either way, to swap between the
-  week and the month; each one turns in the way a new month does.
+- **A smoother week.** Pull past the first or last day and the next week's leaves slide in over the current one,
+  carrying on into place as the old ones leave. A flick glides with the speed of the finger and always settles on a
+  leaf. Drag up or down, either way, to swap between the week and the month.
 - **Gold for good days.** A day eaten well and alcohol-free gets a soft gold lustre over the whole leaf and a
   highlight that glides across every few seconds, in the month too.
 - **A tidier Home.** NOVENTA large at the top, the week next to the block progress, translucent boxes at the foot,
