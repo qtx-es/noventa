@@ -169,13 +169,14 @@ fun SectionTitle(text: String) {
 fun NCard(
     modifier: Modifier = Modifier,
     border: androidx.compose.foundation.BorderStroke? = null,
+    container: Color? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
     androidx.compose.material3.Card(
         modifier,
         shape = RoundedCornerShape(26.dp),
-        colors = androidx.compose.material3.CardDefaults.cardColors(containerColor = colors.surfaceContainerHigh),
+        colors = androidx.compose.material3.CardDefaults.cardColors(containerColor = container ?: colors.surfaceContainerHigh),
         border = border ?: androidx.compose.foundation.BorderStroke(1.dp, colors.outlineVariant.copy(alpha = 0.6f)),
         content = content,
     )

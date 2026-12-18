@@ -233,11 +233,12 @@ fun CalendarScreen(
                 Modifier.onSizeChanged { above = with(density) { it.height.toDp() } },
                 verticalArrangement = Arrangement.spacedBy(if (isShort()) 6.dp else 12.dp),
             ) {
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                // The name leads, large; the week or month it is showing sits below it.
+                Column {
                     // Touching the name brings you back to today.
                     Text(
                         "NOVENTA",
-                        Modifier.weight(1f).clip(RoundedCornerShape(8.dp)).clickable(
+                        Modifier.clip(RoundedCornerShape(8.dp)).clickable(
                             interactionSource = remember { MutableInteractionSource() }, indication = null,
                         ) {
                             haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
@@ -255,16 +256,18 @@ fun CalendarScreen(
                                 }
                             }
                         },
-                        maxLines = 1, softWrap = false, style = MaterialTheme.typography.headlineSmall,
+                        maxLines = 1, softWrap = false, style = MaterialTheme.typography.headlineSmall.copy(fontSize = 40.sp, lineHeight = 40.sp),
                     )
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Start) {
                     // Which week or month is shown; touching it opens or closes the month.
-                    Row(Modifier.clip(CircleShape).clickable(onClick = toggle).padding(horizontal = 6.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Row(Modifier.clip(CircleShape).clickable(onClick = toggle).padding(horizontal = 6.dp, vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
                         Text(
                             (if (expanded) month.atDay(1).show("yLLLL") else weekStart.show("dMMM") + " – " + weekStart.plusDays(6).show("dMMM"))
                                 .uppercase(textLocale),
                             style = MaterialTheme.typography.titleMedium,
                         )
                         Text(if (expanded) "  ▴" else "  ▾", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.titleMedium)
+                    }
                     }
                 }
                 BlockProgress(data, today, onNewCycle)
@@ -373,7 +376,7 @@ fun CalendarScreen(
                                 val side = (maxWidth * 0.70f).coerceAtMost(if (isShort()) 170.dp else if (landscape) 320.dp else 300.dp)
                                 val density = LocalDensity.current
                                 // As tall as the room allows, down to the boxes at the foot, with air above and below.
-                                val leafHeight = (if (landscape) fullHeight - 88.dp else fullHeight - above - 204.dp).coerceAtLeast(side * 1.3f)
+                                val leafHeight = (if (landscape) fullHeight - 88.dp else fullHeight - above - 188.dp).coerceAtLeast(side * 1.3f)
                                 HorizontalPager(
                                     pager,
                                     Modifier.fillMaxWidth().graphicsLayer {
@@ -398,7 +401,7 @@ fun CalendarScreen(
                                     val near = 1f - offset.absoluteValue.coerceIn(0f, 1f)
                                     val night = MaterialTheme.colorScheme.background
                                     Box(
-                                        Modifier.padding(top = 28.dp, bottom = 28.dp).zIndex(near)
+                                        Modifier.padding(top = 20.dp, bottom = 20.dp).zIndex(near)
                                             .graphicsLayer {
                                                 val scale = 0.74f + 0.26f * near
                                                 scaleX = scale
@@ -437,7 +440,7 @@ fun CalendarScreen(
                                         Box(
                                             Modifier.align(Alignment.CenterStart)
                                                 .offset { IntOffset((((maxWidth - side) / 2).toPx() - side.toPx() * towards * (k - turn.value)).roundToInt(), 0) }
-                                                .padding(top = 28.dp, bottom = 28.dp)
+                                                .padding(top = 20.dp, bottom = 20.dp)
                                                 .zIndex(3f - k)
                                                 .graphicsLayer {
                                                     val r = reach.value.coerceIn(0f, 1f)
@@ -625,7 +628,7 @@ private fun WeekPage(data: AppData, date: LocalDate, isToday: Boolean, side: Dp,
     // Beyond the size it was drawn for, the contents grow with the leaf.
     // A taller leaf lets everything on it grow a little.
     val grow = ((height / side) / 1.5f).coerceIn(1f, 1.3f)
-    val k = (if (big) (side.value / 204f).coerceIn(1f, 1.3f) else 1f) * 0.85f * grow
+    val k = (if (big) (side.value / 204f).coerceIn(1f, 1.3f) else 1f) * 0.78f * grow
 
     // How far the day is: the sets done over the sets it has, or the sessions when it has none to count.
     val progress = ids.mapNotNull { WORKOUTS[it] }.map { setProgress(data, date, it) }
@@ -723,7 +726,7 @@ private fun WeekPage(data: AppData, date: LocalDate, isToday: Boolean, side: Dp,
         // The date sits in a ring that fills as the day gets done.
         val ring = if (big) 126.dp * k else if (roomy) 80.dp else 64.dp
         Box(
-            Modifier.padding(top = if (big) 20.dp * grow else 4.dp).size(ring).drawBehind {
+            Modifier.padding(top = if (big) 14.dp * grow else 4.dp).size(ring).drawBehind {
                 if (ids.isNotEmpty()) {
                     val w = 4.dp.toPx()
                     val inset = w / 2 + 2.dp.toPx()
@@ -747,8 +750,8 @@ private fun WeekPage(data: AppData, date: LocalDate, isToday: Boolean, side: Dp,
         }
         // The day's sessions and habits, kept quiet: small type, hairline bars, nothing boxed.
         Column(
-            Modifier.fillMaxWidth().weight(1f).padding(start = 22.dp, end = 22.dp, top = 20.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
+            Modifier.fillMaxWidth().weight(1f).padding(start = 22.dp, end = 22.dp, top = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             if (ids.isEmpty() && planned) {
                 Text(stringResource(R.string.week_rest), Modifier.fillMaxWidth(), color = quiet, textAlign = TextAlign.Center, style = MaterialTheme.typography.titleMedium)
@@ -1016,7 +1019,7 @@ private fun ExerciseDrift(ids: List<String>, context: android.content.Context) {
         }
     }
     LazyRow(
-        Modifier.fillMaxWidth().padding(top = 18.dp)
+        Modifier.fillMaxWidth().padding(top = 8.dp)
             // The ends fade out, so the tiles come and go softly.
             .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
             .drawWithContent {

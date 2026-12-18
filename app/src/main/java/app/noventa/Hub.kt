@@ -42,7 +42,7 @@ fun Hub(onGo: (Page) -> Unit, columns: Int, modifier: Modifier = Modifier) {
         pages.chunked(columns).forEach { row ->
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 row.forEach { page ->
-                    NCard(Modifier.weight(1f).clickable { onGo(page) }) {
+                    NCard(Modifier.weight(1f).clickable { onGo(page) }, container = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.72f)) {
                         Column(
                             Modifier.fillMaxWidth().padding(vertical = 12.dp, horizontal = 4.dp),
                             Arrangement.spacedBy(6.dp), Alignment.CenterHorizontally,
