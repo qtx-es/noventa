@@ -27,6 +27,12 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Icon
+import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.Column
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
@@ -81,7 +87,6 @@ private enum class Tab(@StringRes val label: Int, val icon: Int) {
     MEASURES(R.string.nav_body, R.drawable.ic_scale),
     PROGRESS(R.string.nav_progress, R.drawable.ic_progress),
     CYCLES(R.string.nav_plans, R.drawable.ic_dumbbell),
-    SETTINGS(R.string.nav_settings, R.drawable.ic_settings),
 }
 
 @Composable
@@ -90,6 +95,7 @@ private fun NoventaApp(model: TrackViewModel) {
     var open by rememberSaveable { mutableStateOf<String?>(null) }
     val date = open?.let(LocalDate::parse)
     var server by rememberSaveable { mutableStateOf(false) }
+    var settings by rememberSaveable { mutableStateOf(false) }
 
     // Upright the tabs go along the bottom; lying down, along the side, where height is not wasted.
     val tabs = date == null && !server
@@ -146,8 +152,27 @@ private fun NoventaApp(model: TrackViewModel) {
                         Tab.CALENDAR -> CalendarScreen(model, { open = it.toString() }, { tab = Tab.CYCLES })
                         Tab.MEASURES -> MeasuresScreen(model)
                         Tab.PROGRESS -> ProgressScreen(model)
-                        Tab.CYCLES -> CyclesScreen(model)
-                        Tab.SETTINGS -> SettingsScreen(model) { server = true }
+                        Tab.CYCLES -> Column(Modifier.fillMaxSize()) {
+                            // Plans and settings share one tab, with a switch on top.
+                            val pad = if (isShort()) 8.dp else 16.dp
+                            SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(start = pad, end = pad, top = 8.dp)) {
+                                listOf(false to R.string.nav_plans, true to R.string.nav_settings).forEachIndexed { i, (isSettings, label) ->
+                                    SegmentedButton(
+                                        selected = settings == isSettings,
+                                        onClick = { settings = isSettings },
+                                        shape = SegmentedButtonDefaults.itemShape(i, 2),
+                                        colors = SegmentedButtonDefaults.colors(
+                                            activeContainerColor = Red.copy(alpha = 0.18f), activeContentColor = Ember,
+                                            activeBorderColor = Red.copy(alpha = 0.5f),
+                                        ),
+                                        label = { Text(stringResource(label), style = MaterialTheme.typography.titleSmall.copy(fontFamily = Display, fontWeight = FontWeight.Bold, fontSize = 15.sp)) },
+                                    )
+                                }
+                            }
+                            Box(Modifier.weight(1f)) {
+                                if (settings) SettingsScreen(model) { server = true } else CyclesScreen(model)
+                            }
+                        }
                     }
                 }
             }
