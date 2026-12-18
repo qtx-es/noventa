@@ -540,13 +540,6 @@ private fun DaySummary(data: AppData, date: LocalDate, onOpen: () -> Unit) {
                             )
                         }
                     }
-                    if (workout.exercises.isNotEmpty()) {
-                        LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            items(workout.exercises, key = { it.name }) { exercise ->
-                                ExerciseTile(exercise.name, color, context.exerciseName(exercise.name))
-                            }
-                        }
-                    }
                 }
             }
         }
@@ -562,7 +555,7 @@ private fun DaySummary(data: AppData, date: LocalDate, onOpen: () -> Unit) {
 
 /** A small tile for an exercise: its figure moving on the background, and its name. */
 @Composable
-private fun ExerciseTile(name: String, color: Color, label: String) {
+internal fun ExerciseTile(name: String, color: Color, label: String) {
     Column(Modifier.width(104.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Box(
             Modifier.fillMaxWidth().height(84.dp).clip(RoundedCornerShape(16.dp)).background(MaterialTheme.colorScheme.background),

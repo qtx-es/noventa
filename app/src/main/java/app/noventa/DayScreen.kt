@@ -1,5 +1,6 @@
 package app.noventa
 
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -291,6 +292,18 @@ private fun WorkoutCard(model: TrackViewModel, date: LocalDate, workout: Workout
             if (total > 0) {
                 Box(Modifier.padding(end = 8.dp, top = 8.dp)) {
                     Segments(workout.steps.size, -1, { done || isFilled(data, date, workout, workout.steps[it]) }, color, colors.surface)
+                }
+            }
+            // Its exercises, moving, to scroll through.
+            if (workout.exercises.isNotEmpty()) {
+                LazyRow(
+                    Modifier.padding(top = 10.dp),
+                    contentPadding = PaddingValues(end = 8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    items(workout.exercises, key = { it.name }) { exercise ->
+                        ExerciseTile(exercise.name, color, context.exerciseName(exercise.name))
+                    }
                 }
             }
             if (workout.exercises.isNotEmpty()) {

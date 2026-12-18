@@ -1,5 +1,10 @@
 package app.noventa
 
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.border
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.layout.Arrangement
@@ -27,49 +32,39 @@ import java.time.LocalDate
 val GOOD = Color(0xFF1F9D55)
 val BAD = Color(0xFFD64541)
 
-/** The two daily questions, each in a square of its own. Tapping the chosen answer again clears it. */
+/** The two daily habits as pills: pressed, the day went well and it turns green; pressed again, it clears. */
 @Composable
 fun HabitsCard(model: TrackViewModel, date: LocalDate) {
     val day = model.data.day(date)
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        Habit(stringResource(R.string.food), day.food, stringResource(R.string.ate_well), stringResource(R.string.ate_badly), Modifier.weight(1f)) { value ->
-            model.update { all -> all.withDay(date) { it.copy(food = value) } }
+        HabitPill(stringResource(R.string.habit_food), day.food == true, Modifier.weight(1f)) { on ->
+            model.update { all -> all.withDay(date) { it.copy(food = if (on) true else null) } }
         }
-        Habit(stringResource(R.string.alcohol), day.alcoholFree, stringResource(R.string.no_alcohol), stringResource(R.string.drank), Modifier.weight(1f)) { value ->
-            model.update { all -> all.withDay(date) { it.copy(alcoholFree = value) } }
-        }
-    }
-}
-
-@Composable
-private fun Habit(label: String, value: Boolean?, yes: String, no: String, modifier: Modifier, onChange: (Boolean?) -> Unit) {
-    val tint = when (value) { true -> GOOD; false -> BAD; null -> MaterialTheme.colorScheme.outlineVariant }
-    Surface(
-        modifier.aspectRatio(if (isPhone()) 1.1f else 1.6f),
-        shape = RoundedCornerShape(26.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
-        border = BorderStroke(if (value == null) 1.dp else 2.dp, tint),
-    ) {
-        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(label.uppercase(), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.titleMedium)
-            Choice(yes, value == true, GOOD, Modifier.weight(1f).fillMaxWidth()) { onChange(if (value == true) null else true) }
-            Choice(no, value == false, BAD, Modifier.weight(1f).fillMaxWidth()) { onChange(if (value == false) null else false) }
+        HabitPill(stringResource(R.string.no_alcohol), day.alcoholFree == true, Modifier.weight(1f)) { on ->
+            model.update { all -> all.withDay(date) { it.copy(alcoholFree = if (on) true else null) } }
         }
     }
 }
 
 @Composable
-private fun Choice(text: String, selected: Boolean, color: Color, modifier: Modifier, onClick: () -> Unit) {
-    Surface(
-        onClick = onClick,
-        modifier = modifier,
-        shape = RoundedCornerShape(18.dp),
-        color = if (selected) color else Color.Transparent,
-        contentColor = if (selected) Color.White else MaterialTheme.colorScheme.onSurfaceVariant,
-        border = BorderStroke(1.dp, if (selected) color else MaterialTheme.colorScheme.outlineVariant),
+private fun HabitPill(label: String, on: Boolean, modifier: Modifier, onChange: (Boolean) -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    Row(
+        modifier.height(58.dp).clip(CircleShape)
+            .then(
+                if (on) Modifier.background(Brush.horizontalGradient(listOf(GOOD, Color(0xFF2FBF71))))
+                else Modifier.background(colors.surfaceContainerHigh).border(1.dp, colors.outlineVariant, CircleShape),
+            )
+            .clickable { onChange(!on) },
+        Arrangement.Center,
+        Alignment.CenterVertically,
     ) {
-        Box(contentAlignment = Alignment.Center) {
-            Text(text, Modifier.padding(horizontal = 6.dp), textAlign = TextAlign.Center, maxLines = 1, style = MaterialTheme.typography.titleMedium.copy(fontSize = 17.sp))
-        }
+        if (on) Text("✓  ", color = Color.White, style = MaterialTheme.typography.titleMedium)
+        Text(
+            label.uppercase(),
+            color = if (on) Color.White else colors.onSurfaceVariant,
+            style = MaterialTheme.typography.titleMedium,
+            maxLines = 1,
+        )
     }
 }
