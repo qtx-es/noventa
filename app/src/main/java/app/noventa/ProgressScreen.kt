@@ -6,6 +6,12 @@ import androidx.annotation.StringRes
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.background
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -162,13 +168,23 @@ private fun percent(part: Int, whole: Int) = if (whole == 0) "—" else "${part 
 private fun Summary(data: AppData, values: List<Stat>, today: LocalDate, unit: Measured) {
     val weights = values.mapNotNull { it.weight }
     val change = if (weights.size < 2) null else weights.last() - weights.first()
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Tile(
-                stringResource(R.string.plan_done),
-                percent(values.sumOf { it.scheduledDone }, values.sumOf { it.scheduled }),
-                Modifier.weight(1f),
-            )
+    val scheduled = values.sumOf { it.scheduled }
+    val scheduledDone = values.sumOf { it.scheduledDone }
+    // One wide figure on top, then three pairs: every row is as wide as the one above.
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        NCard(Modifier.fillMaxWidth()) {
+            Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                Text(percent(scheduledDone, scheduled), style = MaterialTheme.typography.displayMedium, color = MaterialTheme.colorScheme.primary)
+                Text(stringResource(R.string.plan_done), style = MaterialTheme.typography.labelMedium)
+                Box(Modifier.padding(top = 8.dp).fillMaxWidth().height(6.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceVariant)) {
+                    Box(
+                        Modifier.fillMaxWidth(if (scheduled == 0) 0f else (scheduledDone.toFloat() / scheduled).coerceIn(0f, 1f)).height(6.dp)
+                            .background(Brush.horizontalGradient(listOf(Red, Ember)), CircleShape),
+                    )
+                }
+            }
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             Tile(
                 stringResource(R.string.weight),
                 if (change == null) "—" else (if (change > 0) "+" else "") + formatNumber(change) + " " + unit.symbol,
@@ -176,11 +192,11 @@ private fun Summary(data: AppData, values: List<Stat>, today: LocalDate, unit: M
             )
             Tile(stringResource(R.string.sessions), "${values.sumOf { it.done ?: 0 }}", Modifier.weight(1f))
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             Tile(stringResource(R.string.eating_well), percent(values.sumOf { it.ateWell ?: 0 }, values.sumOf { it.foodDays }), Modifier.weight(1f))
             Tile(stringResource(R.string.no_alcohol), percent(values.sumOf { it.dry ?: 0 }, values.sumOf { it.alcoholDays }), Modifier.weight(1f))
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             Tile(stringResource(R.string.streak_food), stringResource(R.string.days_short, streak(data, today) { it.food }), Modifier.weight(1f))
             Tile(stringResource(R.string.streak_dry), stringResource(R.string.days_short, streak(data, today) { it.alcoholFree }), Modifier.weight(1f))
         }
@@ -190,8 +206,8 @@ private fun Summary(data: AppData, values: List<Stat>, today: LocalDate, unit: M
 @Composable
 private fun Tile(label: String, value: String, modifier: Modifier) {
     NCard(modifier) {
-        Column(Modifier.fillMaxWidth().padding(8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(value, style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.primary)
+        Column(Modifier.fillMaxWidth().heightIn(min = 72.dp).padding(8.dp), Arrangement.Center, Alignment.CenterHorizontally) {
+            Text(value, style = MaterialTheme.typography.headlineMedium, color = MaterialTheme.colorScheme.primary)
             Text(label, style = MaterialTheme.typography.labelMedium, textAlign = TextAlign.Center)
         }
     }
