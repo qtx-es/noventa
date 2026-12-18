@@ -548,7 +548,7 @@ private fun ValueCard(
     ) {
         val short = isShort()
         Column(Modifier.padding(start = 16.dp, end = 12.dp, top = if (short) 8.dp else 12.dp, bottom = if (short) 8.dp else 12.dp)) {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth().height(24.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(label, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant, maxLines = 1)
                 if (delta != null && abs(delta) > 0.001) {
                     Text(
@@ -574,7 +574,7 @@ private fun ValueCard(
                     )
                 }
             }
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth().height(24.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     if (last != null) stringResource(R.string.last_short, last + (unit?.let { " $it" } ?: "")) else "",
                     Modifier.weight(1f),
