@@ -234,7 +234,6 @@
     <string name="list_mode">Lista</string>
     <string name="hold_to_lock">Mantén para fijarlo</string>
     <string name="set_logged">Serie anotada</string>
-    <string name="repeat_last">Repetir %1$s · %2$s</string>
     <string name="moved">%1$s movidos</string>
     <string name="matching">igualando el %1$s</string>
     <string name="first_time">primera vez</string>
@@ -245,4 +244,8 @@
     <string name="last_short">última %1$s</string>
     <string name="focus_total_reps">repeticiones en total</string>
     <string name="focus_total_seconds">segundos en total</string>
+    <string name="next_less">▼ Menos la próxima vez</string>
+    <string name="next_more">▲ Más la próxima vez</string>
+    <string name="asked_more">la última vez pediste más</string>
+    <string name="asked_less">la última vez pediste menos</string>
 </resources>

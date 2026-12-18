@@ -211,6 +211,9 @@ private fun StepPage(
             weight.shown(entry.weight).ifBlank { before?.weight?.ifBlank { null }?.let(weight::shown) ?: plain(weights.usual) },
         )
     }
+    // What to ask of the next time: more or less, on the reps (both sides) and on the weight.
+    var repsNote by remember(key) { mutableStateOf(entry.repsNext) }
+    var weightNote by remember(key) { mutableStateOf(entry.weightNext) }
     var sheet by remember(key) { mutableStateOf<Field?>(null) }
     var celebrate by remember(key) { mutableStateOf(false) }
     val haptic = LocalHapticFeedback.current
@@ -230,6 +233,8 @@ private fun StepPage(
             reps = reps,
             left = if (exercise.sides) left else entry.left,
             weight = if (exercise.weighted) weight.stored(load) else entry.weight,
+            repsNext = repsNote,
+            weightNext = if (exercise.weighted) weightNote else entry.weightNext,
         )
         model.update { it.withEntry(date, key, stored) }
         haptic.performHapticFeedback(HapticFeedbackType.LongPress)
@@ -254,6 +259,13 @@ private fun StepPage(
         Field.RIGHT -> before?.reps?.ifBlank { null }
         Field.LEFT -> before?.left?.ifBlank { null }
         Field.WEIGHT -> before?.weight?.ifBlank { null }?.let(weight::shown)
+    }
+    fun noteOf(field: Field) = if (field == Field.WEIGHT) weightNote else repsNote
+    fun setNote(field: Field, value: String) { if (field == Field.WEIGHT) weightNote = value else repsNote = value }
+    // What the last time asked for and has not been done yet.
+    fun askedOf(field: Field): String = when (field) {
+        Field.WEIGHT -> pendingNote(before?.weightNext.orEmpty(), before?.weight?.let { parseNumber(weight.shown(it)) }, parseNumber(load))
+        else -> pendingNote(before?.repsNext.orEmpty(), before?.reps?.let(::parseNumber), parseNumber(reps))
     }
     fun scaleOf(field: Field) = if (field == Field.WEIGHT) weights else counts
     fun unitOf(field: Field) = if (field == Field.WEIGHT) weight.symbol else if (exercise.seconds) "s" else null
@@ -312,39 +324,13 @@ private fun StepPage(
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             fields.forEach { field ->
                 ValueCard(
-                    fieldLabel(field), text(field), unitOf(field), lastText(field), scaleOf(field),
+                    fieldLabel(field), text(field), unitOf(field), lastText(field), noteOf(field),
                     Modifier.weight(1f),
                     onOpen = { sheet = field },
-                    onChange = { put(field, it) },
                 )
             }
         }
-        if (before != null) {
-            val done = if (exercise.sides) "${before.reps} / ${before.left}" else before.reps
-            val lifted = if (exercise.weighted && before.weight.isNotBlank()) " × ${weight.shown(before.weight)} ${weight.symbol}" else ""
-            Box(Modifier.fillMaxWidth().padding(top = 12.dp), Alignment.Center) {
-                val dash = Amber.copy(alpha = 0.6f)
-                Text(
-                    stringResource(R.string.repeat_last, day, done + (if (exercise.seconds) " s" else "") + lifted),
-                    Modifier.clip(CircleShape)
-                        .clickable {
-                            reps = before.reps.ifBlank { reps }
-                            if (exercise.sides) left = before.left.ifBlank { reps }
-                            if (exercise.weighted) before.weight.ifBlank { null }?.let { load = weight.shown(it) }
-                        }
-                        .drawBehind {
-                            drawRoundRect(
-                                dash, cornerRadius = CornerRadius(size.height / 2),
-                                style = Stroke(1.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(8f, 8f))),
-                            )
-                        }
-                        .padding(horizontal = 18.dp, vertical = 9.dp),
-                    color = Amber,
-                    style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
-                )
-            }
-        }
-        Row(Modifier.fillMaxWidth().padding(vertical = 14.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Row(Modifier.fillMaxWidth().padding(top = 18.dp, bottom = 14.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Surface(
                 onClick = onBack,
                 modifier = Modifier.weight(0.7f).height(62.dp),
@@ -390,6 +376,9 @@ private fun StepPage(
             last = { lastText(it) },
             unit = ::unitOf,
             scale = ::scaleOf,
+            note = ::noteOf,
+            asked = ::askedOf,
+            onNote = ::setNote,
             day = day,
             onValue = ::put,
             onDismiss = { sheet = null },
@@ -464,23 +453,15 @@ private fun LoadRing(modifier: Modifier, inner: Arc, outer: Arc?, content: @Comp
 
 // ───────────────────────────── cards ─────────────────────────────
 
-/** The neighbour of [now] on [scale], one step up or down. */
-private fun neighbour(scale: Scale, now: Double?, up: Boolean): Double? {
-    val values = scale.values
-    val at = now ?: return scale.usual
-    return if (up) values.firstOrNull { it > at + 1e-9 } else values.lastOrNull { it < at - 1e-9 }
-}
-
 @Composable
 private fun ValueCard(
     label: String,
     value: String,
     unit: String?,
     last: String?,
-    scale: Scale,
+    note: String,
     modifier: Modifier,
     onOpen: () -> Unit,
-    onChange: (String) -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
     val now = parseNumber(value)
@@ -526,24 +507,16 @@ private fun ValueCard(
                     Modifier.weight(1f),
                     style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant, maxLines = 1,
                 )
-                RoundStep("−") { neighbour(scale, now, up = false)?.let { onChange(plain(it)) } }
-                Spacer(Modifier.width(6.dp))
-                RoundStep("+") { neighbour(scale, now, up = true)?.let { onChange(plain(it)) } }
+                if (note.isNotEmpty()) {
+                    Text(
+                        if (note == MORE) "▲" else "▼",
+                        Modifier.clip(CircleShape).background(Red.copy(alpha = 0.18f)).padding(horizontal = 9.dp, vertical = 2.dp),
+                        color = Ember, style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Bold),
+                    )
+                }
             }
         }
     }
-}
-
-@Composable
-private fun RoundStep(sign: String, onClick: () -> Unit) {
-    val haptic = LocalHapticFeedback.current
-    Surface(
-        onClick = { haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove); onClick() },
-        modifier = Modifier.size(34.dp),
-        shape = CircleShape,
-        color = MaterialTheme.colorScheme.surfaceVariant,
-        border = BorderStroke(1.dp, Red.copy(alpha = 0.5f)),
-    ) { Box(contentAlignment = Alignment.Center) { Text(sign, style = MaterialTheme.typography.titleLarge, color = Ember) } }
 }
 
 // ───────────────────────────── hold to lock ─────────────────────────────
@@ -658,6 +631,9 @@ private fun DialSheet(
     last: (Field) -> String?,
     unit: (Field) -> String?,
     scale: (Field) -> Scale,
+    note: (Field) -> String,
+    asked: (Field) -> String,
+    onNote: (Field, String) -> Unit,
     day: String,
     onValue: (Field, String) -> Unit,
     onDismiss: () -> Unit,
@@ -727,7 +703,29 @@ private fun DialSheet(
                 Modifier.fillMaxWidth().padding(top = 12.dp), textAlign = TextAlign.Center,
                 style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant,
             )
-            Row(Modifier.fillMaxWidth().padding(top = 8.dp), Arrangement.End, Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth().padding(top = 14.dp), Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally), Alignment.CenterVertically) {
+                listOf(LESS to R.string.next_less, MORE to R.string.next_more).forEach { (kind, label) ->
+                    val on = note(field) == kind
+                    Text(
+                        stringResource(label),
+                        Modifier.clip(CircleShape)
+                            .background(if (on) Red else Color.Transparent)
+                            .border(1.dp, if (on) Red else colors.outlineVariant, CircleShape)
+                            .clickable { onNote(field, if (on) "" else kind) }
+                            .padding(horizontal = 18.dp, vertical = 10.dp),
+                        color = if (on) Color.White else colors.onSurface,
+                        style = MaterialTheme.typography.titleMedium,
+                    )
+                }
+            }
+            Row(Modifier.fillMaxWidth().padding(top = 6.dp), Arrangement.End, Alignment.CenterVertically) {
+                val ask = asked(field)
+                if (ask.isNotEmpty()) {
+                    Text(
+                        (if (ask == MORE) "▲ " else "▼ ") + stringResource(if (ask == MORE) R.string.asked_more else R.string.asked_less),
+                        Modifier.weight(1f), color = Ember, style = MaterialTheme.typography.bodySmall,
+                    )
+                }
                 Box(Modifier.size(7.dp).clip(CircleShape).background(Amber))
                 Text(
                     stringResource(R.string.last_session), Modifier.padding(start = 6.dp),

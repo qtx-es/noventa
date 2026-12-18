@@ -236,7 +236,6 @@
     <string name="list_mode">List</string>
     <string name="hold_to_lock">Hold to lock it in</string>
     <string name="set_logged">Set logged</string>
-    <string name="repeat_last">Repeat %1$s · %2$s</string>
     <string name="moved">%1$s moved</string>
     <string name="matching">matching %1$s</string>
     <string name="first_time">first time</string>
@@ -247,4 +246,8 @@
     <string name="last_short">last %1$s</string>
     <string name="focus_total_reps">reps in total</string>
     <string name="focus_total_seconds">seconds in total</string>
+    <string name="next_less">▼ Less next time</string>
+    <string name="next_more">▲ More next time</string>
+    <string name="asked_more">last time you asked for more</string>
+    <string name="asked_less">last time you asked for less</string>
 </resources>
