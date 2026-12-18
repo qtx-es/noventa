@@ -116,6 +116,8 @@ import androidx.compose.foundation.pager.rememberPagerState
 import kotlinx.coroutines.delay
 import kotlin.random.Random
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.draw.drawWithContent
@@ -154,6 +156,8 @@ private class SheetPortal(private val scope: kotlinx.coroutines.CoroutineScope) 
     var height by androidx.compose.runtime.mutableFloatStateOf(1000f)
     var backdropAt by mutableStateOf(Offset.Zero)
     private var shown = 0f
+    /** How far out it is, 0 to 1, as the finger last left it. */
+    val level get() = shown
 
     fun open(field: Field = start) {
         start = field
@@ -914,6 +918,10 @@ private fun DialSheet(
     val frosted = androidx.compose.ui.graphics.rememberGraphicsLayer()
     val ground = colors.background
     var at by remember { mutableStateOf(Offset.Zero) }
+    // Where the wheel is: a drag that starts on it, or near it, turns it and does not take the sheet down.
+    var taking by remember { mutableStateOf(false) }
+    var dialBounds by remember { mutableStateOf(androidx.compose.ui.geometry.Rect.Zero) }
+    val margin = with(androidx.compose.ui.platform.LocalDensity.current) { 28.dp.toPx() }
     // The wheel runs on under the navigation bar, down to the edge of the screen; the card's shadow sits in the margin above it.
     run {
         val short = isShort()
@@ -931,8 +939,6 @@ private fun DialSheet(
                         )
                     }
                 }
-                Box(Modifier.weight(1f))
-                TextButton(onClick = onDismiss) { FitText(stringResource(R.string.done), color = Amber) }
             }
         }
         val figures: @Composable () -> Unit = {
@@ -1012,8 +1018,10 @@ private fun DialSheet(
             }
         }
         val dial: @Composable () -> Unit = {
-            androidx.compose.runtime.key(field) {
-                Dial(scale(field).values, now, before, container) { onValue(field, plain(it)) }
+            Box(Modifier.onGloballyPositioned { dialBounds = it.boundsInWindow() }) {
+                androidx.compose.runtime.key(field) {
+                    Dial(scale(field).values, now, before, container) { onValue(field, plain(it)) }
+                }
             }
         }
         // A close, soft shadow, kept in the margin above the card.
@@ -1022,6 +1030,42 @@ private fun DialSheet(
                 .shadow(10.dp, sheetShape, ambientColor = Color.Black, spotColor = Color.Black)
                 .clip(sheetShape)
                 .onGloballyPositioned { at = it.positionInWindow() }
+                // Dragged down from anywhere but the wheel, the sheet follows the finger and goes. What the scrolling inside
+                // leaves over (it is already at its top) is what takes the sheet down.
+                .pointerInput(Unit) {
+                    awaitPointerEventScope {
+                        while (true) {
+                            val event = awaitPointerEvent(androidx.compose.ui.input.pointer.PointerEventPass.Initial)
+                            val down = event.changes.firstOrNull { it.pressed && !it.previousPressed }
+                            if (down != null) taking = !dialBounds.inflate(margin).contains(at + down.position)
+                        }
+                    }
+                }
+                .nestedScroll(remember(portal) {
+                    object : androidx.compose.ui.input.nestedscroll.NestedScrollConnection {
+                        private var pulling = false
+                        override fun onPreScroll(available: Offset, source: androidx.compose.ui.input.nestedscroll.NestedScrollSource): Offset {
+                            // Already pulling it down: going back up gives it back before anything scrolls.
+                            if (pulling && portal != null && available.y < 0f && portal.level < 1f) { portal.drag(available.y); return Offset(0f, available.y) }
+                            return Offset.Zero
+                        }
+                        override fun onPostScroll(consumed: Offset, available: Offset, source: androidx.compose.ui.input.nestedscroll.NestedScrollSource): Offset {
+                            if (portal == null || !taking || source != androidx.compose.ui.input.nestedscroll.NestedScrollSource.UserInput) return Offset.Zero
+                            if (available.y > 0f || pulling) {
+                                if (!pulling) { pulling = true; portal.begin(portal.start) }
+                                portal.drag(available.y)
+                                return Offset(0f, available.y)
+                            }
+                            return Offset.Zero
+                        }
+                        override suspend fun onPreFling(available: androidx.compose.ui.unit.Velocity): androidx.compose.ui.unit.Velocity {
+                            if (!pulling) return androidx.compose.ui.unit.Velocity.Zero
+                            pulling = false
+                            portal?.release(0.75f)
+                            return available
+                        }
+                    }
+                }, null)
                 .drawBehind {
                     // Frosted glass: the screen behind, blurred, then a tint of the card's colour, then fine grain.
                     val behind = backdrop
@@ -1044,16 +1088,8 @@ private fun DialSheet(
                     drawRect(Color.White.copy(alpha = 0.10f), size = androidx.compose.ui.geometry.Size(size.width, 1.dp.toPx()))
                 },
         ) {
-        // The handle: a strip to take hold of, to drag the sheet back down.
         Box(
-            Modifier.fillMaxWidth().height(48.dp).pointerInput(Unit) {
-                detectVerticalDragGestures(
-                    onDragStart = { portal?.begin(portal.start) },
-                    onVerticalDrag = { change, dy -> change.consume(); portal?.drag(dy) },
-                    onDragEnd = { portal?.release(0.75f) },
-                    onDragCancel = { portal?.release(0.75f) },
-                )
-            },
+            Modifier.fillMaxWidth().height(48.dp),
             Alignment.Center,
         ) {
             Box(Modifier.size(32.dp, 4.dp).clip(CircleShape).background(colors.onSurfaceVariant.copy(alpha = 0.4f)))
