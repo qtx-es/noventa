@@ -1127,60 +1127,69 @@ private fun DrawScope.drawSky(t: Float) {
     }
 }
 
-/** No round that day: a street lamp at night, its cone full of rain. */
+/**
+ * No round that day: the gym at night, closed. A crescent moon with its halo, stars that twinkle, dust hanging in the
+ * moonlight, now and then a shooting star, and a dumbbell left on the floor, lit only along its top.
+ */
 private fun DrawScope.drawNight(t: Float) {
     val w = size.width
     val h = size.height
     val tau = 2f * PI.toFloat()
     drawRect(Brush.verticalGradient(listOf(Color(0xFF05070F), Color(0xFF111A2B))))
-    val head = Offset(w * 0.7f, h * 0.2f)
-    val flicker = 0.9f + 0.1f * sin(tau * t * 3f) * sin(tau * t * 0.5f)
-    val ground = h * 0.93f
-    val spread = w * 0.42f
-    val cone = Path().apply {
-        moveTo(head.x - 5f, head.y + 4f)
-        lineTo(head.x + 5f, head.y + 4f)
-        lineTo(head.x + spread, ground)
-        lineTo(head.x - spread, ground)
-        close()
+    // Stars, each twinkling at its own pace.
+    for (i in 0 until crowd(30)) {
+        val x = noise(i, 21) * w
+        val y = noise(i, 22) * h * 0.8f
+        val tw = 0.5f + 0.5f * sin(tau * (t / (4f + 6f * noise(i, 23))) + noise(i, 24) * tau)
+        drawCircle(Color(0xFFDCE6FF).copy(alpha = 0.18f + 0.6f * tw), (0.6f + 1.1f * noise(i, 25)).dp.toPx() * fine(), Offset(x, y))
     }
-    drawPath(cone, Brush.verticalGradient(
-        listOf(Color(0xFFFFD27A).copy(alpha = 0.42f * flicker), Color(0xFFFFD27A).copy(alpha = 0.08f)), head.y, ground,
-    ))
-    drawCircle(Brush.radialGradient(
-        listOf(Color(0xFFFFE2A0).copy(alpha = 0.55f * flicker), Color.Transparent), head, w * 0.3f,
-    ), w * 0.3f, head)
-    // The post, with its curved arm and the lamp.
-    val iron = Color(0xFF020308)
-    val postX = w * 0.9f
-    val stroke = 4.dp.toPx()
-    drawLine(iron, Offset(postX, h), Offset(postX, head.y + 10.dp.toPx()), stroke)
-    drawArc(iron, 180f, 90f, false, Offset(head.x, head.y - 10.dp.toPx()), Size((postX - head.x) * 2f, 20.dp.toPx() * 2f), style = Stroke(stroke))
-    drawRoundRect(iron, Offset(head.x - 11.dp.toPx(), head.y - 4.dp.toPx()), Size(22.dp.toPx(), 8.dp.toPx()), CornerRadius(4.dp.toPx()))
-    drawRoundRect(Color(0xFFFFE9B0).copy(alpha = flicker), Offset(head.x - 7.dp.toPx(), head.y + 3.dp.toPx()), Size(14.dp.toPx(), 3.dp.toPx()), CornerRadius(2.dp.toPx()))
-    // Rain: slanting streaks falling at three speeds, brighter inside the light.
-    for (i in 0 until crowd(46)) {
-        val speed = listOf(0.8f, 1f, 1.2f)[i % 3]
-        val x0 = noise(i, 5) * (w + 40.dp.toPx())
-        val fall = (t * speed + noise(i, 9)) % 1f
-        val y = fall * (h + 30.dp.toPx()) - 15.dp.toPx()
-        val x = x0 - fall * 24.dp.toPx()
-        val len = (10 + 10 * noise(i, 2)).dp.toPx()
-        val lit = y > head.y && kotlin.math.abs(x - head.x) < (y - head.y) / (ground - head.y) * spread + 12.dp.toPx()
+    // The moon: a halo, and a crescent cut from a full disc.
+    val moon = Offset(w * 0.64f, h * 0.6f)
+    val mr = (w * 0.16f).coerceAtMost(30.dp.toPx())
+    drawCircle(Brush.radialGradient(listOf(Color(0xFFBFD0FF).copy(alpha = 0.22f), Color.Transparent), moon, mr * 4.5f), mr * 4.5f, moon)
+    val disc = Path().apply { addOval(androidx.compose.ui.geometry.Rect(moon, mr)) }
+    val bite = Path().apply { addOval(androidx.compose.ui.geometry.Rect(Offset(moon.x + mr * 0.5f, moon.y - mr * 0.2f), mr * 0.92f)) }
+    drawPath(Path.combine(androidx.compose.ui.graphics.PathOperation.Difference, disc, bite), Color(0xFFF1F5FF))
+    // Dust hanging in the moonlight, drifting down and sideways very slowly.
+    for (i in 0 until crowd(14)) {
+        val fall = (t / 20f + noise(i, 31)) % 1f
+        val x = noise(i, 32) * w * 0.8f + w * 0.1f + sin(tau * (t / 10f + noise(i, 33))) * 5.dp.toPx()
+        val y = fall * h * 0.9f
+        drawCircle(Color(0xFFBFD0FF).copy(alpha = 0.3f * sin(PI.toFloat() * fall)), (0.7f + 0.9f * noise(i, 34)).dp.toPx() * fine(), Offset(x, y))
+    }
+    // A shooting star, once in a while.
+    val q = (t % 10f) / 10f
+    if (q < 0.05f) {
+        val k = q / 0.05f
+        val from = Offset(w * (0.05f + 0.5f * k), h * (0.05f + 0.16f * k))
+        val tail = Offset(from.x - w * 0.22f, from.y - h * 0.06f)
         drawLine(
-            Color(0xFFBFD3FF).copy(alpha = if (lit) 0.7f else 0.34f),
-            Offset(x, y), Offset(x - len * 0.25f, y + len), 1.2.dp.toPx(), StrokeCap.Round,
+            Brush.linearGradient(listOf(Color.Transparent, Color.White.copy(alpha = 0.8f * (1f - k))), tail, from),
+            tail, from, 1.4.dp.toPx(), StrokeCap.Round,
         )
     }
-    // Ripples on the wet ground under the lamp.
-    for (i in 0 until 3) {
-        val k = ((t / 2f) + i / 3f) % 1f
-        val rw = (8 + 40 * k).dp.toPx()
-        drawOval(
-            Color(0xFFD6E4FF).copy(alpha = 0.35f * (1f - k)),
-            Offset(head.x + (i - 1) * w * 0.12f - rw, ground + 4.dp.toPx() - rw * 0.22f), Size(rw * 2f, rw * 0.44f), style = Stroke(1.dp.toPx()),
-        )
+    // The floor, and a dumbbell on it: dark steel, with the moon on its upper edges.
+    val floor = h * 0.93f
+    drawRect(Brush.verticalGradient(listOf(Color(0xFF1B2638), Color(0xFF0A0F1A)), floor, h), Offset(0f, floor), Size(w, h - floor))
+    val steel = Color(0xFF2A3956)
+    val lit = Color(0xFF9DB4E0)
+    val cx = w * 0.5f
+    val bar = w * 0.72f
+    val grip = w * 0.05f
+    val big = Size(w * 0.085f, w * 0.34f)
+    val small = Size(w * 0.055f, w * 0.24f)
+    drawRoundRect(steel, Offset(cx - bar / 2f, floor - grip - w * 0.004f), Size(bar, grip), CornerRadius(grip / 2f))
+    for (side in listOf(-1f, 1f)) {
+        val edge = cx + side * bar / 2f
+        // The big plate sits at the end of the bar, the small one just inside it.
+        val bx = if (side < 0f) edge - big.width * 0.1f else edge - big.width * 0.9f
+        drawRoundRect(steel, Offset(bx, floor - big.height), big, CornerRadius(w * 0.012f))
+        drawLine(lit.copy(alpha = 0.7f), Offset(bx + w * 0.006f, floor - big.height + 0.5.dp.toPx()), Offset(bx + big.width - w * 0.006f, floor - big.height + 0.5.dp.toPx()), 1.2.dp.toPx(), StrokeCap.Round)
+        val sx = if (side < 0f) bx + big.width + w * 0.012f else bx - w * 0.012f - small.width
+        drawRoundRect(steel, Offset(sx, floor - small.height), small, CornerRadius(w * 0.01f))
+        drawLine(lit.copy(alpha = 0.55f), Offset(sx + w * 0.005f, floor - small.height + 0.5.dp.toPx()), Offset(sx + small.width - w * 0.005f, floor - small.height + 0.5.dp.toPx()), 1.1.dp.toPx(), StrokeCap.Round)
     }
+    drawLine(lit.copy(alpha = 0.6f), Offset(cx - bar * 0.2f, floor - grip - w * 0.004f + 0.5.dp.toPx()), Offset(cx + bar * 0.2f, floor - grip - w * 0.004f + 0.5.dp.toPx()), 1.dp.toPx(), StrokeCap.Round)
 }
 
 /** A finished day: a few scraps of confetti, falling very slowly and turning as they go. */
