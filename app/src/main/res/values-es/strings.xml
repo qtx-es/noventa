@@ -232,8 +232,6 @@
     <string name="streak_training">Racha entrenando</string>
     <string name="focus_mode">Enfoque</string>
     <string name="list_mode">Lista</string>
-    <string name="hold_to_lock">Mantén para fijarlo</string>
-    <string name="set_logged">Serie anotada</string>
     <string name="moved">%1$s movidos</string>
     <string name="matching">igualando el %1$s</string>
     <string name="first_time">primera vez</string>

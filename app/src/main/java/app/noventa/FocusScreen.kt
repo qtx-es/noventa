@@ -23,6 +23,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.gestures.rememberDraggableState
@@ -232,7 +233,6 @@ private fun StepPage(
     var repsNote by remember(key) { mutableStateOf(entry.repsNext) }
     var weightNote by remember(key) { mutableStateOf(entry.weightNext) }
     var sheet by remember(key) { mutableStateOf<Field?>(null) }
-    var celebrate by remember(key) { mutableStateOf(false) }
     val haptic = LocalHapticFeedback.current
 
     fun number(text: String) = parseNumber(text) ?: 0.0
@@ -245,7 +245,13 @@ private fun StepPage(
     val movedBefore = if (before == null) null else if (exercise.weighted) repsBefore!! * (loadBefore ?: 0.0) else repsBefore
     val day = last?.first?.let(::shownDate).orEmpty()
 
-    fun lock() {
+    // Something was changed on this page, so leaving it backwards keeps it.
+    val dirty = reps != entry.reps.ifBlank { before?.reps?.ifBlank { null } ?: plain(counts.usual) } ||
+        load != weight.shown(entry.weight).ifBlank { before?.weight?.ifBlank { null }?.let(weight::shown) ?: plain(weights.usual) } ||
+        repsNote != entry.repsNext || weightNote != entry.weightNext || (exercise.sides && left != entry.left.ifBlank { before?.left?.ifBlank { null } ?: reps })
+
+    /** Writes the draft down; moving on is what logs a set. */
+    fun save() {
         val stored = entry.copy(
             reps = reps,
             left = if (exercise.sides) left else entry.left,
@@ -254,15 +260,10 @@ private fun StepPage(
             weightNext = if (exercise.weighted) weightNote else entry.weightNext,
         )
         model.update { it.withEntry(date, key, stored) }
-        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-        celebrate = true
+        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
     }
-    LaunchedEffect(celebrate) {
-        if (celebrate) {
-            delay(950)
-            onNext()
-        }
-    }
+    fun forward() { save(); onNext() }
+    fun backward() { if (dirty) save(); onBack() }
 
     val countLabel = stringResource(if (exercise.seconds) R.string.seconds else R.string.reps)
     fun fieldLabel(field: Field) = when (field) {
@@ -393,11 +394,34 @@ private fun StepPage(
                     Text(stringResource(R.string.back).removePrefix("‹ "), style = MaterialTheme.typography.titleMedium)
                 }
             }
-            HoldToLock(stringResource(R.string.hold_to_lock), Modifier.weight(1.7f).height(high), locked = celebrate, onLocked = ::lock)
+            Box(
+                Modifier.weight(1.7f).height(high).clip(CircleShape)
+                    .background(Brush.horizontalGradient(listOf(Red, Ember)))
+                    .clickable(onClick = ::forward),
+                Alignment.Center,
+            ) {
+                Text(
+                    stringResource(if (index == count - 1) R.string.finish else R.string.next) + if (index == count - 1) "" else "  ›",
+                    style = MaterialTheme.typography.titleMedium, color = Color.White,
+                )
+            }
         }
     }
 
-    Box(Modifier.fillMaxSize()) {
+    // A swipe moves between sets: left logs this one and goes on (the last one asks for Finish), right goes back.
+    Box(
+        Modifier.fillMaxSize().pointerInput(index) {
+            var drag = 0f
+            detectHorizontalDragGestures(
+                onDragStart = { drag = 0f },
+                onHorizontalDrag = { _, amount -> drag += amount },
+                onDragEnd = {
+                    if (drag < -120.dp.toPx() && index < count - 1) forward()
+                    else if (drag > 120.dp.toPx() && index > 0) backward()
+                },
+            )
+        },
+    ) {
         if (isLandscape()) {
             Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(20.dp)) {
                 Box(Modifier.weight(1f).fillMaxHeight().padding(vertical = 8.dp), Alignment.Center) { ring(Modifier.fillMaxSize()) }
@@ -413,13 +437,6 @@ private fun StepPage(
                 buttons()
             }
         }
-        AnimatedVisibility(
-            celebrate,
-            Modifier.align(androidx.compose.ui.BiasAlignment(0f, -0.4f)),
-            enter = scaleIn(spring(Spring.DampingRatioMediumBouncy, Spring.StiffnessMedium), initialScale = 2.2f) + fadeIn(tween(120)),
-            exit = fadeOut(tween(200)),
-        ) { Stamp(stringResource(R.string.set_logged)) }
-        if (celebrate) Confetti(Modifier.fillMaxSize())
     }
 
     sheet?.let { first ->
@@ -604,106 +621,6 @@ private fun AnimationToggle(on: Boolean, description: String, modifier: Modifier
     ) {
         Box(contentAlignment = Alignment.Center) {
             Text("3D", style = MaterialTheme.typography.titleMedium, color = if (on) Color.White else MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-    }
-}
-
-// ───────────────────────────── hold to lock ─────────────────────────────
-
-@Composable
-private fun HoldToLock(label: String, modifier: Modifier, locked: Boolean, onLocked: () -> Unit) {
-    val progress = remember { Animatable(0f) }
-    val scope = rememberCoroutineScope()
-    val haptic = LocalHapticFeedback.current
-    val full = locked || progress.value >= 1f
-    Box(
-        modifier
-            .clip(CircleShape)
-            .background(Red.copy(alpha = 0.14f))
-            .drawBehind {
-                drawRoundRect(Red, cornerRadius = CornerRadius(size.height / 2), style = Stroke(1.5.dp.toPx()))
-            }
-            .semantics { onClick(label) { onLocked(); true } }
-            .pointerInput(locked) {
-                if (locked) return@pointerInput
-                detectTapGestures(onPress = {
-                    val hold = scope.launch {
-                        progress.animateTo(1f, tween(650, easing = LinearEasing))
-                        onLocked()
-                    }
-                    var ticks = 0
-                    val buzz = scope.launch {
-                        while (true) {
-                            delay(130)
-                            if (++ticks < 5) haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                        }
-                    }
-                    tryAwaitRelease()
-                    buzz.cancel()
-                    if (progress.value < 1f) {
-                        hold.cancel()
-                        scope.launch { progress.animateTo(0f, tween(220)) }
-                    }
-                })
-            },
-        Alignment.Center,
-    ) {
-        Box(
-            Modifier.fillMaxHeight().fillMaxWidth(if (full) 1f else progress.value)
-                .align(Alignment.CenterStart)
-                .background(Brush.horizontalGradient(listOf(Red, Ember))),
-        )
-        Text(label, style = MaterialTheme.typography.titleMedium, color = Color.White)
-    }
-}
-
-// ───────────────────────────── celebration ─────────────────────────────
-
-@Composable
-private fun Stamp(text: String) {
-    Text(
-        "$text ✓",
-        Modifier.graphicsLayer { rotationZ = -6f }
-            .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.85f), RoundedCornerShape(16.dp))
-            .border(3.dp, Mint, RoundedCornerShape(16.dp))
-            .padding(horizontal = 24.dp, vertical = 12.dp),
-        color = Mint,
-        style = MaterialTheme.typography.displayLarge.copy(fontSize = 46.sp, lineHeight = 50.sp),
-    )
-}
-
-private class Piece(val x: Float, val vx: Float, val vy: Float, val spin: Float, val turn: Float, val color: Color, val w: Float, val h: Float)
-
-@Composable
-private fun Confetti(modifier: Modifier) {
-    val pieces = remember {
-        val random = Random(7)
-        val colors = listOf(Red, Ember, Amber, Mint, Color.White)
-        List(70) {
-            Piece(
-                x = 0.25f + random.nextFloat() * 0.5f,
-                vx = (random.nextFloat() - 0.5f) * 700f,
-                vy = -(500f + random.nextFloat() * 800f),
-                spin = (random.nextFloat() - 0.5f) * 900f,
-                turn = random.nextFloat() * 360f,
-                color = colors[random.nextInt(colors.size)],
-                w = 6f + random.nextFloat() * 6f,
-                h = 10f + random.nextFloat() * 8f,
-            )
-        }
-    }
-    val time = remember { Animatable(0f) }
-    LaunchedEffect(Unit) { time.animateTo(1.6f, tween(1600, easing = LinearEasing)) }
-    Canvas(modifier) {
-        val t = time.value
-        val d = density
-        pieces.forEach { p ->
-            val x = size.width * p.x + p.vx * d * t
-            val y = size.height * 0.92f + (p.vy * t + 0.5f * 1500f * t * t) * d
-            val fade = (1.6f - t).coerceIn(0f, 0.5f) * 2f
-            rotate(p.turn + p.spin * t, Offset(x, y)) {
-                drawRect(p.color.copy(alpha = fade), Offset(x - p.w * d / 2, y - p.h * d / 2), Size(p.w * d, p.h * d))
-            }
         }
     }
 }
