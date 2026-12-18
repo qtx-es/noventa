@@ -48,6 +48,7 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.runtime.mutableIntStateOf
 import kotlinx.coroutines.CoroutineScope
 import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.ui.unit.IntOffset
 import kotlin.math.roundToInt
 import androidx.compose.runtime.LaunchedEffect
@@ -172,6 +173,7 @@ fun CalendarScreen(
     val haptic = LocalHapticFeedback.current
     // The turn itself: 0 while the leaves are held by the finger, 1 once the new week's leaves have settled in.
     val turn = remember { Animatable(0f) }
+    var toToday by remember { mutableIntStateOf(0) }
     var turnDir by remember { mutableIntStateOf(0) }
     val turnWeek: (Int, Float) -> Unit = { dir, _ ->
         monthScope.launch {
@@ -223,7 +225,22 @@ fun CalendarScreen(
                 verticalArrangement = Arrangement.spacedBy(if (isShort()) 6.dp else 12.dp),
             ) {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text("NOVENTA", Modifier.weight(1f), maxLines = 1, softWrap = false, style = MaterialTheme.typography.headlineSmall)
+                    // Touching the name brings you back to today.
+                    Text(
+                        "NOVENTA",
+                        Modifier.weight(1f).clip(RoundedCornerShape(8.dp)).clickable(
+                            interactionSource = remember { MutableInteractionSource() }, indication = null,
+                        ) {
+                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            if (expanded) monthText = YearMonth.from(today).toString()
+                            else {
+                                val thisWeek = today.with(DayOfWeek.MONDAY)
+                                if (thisWeek == weekStart) toToday++
+                                else weekText = thisWeek.toString()
+                            }
+                        },
+                        maxLines = 1, softWrap = false, style = MaterialTheme.typography.headlineSmall,
+                    )
                     // Which week or month is shown; touching it opens or closes the month.
                     Row(Modifier.clip(CircleShape).clickable(onClick = toggle).padding(horizontal = 6.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                         Text(
@@ -316,6 +333,7 @@ fun CalendarScreen(
                         key(weekText) {
                             val pager = rememberPagerState(initialPage = start) { 7 }
                             val scope = rememberCoroutineScope()
+                            LaunchedEffect(toToday) { if (toToday > 0) pager.animateScrollToPage(start) }
                             BoxWithConstraints(
                                 Modifier.fillMaxWidth().padding(top = 4.dp)
                                     .nestedScroll(remember(weekText) { WeekPull(slide, reach, monthScope, with(density) { 170.dp.toPx() }, with(density) { 56.dp.toPx() }, { haptic.performHapticFeedback(HapticFeedbackType.LongPress) }) { dir -> turnWeek(dir, with(density) { 300.dp.toPx() }) } })
