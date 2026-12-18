@@ -248,7 +248,7 @@ fun CalendarScreen(
         }
         // The month reaches the foot of the screen: its weeks share what is left, after
         // margins and the two heading rows. Too little, and it scrolls.
-        val room = maxHeight - (if (isPhone()) 60.dp else 72.dp) - if (landscape) 0.dp else above + 12.dp + 110.dp
+        val room = maxHeight - (if (isPhone()) 60.dp else 72.dp) - if (landscape) 0.dp else above + 12.dp + 130.dp
         // Each month is fitted to the room by its own number of weeks, so nothing is refitted when one comes to rest.
         val tallFor = { weeks: Int -> (room / weeks - 4.dp).coerceAtLeast(if (landscape) 44.dp else 52.dp) }
 
