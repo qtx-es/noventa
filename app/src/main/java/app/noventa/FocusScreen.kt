@@ -810,6 +810,7 @@ private fun DialSheet(
     val sheetShape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
     val backdrop = LocalBackdrop.current
     val frosted = androidx.compose.ui.graphics.rememberGraphicsLayer()
+    val ground = colors.background
     var at by remember { mutableStateOf(Offset.Zero) }
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -930,6 +931,9 @@ private fun DialSheet(
                 .drawBehind {
                     // Frosted glass: the screen behind, blurred, then a tint of the card's colour, then fine grain.
                     val behind = backdrop
+                    // The window is clear, so what is really behind would show through beside the blurred copy and double it:
+                    // a base of the screen's own colour hides it first.
+                    if (behind != null) drawRect(ground)
                     if (behind != null) {
                         frosted.renderEffect = if (android.os.Build.VERSION.SDK_INT >= 31) {
                             androidx.compose.ui.graphics.BlurEffect(48f, 48f, androidx.compose.ui.graphics.TileMode.Clamp)
