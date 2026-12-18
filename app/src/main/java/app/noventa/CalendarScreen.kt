@@ -881,9 +881,78 @@ private fun WeekPage(data: AppData, date: LocalDate, isToday: Boolean, side: Dp,
         if (beating && roomy) {
             Spacer(Modifier.height(8.dp))
             Box(Modifier.fillMaxWidth().clickable(onClick = onGo).padding(bottom = 14.dp, top = 6.dp), Alignment.Center) {
-                SilverText(stringResource(R.string.bring_it), if (big) 38.sp * k else 28.sp)
+                FireText(stringResource(R.string.bring_it), if (big) 38.sp * k else 28.sp)
             }
         }
+    }
+}
+
+/**
+ * Lettering of fire: letters hot yellow at the foot and red at the tips, with tongues of flame licking up from behind
+ * them, a glow that flickers and sparks that rise and go out.
+ */
+@Composable
+private fun FireText(text: String, fontSize: TextUnit) {
+    val clock = rememberInfiniteTransition(label = "fire").animateFloat(
+        0f, 1f, infiniteRepeatable(tween(4000, easing = LinearEasing)), label = "flame",
+    )
+    val gradient = Brush.verticalGradient(listOf(Color(0xFFFFB32E), Color(0xFFFFE066), Color(0xFFFFF6C8)))
+    Box(
+        Modifier.drawBehind {
+            val t = clock.value * 4f
+            val tau = 2f * PI.toFloat()
+            val f = fontSize.toPx()
+            val w = size.width
+            val base = size.height * 0.86f
+            val flicker = 0.75f + 0.25f * sin(tau * t * 3f) * sin(tau * t * 1.7f + 1f)
+            // The glow the whole word gives off.
+            drawOval(
+                Brush.radialGradient(listOf(Color(0xFFFF6A00).copy(alpha = 0.38f * flicker), Color.Transparent)),
+                Offset(-w * 0.15f, -f * 0.9f), Size(w * 1.3f, f * 2.6f),
+            )
+            // Tongues: three layers, the big red ones behind, the small yellow ones in front.
+            val layers = listOf(Triple(16, Color(0xFFE5260B), 1.0f), Triple(20, Color(0xFFFF7A1A), 0.72f), Triple(14, Color(0xFFFFD04A), 0.45f))
+            layers.forEachIndexed { li, (count, tint, scale) ->
+                for (i in 0 until count) {
+                    val x = w * (i + 0.5f) / count + f * 0.12f * sin(tau * (t * (1f + 0.4f * li) + noise(i, li)))
+                    val rise = f * scale * (0.55f + 0.45f * noise(i, 20 + li)) * (0.7f + 0.3f * sin(tau * (t * 2f + noise(i, 30 + li)))) * 2.1f
+                    val half = w / count * (0.7f + 0.2f * noise(i, 40 + li))
+                    val lean = f * 0.35f * sin(tau * (t * 1.3f + noise(i, 50 + li)))
+                    val path = Path().apply {
+                        moveTo(x - half, base)
+                        cubicTo(x - half * 0.6f, base - rise * 0.5f, x + lean * 0.4f, base - rise * 0.7f, x + lean, base - rise)
+                        cubicTo(x + half * 0.5f, base - rise * 0.6f, x + half * 0.9f, base - rise * 0.3f, x + half, base)
+                        close()
+                    }
+                    drawPath(
+                        path,
+                        Brush.verticalGradient(
+                            0f to tint.copy(alpha = 0f), 0.55f to tint.copy(alpha = 0.8f), 1f to tint.copy(alpha = 0.15f),
+                            startY = base - rise, endY = base,
+                        ),
+                        blendMode = BlendMode.Plus,
+                    )
+                }
+            }
+            // Sparks rising from the flames and going out.
+            for (i in 0 until 14) {
+                val u = (t / (1.6f + 1.2f * noise(i, 60)) + noise(i, 61)) % 1f
+                val x = w * noise(i, 62) + f * 0.25f * sin(tau * (u * 1.5f + noise(i, 63)))
+                val y = base - u * f * 2.1f
+                drawCircle(Color(0xFFFFC040).copy(alpha = (1f - u) * 0.9f), (1f + 1.4f * noise(i, 64)) * (1f - 0.6f * u) * density, Offset(x, y))
+            }
+        },
+    ) {
+        Text(
+            text,
+            textAlign = TextAlign.Center, maxLines = 1, softWrap = false,
+            style = MaterialTheme.typography.headlineSmall.copy(
+                brush = gradient,
+                fontSize = fontSize,
+                letterSpacing = 0.05.em,
+                shadow = Shadow(Color(0xFFD93A00).copy(alpha = 0.9f), Offset(0f, 2f), 14f),
+            ),
+        )
     }
 }
 
@@ -1099,44 +1168,73 @@ private fun noise(i: Int, salt: Int = 0): Float {
     return (x and 0xFFFFFF) / 16777216f
 }
 
-/** A day off: a pale sky, a few clouds drifting across the top and slow beams of light swaying down from above. */
+/**
+ * A day off: a calm sea at the end of the day. The sun sits low on the horizon with a halo that slowly breathes, its
+ * path glitters on the water, long swells roll in, a few gulls glide by and clouds drift across a warm sky.
+ */
 private fun DrawScope.drawSky(t: Float) {
     val w = size.width
     val h = size.height
     val tau = 2f * PI.toFloat()
-    drawRect(Brush.verticalGradient(listOf(Color(0xFF2C4A78).copy(alpha = 0.85f), Color.Transparent), 0f, h * 0.75f))
-    // Beams from a sun just above the top edge.
-    val origin = Offset(w * 0.28f, -h * 0.06f)
-    val reach = h * 1.25f
-    for (i in 0 until 6) {
-        val angle = 1.05f + i * 0.2f + 0.04f * sin(tau * t / 10f + i)
-        val half = 0.045f + 0.02f * noise(i)
-        val glow = 0.07f + 0.06f * (0.5f + 0.5f * sin(tau * t / 5f + i * 1.7f))
-        val left = Offset(origin.x + cos(angle - half) * reach, origin.y + sin(angle - half) * reach)
-        val right = Offset(origin.x + cos(angle + half) * reach, origin.y + sin(angle + half) * reach)
-        val beam = Path().apply {
-            moveTo(origin.x, origin.y); lineTo(left.x, left.y); lineTo(right.x, right.y); close()
-        }
-        drawPath(beam, Brush.linearGradient(
-            listOf(Color(0xFFFFF1B8).copy(alpha = glow * 2f), Color.Transparent),
-            start = origin, end = Offset(origin.x + cos(angle) * reach, origin.y + sin(angle) * reach),
-        ))
+    val horizon = h * 0.8f
+    val sun = Offset(w * 0.5f, horizon - w * 0.02f)
+    val r = w * 0.16f
+    // Sky: deep blue at the top warming to peach at the horizon.
+    drawRect(Brush.verticalGradient(listOf(Color(0xFF2C4A78).copy(alpha = 0.9f), Color(0xFF8E5A86).copy(alpha = 0.75f), Color(0xFFFFA866).copy(alpha = 0.8f)), 0f, horizon))
+    // Halo and sun, breathing slowly.
+    val breath = 0.5f + 0.5f * sin(tau * t / 8f)
+    drawCircle(Brush.radialGradient(listOf(Color(0xFFFFD79A).copy(alpha = 0.45f + 0.2f * breath), Color.Transparent), sun, r * (3.2f + 0.5f * breath)), r * (3.2f + 0.5f * breath), sun)
+    drawCircle(Brush.radialGradient(listOf(Color(0xFFFFF6D8), Color(0xFFFFC46B)), sun, r), r, sun)
+    // The sea.
+    drawRect(Brush.verticalGradient(listOf(Color(0xFF3B5C86), Color(0xFF14243E)), horizon, h), Offset(0f, horizon), Size(w, h - horizon))
+    // The sun's path: short bright dashes that glitter, narrower toward the foot.
+    for (i in 0 until 26) {
+        val u = (i + 0.5f) / 26f
+        val y = horizon + (h - horizon) * u * u
+        val spread = r * (0.5f + 1.6f * u)
+        val x = sun.x + (noise(i, 7) - 0.5f) * 2f * spread + 5f * sin(tau * (t / 4f + noise(i, 2)))
+        val len = w * (0.03f + 0.07f * noise(i, 4)) * (0.6f + u)
+        val tw = 0.5f + 0.5f * sin(tau * (t / (2f + 2f * noise(i, 5)) + noise(i, 6)))
+        drawRoundRect(Color(0xFFFFE4A8).copy(alpha = (0.15f + 0.6f * tw) * (1f - 0.5f * u)), Offset(x - len / 2f, y), Size(len, 1.6.dp.toPx()), CornerRadius(2f))
     }
-    // Clouds: soft clusters of circles, each crossing the leaf in its own time.
+    // Long swells rolling in toward the shore.
+    for (i in 0 until 6) {
+        val u = ((t / (14f + 2f * i) + i / 6f) % 1f)
+        val y = horizon + (h - horizon) * u * u
+        val path = Path().apply {
+            moveTo(0f, y)
+            var x = 0f
+            while (x <= w) { lineTo(x, y + 3f * u * sin(x / w * tau * 2f + tau * t / 6f + i)); x += w / 24f }
+        }
+        drawPath(path, Color.White.copy(alpha = 0.16f * (1f - u * 0.6f) * minOf(1f, u * 6f)), style = Stroke(1.dp.toPx() * (0.6f + u)))
+    }
+    // Clouds, lit from below by the sun.
     for (i in 0 until 3) {
         val cw = w * (0.42f + 0.1f * noise(i, 3))
-        val x = (((t / (if (i % 2 == 0) 20f else 10f)) + noise(i, 1)) % 1f) * (w + cw) - cw
-        val y = h * (0.1f + 0.075f * i)
-        val r = cw * 0.2f
-        val tint = Color(0xFFE4ECFA)
-        // Drawn solid in a layer and faded as one, so the circles do not show through each other.
-        val layer = androidx.compose.ui.graphics.Paint().apply { alpha = 0.32f + 0.07f * i }
-        drawContext.canvas.saveLayer(androidx.compose.ui.geometry.Rect(x - 4f, y - r * 2f, x + cw + 4f, y + r * 1.5f), layer)
-        drawCircle(tint, r, Offset(x + cw * 0.28f, y))
-        drawCircle(tint, r * 1.35f, Offset(x + cw * 0.5f, y - r * 0.35f))
-        drawCircle(tint, r * 1.05f, Offset(x + cw * 0.74f, y))
-        drawRoundRect(tint, Offset(x + cw * 0.1f, y), Size(cw * 0.8f, r), CornerRadius(r / 2f))
+        val x = (((t / (if (i % 2 == 0) 40f else 24f)) + noise(i, 1)) % 1f) * (w + cw) - cw
+        val y = h * (0.08f + 0.075f * i)
+        val cr = cw * 0.2f
+        val tint = Color(0xFFFFE2D0)
+        val layer = androidx.compose.ui.graphics.Paint().apply { alpha = 0.3f + 0.07f * i }
+        drawContext.canvas.saveLayer(androidx.compose.ui.geometry.Rect(x - 4f, y - cr * 2f, x + cw + 4f, y + cr * 1.5f), layer)
+        drawCircle(tint, cr, Offset(x + cw * 0.28f, y))
+        drawCircle(tint, cr * 1.35f, Offset(x + cw * 0.5f, y - cr * 0.35f))
+        drawCircle(tint, cr * 1.05f, Offset(x + cw * 0.74f, y))
+        drawRoundRect(tint, Offset(x + cw * 0.1f, y), Size(cw * 0.8f, cr), CornerRadius(cr / 2f))
         drawContext.canvas.restore()
+    }
+    // Gulls: two small wings, beating slowly as they glide across.
+    for (i in 0 until 3) {
+        val u = ((t / (26f + 6f * i) + noise(i, 9)) % 1f)
+        val x = (if (i % 2 == 0) u else 1f - u) * (w + 40f) - 20f
+        val y = h * (0.3f + 0.09f * i) + 7f * sin(tau * (t / 9f + i))
+        val s = w * (0.022f + 0.008f * noise(i, 11))
+        val flap = sin(tau * (t / 1.6f + noise(i, 12))) * s * 0.45f
+        val wing = Path().apply {
+            moveTo(x - s * 1.6f, y - flap); quadraticTo(x - s * 0.7f, y - s * 0.7f - flap, x, y)
+            quadraticTo(x + s * 0.7f, y - s * 0.7f - flap, x + s * 1.6f, y - flap)
+        }
+        drawPath(wing, Color(0xFF1E2438).copy(alpha = 0.75f), style = Stroke(1.6.dp.toPx(), cap = StrokeCap.Round))
     }
 }
 
