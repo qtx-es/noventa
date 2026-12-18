@@ -41,12 +41,9 @@ fun TrackScreen(model: TrackViewModel, date: LocalDate, workout: Workout, onClos
     val color = workoutColor(workout.id)
     val cardio = workout.id in CARDIO
     val steps = if (cardio) emptyList() else workout.steps
-    // One set at a time, or the whole session in sight; the choice is kept.
-    val prefs = remember { context.getSharedPreferences("ui", android.content.Context.MODE_PRIVATE) }
-    var focus by remember { mutableStateOf(prefs.getBoolean("focus_log", true)) }
-    fun chooseFocus(on: Boolean) { focus = on; prefs.edit().putBoolean("focus_log", on).apply() }
-    if (focus && steps.isNotEmpty()) {
-        FocusScreen(model, date, workout, onClose, onList = { chooseFocus(false) })
+    // Strength sessions go one set at a time; the list is for the cardio.
+    if (steps.isNotEmpty()) {
+        FocusScreen(model, date, workout, onClose)
         return
     }
     fun isFilled(step: Step) =
@@ -62,7 +59,6 @@ fun TrackScreen(model: TrackViewModel, date: LocalDate, workout: Workout, onClos
         Row(verticalAlignment = Alignment.CenterVertically) {
             TextButton(onClick = onClose) { Text("‹ " + context.workoutName(workout.id)) }
             Box(Modifier.weight(1f))
-            if (steps.isNotEmpty()) TextButton(onClick = { chooseFocus(true) }) { Text(stringResource(R.string.focus_mode)) }
             if (total > 0) Text("$filled / $total", style = MaterialTheme.typography.titleMedium)
         }
         if (total > 0) {

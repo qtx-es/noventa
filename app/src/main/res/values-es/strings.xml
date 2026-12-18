@@ -230,8 +230,6 @@
     <string name="level_high">Alto</string>
     <string name="rename">Renombrar</string>
     <string name="streak_training">Racha entrenando</string>
-    <string name="focus_mode">Enfoque</string>
-    <string name="list_mode">Lista</string>
     <string name="moved">%1$s movidos</string>
     <string name="matching">igualando el %1$s</string>
     <string name="first_time">primera vez</string>

@@ -122,7 +122,7 @@ private enum class Field { RIGHT, LEFT, WEIGHT }
  * last one, the figures to adjust, and a press that has to be held to write it down.
  */
 @Composable
-fun FocusScreen(model: TrackViewModel, date: LocalDate, workout: Workout, onClose: () -> Unit, onList: () -> Unit) {
+fun FocusScreen(model: TrackViewModel, date: LocalDate, workout: Workout, onClose: () -> Unit) {
     val context = LocalContext.current
     val steps = workout.steps
     val color = workoutColor(workout.id)
@@ -141,7 +141,6 @@ fun FocusScreen(model: TrackViewModel, date: LocalDate, workout: Workout, onClos
                 Text("‹ " + context.workoutName(workout.id), style = MaterialTheme.typography.titleMedium)
             }
             Box(Modifier.weight(1f))
-            TextButton(onClick = onList) { Text(stringResource(R.string.list_mode), color = MaterialTheme.colorScheme.onSurfaceVariant) }
             Text("${index + 1} / ${steps.size}", style = MaterialTheme.typography.headlineSmall)
         }
         Segments(steps.size, index, ::filled, color)
