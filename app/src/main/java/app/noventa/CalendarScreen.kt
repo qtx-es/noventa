@@ -4,6 +4,9 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
+import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.draggable
+import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.fadeIn
@@ -11,6 +14,10 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.animation.togetherWith
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.EnterExitState
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.core.tween
 import android.provider.Settings
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -142,6 +149,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.unit.em
 import java.time.LocalDate
 import java.time.YearMonth
 
@@ -243,7 +251,7 @@ fun CalendarScreen(
                         val placeable = measurable.measure(androidx.compose.ui.unit.Constraints.fixed(constraints.maxWidth, constraints.maxHeight + top + foot))
                         layout(constraints.maxWidth, constraints.maxHeight) { placeable.place(0, -top) }
                     }
-                    .graphicsLayer { alpha = 0.15f },
+                    .graphicsLayer { alpha = 0.3f },
             ) { drawWeather(kind, monthClock.value, wide = true) }
         }
         // The month reaches the foot of the screen: its weeks share what is left, after
@@ -268,6 +276,7 @@ fun CalendarScreen(
                     },
                     verticalArrangement = Arrangement.spacedBy(2.dp),
                 ) {
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     // Touching the name brings you back to today.
                     Text(
                         "NOVENTA",
@@ -291,17 +300,17 @@ fun CalendarScreen(
                         },
                         maxLines = 1, softWrap = false, style = MaterialTheme.typography.headlineSmall.copy(fontSize = 40.sp, lineHeight = 40.sp),
                     )
-                BlockProgress(data, today, onNewCycle) {
-                    // Which week or month is shown; touching it opens or closes the month.
+                    Box(Modifier.weight(1f))
+                    // Which week or month is shown, at the far right of the name's line; touching it opens or closes the month.
                     Row(Modifier.clip(CircleShape).clickable(onClick = toggle).padding(horizontal = 6.dp, vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Text(
+                        FitText(
                             (if (expanded) month.atDay(1).show("yLLLL") else weekStart.show("dMMM") + " – " + weekStart.plusDays(6).show("dMMM"))
                                 .uppercase(textLocale),
-                            style = MaterialTheme.typography.titleMedium,
                         )
                         Text(if (expanded) "  ▴" else "  ▾", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.titleMedium)
                     }
-                }
+                    }
+                BlockProgress(data, today, onNewCycle)
                 }
                 // Lying down, the left column has the room: the way to the other places goes there.
                 if (landscape) Hub(onGo, columns = 2, modifier = Modifier.padding(top = 12.dp))
@@ -316,12 +325,24 @@ fun CalendarScreen(
                     // Week and month swap with a turn of scale and fade, like the leaves of the cover flow.
                     AnimatedContent(
                         expanded,
-                        transitionSpec = {
-                            (fadeIn(tween(320)) + scaleIn(tween(320), initialScale = 0.86f)) togetherWith
-                                (fadeOut(tween(180)) + scaleOut(tween(180), targetScale = 0.86f))
-                        },
+                        // No fade of its own: each side turns in and out by itself, below.
+                        transitionSpec = { (EnterTransition.None togetherWith ExitTransition.None) using SizeTransform(clip = false) },
                         label = "week-month",
                     ) { isMonth ->
+                    // 0 while it is the one in view, 1 once it has gone: the month waits at the right, the week at the left.
+                    val away by transition.animateFloat(transitionSpec = { tween(460, easing = FastOutSlowInEasing) }, label = "away") { st -> if (st == EnterExitState.Visible) 0f else 1f }
+                    val dirn = if (isMonth) 1f else -1f
+                    Box(
+                        Modifier.graphicsLayer {
+                            // The same turn as a new month coming into the calendar: it slides in, turned, smaller and dim.
+                            scaleX = 1f - 0.14f * away
+                            scaleY = 1f - 0.14f * away
+                            alpha = 1f - 0.6f * away
+                            rotationY = dirn * away * 40f
+                            translationX = dirn * away * size.width * 0.55f
+                            cameraDistance = 14f * density.density
+                        },
+                    ) {
                     if (isMonth) {
                       Column(
                         // Dragging the month up or down folds it back to the week.
@@ -365,7 +386,16 @@ fun CalendarScreen(
                             ) {
                                 val tall = tallFor((monthCells(pageMonth).size + 6) / 7)
                                 monthCells(pageMonth).chunked(7).forEach { week ->
-                                    Row(Modifier.fillMaxWidth()) {
+                                    // The week we are in is set in a soft band.
+                                    val here = week.contains(today)
+                                    val band = RoundedCornerShape(16.dp)
+                                    Row(
+                                        Modifier.fillMaxWidth().then(
+                                            if (here) Modifier.background(MaterialTheme.colorScheme.primary.copy(alpha = 0.16f), band)
+                                                .border(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.6f), band)
+                                            else Modifier,
+                                        ),
+                                    ) {
                                         (week + List(7 - week.size) { null }).forEach { date ->
                                             Box(Modifier.weight(1f).padding(3.dp)) {
                                                 if (date != null) DayCell(data, date, date == today, tall, monthClock) { onOpen(date) }
@@ -389,7 +419,6 @@ fun CalendarScreen(
                             LaunchedEffect(toToday) { if (toToday > 0) pager.animateScrollToPage(start) }
                             BoxWithConstraints(
                                 Modifier.fillMaxWidth().padding(top = 4.dp)
-                                    .nestedScroll(remember(weekText) { WeekPull(slide, reach, monthScope, with(density) { 170.dp.toPx() }, with(density) { 56.dp.toPx() }, { haptic.performHapticFeedback(HapticFeedbackType.LongPress) }) { dir -> turnWeek(dir, with(density) { 300.dp.toPx() }) } })
                                     .graphicsLayer {
                                         translationX = slide.value
                                         alpha = 1f - (slide.value.absoluteValue / (120.dp.toPx())).coerceIn(0f, 0.8f)
@@ -410,9 +439,21 @@ fun CalendarScreen(
                                 val density = LocalDensity.current
                                 // As tall as the room allows, down to the boxes at the foot, with air above and below.
                                 val leafHeight = (if (landscape) fullHeight - 88.dp else fullHeight - above - 188.dp).coerceAtLeast(side * 1.3f)
+                                val sidePx = with(density) { side.toPx() }
                                 HorizontalPager(
                                     pager,
-                                    Modifier.fillMaxWidth().graphicsLayer {
+                                    Modifier.fillMaxWidth()
+                                    // The finger moves the leaves faster than itself, so a day passes with a short drag.
+                                    .draggable(
+                                        orientation = Orientation.Horizontal,
+                                        state = rememberDraggableState { dx -> pager.dispatchRawDelta(-dx * 2.6f) },
+                                        onDragStopped = { v ->
+                                            val at = pager.currentPage + pager.currentPageOffsetFraction
+                                            val target = (at - v * 2.6f / sidePx * 0.28f).roundToInt().coerceIn(0, 6)
+                                            scope.launch { pager.animateScrollToPage(target, animationSpec = spring(dampingRatio = 0.85f, stiffness = 260f)) }
+                                        },
+                                    )
+                                    .graphicsLayer {
                                         // The week being left slides off the way the pull came from, and fades.
                                         val t = turn.value
                                         translationX = -turnDir * t * side.toPx() * 0.9f
@@ -421,14 +462,8 @@ fun CalendarScreen(
                                     contentPadding = PaddingValues(horizontal = (maxWidth - side) / 2),
                                     pageSize = PageSize.Fixed(side),
                                     verticalAlignment = Alignment.CenterVertically,
-                                    // A flick glides in proportion to the finger's speed and settles on a leaf; it is
-                                    // held at the first and last day, so momentum never carries into another week.
-                                    flingBehavior = PagerDefaults.flingBehavior(
-                                        pager,
-                                        pagerSnapDistance = PagerSnapDistance.atMost(6),
-                                        decayAnimationSpec = exponentialDecay(frictionMultiplier = 0.45f),
-                                        snapAnimationSpec = spring(dampingRatio = 0.85f, stiffness = 260f),
-                                    ),
+                                    // The drag above moves it; the week ends at its first and last day.
+                                    userScrollEnabled = false,
                                 ) { page ->
                                     val offset = (pager.currentPage - page) + pager.currentPageOffsetFraction
                                     val near = 1f - offset.absoluteValue.coerceIn(0f, 1f)
@@ -498,6 +533,7 @@ fun CalendarScreen(
                       }
                     }
                     }
+                    }
                 }
             }
             // Upright, the boxes to the other places are fixed to the foot; this leaves them room at the end.
@@ -563,7 +599,8 @@ private fun DayCell(data: AppData, date: LocalDate, isToday: Boolean, tall: Dp, 
     // The same weather and gold as the leaves of the week.
     val planned = data.cycleOn(date) != null
     val past = date.isBefore(LocalDate.now())
-    val golden = complete && day.food == true && day.alcoholFree == true
+    val rest = ids.isEmpty() && planned
+    val golden = (complete || rest) && day.food == true && day.alcoholFree == true
 
     // A small leaf of the same tear-off calendar as the week: a coloured head, a lit edge for today.
     var modifier = Modifier.fillMaxWidth().height(tall)
@@ -580,11 +617,13 @@ private fun DayCell(data: AppData, date: LocalDate, isToday: Boolean, tall: Dp, 
                 else -> drawEmbers(t)
             }
         }
+        // A perfect day is gold all through in the calendar, where the leaf is small.
+        .then(if (golden) Modifier.background(Brush.verticalGradient(listOf(Gold.copy(alpha = 0.5f), Gold.copy(alpha = 0.2f)))) else Modifier)
         .clickable(onClick = onClick)
         .drawWithContent {
             drawContent()
-            if (golden) drawGoldSheen(clock.value)
-            if (complete) drawGoldEdge(clock.value * 90f, 12.dp.toPx(), 1.5.dp.toPx())
+            if (golden) { drawGoldSheen(clock.value); drawGoldSheen(clock.value) }
+            if (complete || golden) drawGoldEdge(clock.value * 90f, 12.dp.toPx(), (if (golden) 2.5.dp else 1.5.dp).toPx())
         }
     if (partial) modifier = modifier.border(2.dp, color, shape)
     if (isToday) modifier = modifier.border(2.5.dp, colors.onSurface, shape)
@@ -600,7 +639,7 @@ private fun DayCell(data: AppData, date: LocalDate, isToday: Boolean, tall: Dp, 
     Box(modifier) {
         Box(
             Modifier.fillMaxWidth().height(head)
-                .background(if (complete) color.copy(alpha = 0.55f) else if (ids.isEmpty()) colors.surfaceVariant else color),
+                .background(if (golden) Gold.copy(alpha = 0.9f) else if (complete) color.copy(alpha = 0.55f) else if (ids.isEmpty()) colors.surfaceVariant else color),
         )
         Column(
             Modifier.fillMaxWidth().padding(top = head + if (roomy) 4.dp else 1.dp, start = 2.dp, end = 2.dp),
@@ -628,17 +667,12 @@ private fun DayCell(data: AppData, date: LocalDate, isToday: Boolean, tall: Dp, 
                     overflow = if (roomy) TextOverflow.Ellipsis else TextOverflow.Clip,
                 )
             }
-            if (!tight && (day.food != null || day.alcoholFree != null)) {
-                Row(Modifier.padding(top = if (roomy) 6.dp else 2.dp), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                    HabitDot(day.food, if (roomy) 12 else 8)
-                    HabitDot(day.alcoholFree, if (roomy) 12 else 8)
-                }
-            }
         }
-        if (tight) {
-            Column(Modifier.align(Alignment.TopEnd).padding(top = head + 2.dp, end = 3.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                HabitDot(day.food, 6)
-                HabitDot(day.alcoholFree, 6)
+        // The two habit dots sit at the foot of every cell, at the same height.
+        if (day.food != null || day.alcoholFree != null) {
+            Row(Modifier.align(Alignment.BottomCenter).padding(bottom = if (roomy) 9.dp else 6.dp), horizontalArrangement = Arrangement.spacedBy(if (tight) 4.dp else 5.dp)) {
+                HabitDot(day.food, if (roomy) 12 else if (tight) 7 else 8)
+                HabitDot(day.alcoholFree, if (roomy) 12 else if (tight) 7 else 8)
             }
         }
     }
@@ -676,7 +710,7 @@ private fun WeekPage(data: AppData, date: LocalDate, isToday: Boolean, side: Dp,
     // Today's leaf breathes until it is done: it swells and glows, then eases back.
     val beating = isToday && ids.isNotEmpty() && !complete
     val beat = rememberBreath(beating)
-    val glint = rememberSpin(complete)
+    val glint = rememberSpin(complete || (ids.isEmpty() && data.cycleOn(date) != null && day.food == true && day.alcoholFree == true))
     // A day off inside a round gets a bright sky; a day outside any round, a street lamp in the rain.
     val planned = data.cycleOn(date) != null
     // Every leaf has its own quiet weather: confetti for a finished day, rain for a missed one, embers for the days
@@ -684,7 +718,7 @@ private fun WeekPage(data: AppData, date: LocalDate, isToday: Boolean, side: Dp,
     val past = date.isBefore(LocalDate.now())
     val clock = rememberClock(true)
     // A finished day that was also eaten well and alcohol-free is lit all over in gold.
-    val golden = complete && day.food == true && day.alcoholFree == true
+    val golden = (complete || (ids.isEmpty() && planned)) && day.food == true && day.alcoholFree == true
 
     var modifier = Modifier.width(side).height(height)
         .then(
@@ -735,7 +769,7 @@ private fun WeekPage(data: AppData, date: LocalDate, isToday: Boolean, side: Dp,
         .drawWithContent {
             drawContent()
             if (golden) drawGoldSheen(clock.value)
-            if (complete) drawGoldEdge(glint.value, 18.dp.toPx(), 2.dp.toPx())
+            if (complete || golden) drawGoldEdge(glint.value, 18.dp.toPx(), 2.dp.toPx())
         }
     if (partial) modifier = modifier.border(2.dp, color, shape)
     if (isToday) modifier = modifier.border(2.5.dp, colors.onSurface, shape)
@@ -830,67 +864,6 @@ private fun WeekPage(data: AppData, date: LocalDate, isToday: Boolean, side: Dp,
     }
 }
 
-/**
- * Watches for a drag that goes on past the first or last day: it shows it with a lot of resistance, and past
- * [limit] of finger travel, on release, asks for the previous (-1) or next (1) week.
- */
-private class WeekPull(
-    private val slide: Animatable<Float, AnimationVector1D>,
-    private val reach: Animatable<Float, AnimationVector1D>,
-    private val scope: CoroutineScope,
-    private val limit: Float,
-    private val stretch: Float,
-    private val tick: () -> Unit,
-    private val go: (Int) -> Unit,
-) : NestedScrollConnection {
-    private var raw = 0f
-    private var past = false
-
-    /** The leaves follow the finger less and less: a rubber band that stiffens as it stretches. */
-    private fun shown(pull: Float) = stretch * pull / (pull + limit * 0.9f)
-
-    private fun show() {
-        val pull = raw.absoluteValue
-        scope.launch {
-            slide.snapTo(if (raw >= 0f) shown(pull) else -shown(pull))
-            reach.snapTo((pull / limit).coerceAtMost(1.1f))
-        }
-        val over = pull >= limit
-        if (over && !past) tick()
-        past = over
-    }
-
-    override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
-        if (source != NestedScrollSource.UserInput || raw == 0f) return Offset.Zero
-        val next = raw + available.x
-        // Coming back through the start stops there, and the pager takes the rest.
-        val used = if ((raw > 0f) != (next > 0f)) -raw else available.x
-        raw += used
-        show()
-        return Offset(used, 0f)
-    }
-
-    override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
-        if (source != NestedScrollSource.UserInput || available.x == 0f) return Offset.Zero
-        raw += available.x
-        show()
-        return Offset(available.x, 0f)
-    }
-
-    override suspend fun onPreFling(available: Velocity): Velocity {
-        val pulled = raw
-        raw = 0f
-        past = false
-        if (pulled.absoluteValue >= limit) go(if (pulled > 0f) -1 else 1)
-        else if (pulled != 0f) {
-            // Not far enough: everything goes back as it was.
-            scope.launch { reach.animateTo(0f, spring(stiffness = 400f)) }
-            slide.animateTo(0f, spring(stiffness = 500f))
-        }
-        return Velocity.Zero
-    }
-}
-
 /** Brushed silver lettering with a glint that sweeps across it, then rests a moment. */
 @Composable
 private fun SilverText(text: String, fontSize: TextUnit, gold: Boolean = false) {
@@ -935,10 +908,11 @@ private fun SilverText(text: String, fontSize: TextUnit, gold: Boolean = false) 
                     )
                 },
             textAlign = TextAlign.Center,
+            maxLines = 1, softWrap = false,
             style = MaterialTheme.typography.headlineSmall.copy(
                 brush = silver,
                 fontSize = fontSize,
-                letterSpacing = 2.sp,
+                letterSpacing = 0.05.em,
             ),
         )
     }
@@ -952,11 +926,11 @@ private fun SilverText(text: String, fontSize: TextUnit, gold: Boolean = false) 
 @Composable
 private fun GoldBanner(text: String, modifier: Modifier = Modifier) {
     val measurer = rememberTextMeasurer()
-    val base = MaterialTheme.typography.headlineSmall.copy(fontSize = 100.sp, letterSpacing = 2.sp)
+    val base = MaterialTheme.typography.headlineSmall.copy(fontSize = 100.sp, letterSpacing = 0.05.em)
     val wide = remember(text, base) { measurer.measure(text, base, maxLines = 1, softWrap = false).size.width }
     BoxWithConstraints(modifier, Alignment.Center) {
         val fit = with(LocalDensity.current) { maxWidth.toPx() } / wide.coerceAtLeast(1) * 100f * 0.97f
-        SilverText(text, fit.coerceIn(16f, 60f).sp, gold = true)
+        SilverText(text, fit.coerceIn(10f, 60f).sp, gold = true)
     }
 }
 
@@ -1107,14 +1081,14 @@ private fun DrawScope.drawSky(t: Float) {
     val w = size.width
     val h = size.height
     val tau = 2f * PI.toFloat()
-    drawRect(Brush.verticalGradient(listOf(Color(0xFF2C4A78).copy(alpha = 0.55f), Color.Transparent), 0f, h * 0.75f))
+    drawRect(Brush.verticalGradient(listOf(Color(0xFF2C4A78).copy(alpha = 0.85f), Color.Transparent), 0f, h * 0.75f))
     // Beams from a sun just above the top edge.
     val origin = Offset(w * 0.28f, -h * 0.06f)
     val reach = h * 1.25f
     for (i in 0 until 6) {
         val angle = 1.05f + i * 0.2f + 0.04f * sin(tau * t / 10f + i)
         val half = 0.045f + 0.02f * noise(i)
-        val glow = 0.035f + 0.035f * (0.5f + 0.5f * sin(tau * t / 5f + i * 1.7f))
+        val glow = 0.07f + 0.06f * (0.5f + 0.5f * sin(tau * t / 5f + i * 1.7f))
         val left = Offset(origin.x + cos(angle - half) * reach, origin.y + sin(angle - half) * reach)
         val right = Offset(origin.x + cos(angle + half) * reach, origin.y + sin(angle + half) * reach)
         val beam = Path().apply {
@@ -1133,7 +1107,7 @@ private fun DrawScope.drawSky(t: Float) {
         val r = cw * 0.2f
         val tint = Color(0xFFE4ECFA)
         // Drawn solid in a layer and faded as one, so the circles do not show through each other.
-        val layer = androidx.compose.ui.graphics.Paint().apply { alpha = 0.18f + 0.05f * i }
+        val layer = androidx.compose.ui.graphics.Paint().apply { alpha = 0.32f + 0.07f * i }
         drawContext.canvas.saveLayer(androidx.compose.ui.geometry.Rect(x - 4f, y - r * 2f, x + cw + 4f, y + r * 1.5f), layer)
         drawCircle(tint, r, Offset(x + cw * 0.28f, y))
         drawCircle(tint, r * 1.35f, Offset(x + cw * 0.5f, y - r * 0.35f))
@@ -1161,7 +1135,7 @@ private fun DrawScope.drawNight(t: Float) {
         close()
     }
     drawPath(cone, Brush.verticalGradient(
-        listOf(Color(0xFFFFD27A).copy(alpha = 0.3f * flicker), Color(0xFFFFD27A).copy(alpha = 0.05f)), head.y, ground,
+        listOf(Color(0xFFFFD27A).copy(alpha = 0.42f * flicker), Color(0xFFFFD27A).copy(alpha = 0.08f)), head.y, ground,
     ))
     drawCircle(Brush.radialGradient(
         listOf(Color(0xFFFFE2A0).copy(alpha = 0.55f * flicker), Color.Transparent), head, w * 0.3f,
@@ -1184,7 +1158,7 @@ private fun DrawScope.drawNight(t: Float) {
         val len = (10 + 10 * noise(i, 2)).dp.toPx()
         val lit = y > head.y && kotlin.math.abs(x - head.x) < (y - head.y) / (ground - head.y) * spread + 12.dp.toPx()
         drawLine(
-            Color(0xFFBFD3FF).copy(alpha = if (lit) 0.55f else 0.2f),
+            Color(0xFFBFD3FF).copy(alpha = if (lit) 0.7f else 0.34f),
             Offset(x, y), Offset(x - len * 0.25f, y + len), 1.2.dp.toPx(), StrokeCap.Round,
         )
     }
@@ -1211,7 +1185,7 @@ private fun DrawScope.drawConfetti(t: Float) {
         val x = noise(i, 6) * w + sin(tau * t / 10f + i * 2.1f) * 9.dp.toPx()
         // Each piece fades in at the top and out at the bottom.
         val edge = minOf(fall, 1f - fall).coerceAtMost(0.12f) / 0.12f
-        val c = palette[i % palette.size].copy(alpha = 0.34f * edge)
+        val c = palette[i % palette.size].copy(alpha = 0.62f * edge)
         rotate(360f * (t / 20f) * (1 + i % 3) + noise(i, 8) * 360f, Offset(x, y)) {
             drawRoundRect(c, Offset(x - 2.5.dp.toPx(), y - 4.dp.toPx()), Size(5.dp.toPx() * fine(), 8.dp.toPx() * fine()), CornerRadius(1.dp.toPx()))
         }
@@ -1222,14 +1196,14 @@ private fun DrawScope.drawConfetti(t: Float) {
 private fun DrawScope.drawFineRain(t: Float) {
     val w = size.width
     val h = size.height
-    drawRect(Brush.verticalGradient(listOf(Color(0xFF3B4A66).copy(alpha = 0.22f), Color.Transparent), 0f, h * 0.6f))
+    drawRect(Brush.verticalGradient(listOf(Color(0xFF3B4A66).copy(alpha = 0.42f), Color.Transparent), 0f, h * 0.6f))
     for (i in 0 until crowd(34)) {
         val speed = listOf(0.8f, 1f, 1.2f)[i % 3]
         val fall = (t * speed + noise(i, 5)) % 1f
         val y = fall * (h + 20.dp.toPx()) - 10.dp.toPx()
         val x = noise(i, 7) * (w + 20.dp.toPx()) - fall * 12.dp.toPx()
         val len = (7 + 7 * noise(i, 2)).dp.toPx()
-        drawLine(Color(0xFFB4C6E6).copy(alpha = 0.15f), Offset(x, y), Offset(x - len * 0.2f, y + len), 1.dp.toPx(), StrokeCap.Round)
+        drawLine(Color(0xFFB4C6E6).copy(alpha = 0.34f), Offset(x, y), Offset(x - len * 0.2f, y + len), 1.dp.toPx(), StrokeCap.Round)
     }
 }
 
@@ -1238,7 +1212,7 @@ private fun DrawScope.drawEmbers(t: Float) {
     val w = size.width
     val h = size.height
     val tau = 2f * PI.toFloat()
-    drawRect(Brush.verticalGradient(listOf(Color.Transparent, Color(0xFFFF4A1C).copy(alpha = 0.09f)), h * 0.45f, h))
+    drawRect(Brush.verticalGradient(listOf(Color.Transparent, Color(0xFFFF4A1C).copy(alpha = 0.17f)), h * 0.45f, h))
     for (i in 0 until crowd(30)) {
         val cycles = if (i % 2 == 0) 2f else 3f
         val p = (t / 20f * cycles + noise(i, 3)) % 1f
@@ -1248,7 +1222,7 @@ private fun DrawScope.drawEmbers(t: Float) {
         val r = (1.2f + 1.6f * noise(i, 13)).dp.toPx() * fine()
         // Dull red when it starts, orange at its brightest.
         val glow = Color(1f, 0.28f + 0.4f * lit, 0.08f + 0.1f * lit)
-        drawCircle(Brush.radialGradient(listOf(glow.copy(alpha = 0.4f * lit), Color.Transparent), Offset(x, y), r * 5f), r * 5f, Offset(x, y))
+        drawCircle(Brush.radialGradient(listOf(glow.copy(alpha = 0.65f * lit), Color.Transparent), Offset(x, y), r * 5f), r * 5f, Offset(x, y))
         drawCircle(glow.copy(alpha = 0.25f + 0.65f * lit), r, Offset(x, y))
     }
 }

@@ -29,9 +29,9 @@ Weather on every leaf, a smoother week, and the focus screen in every language.
   street lamp in the rain. A finished day lets slow confetti fall, a missed one fine rain, days to come a few embers,
   and today a slow fall of burning flecks. The weather of the day in the middle shows faintly behind the whole page,
   under the status and navigation bars, and crossfades as the leaves turn.
-- **A smoother week.** Pull past the first or last day and the next week's leaves slide in over the current one,
-  carrying on into place as the old ones leave. A flick glides with the speed of the finger and always settles on a
-  leaf. Drag up or down, either way, to swap between the week and the month.
+- **A steadier week.** The week stays put: the cover flow stops at its first and last day instead of turning to
+  another week, and a short drag is enough to pass a day or two. Drag up or down, either way, to swap between the
+  week and the month; each one turns in the way a new month does.
 - **Gold for good days.** A day eaten well and alcohol-free gets a soft gold lustre over the whole leaf and a
   highlight that glides across every few seconds, in the month too.
 - **A tidier Home.** NOVENTA large at the top, the week next to the block progress, translucent boxes at the foot,
@@ -55,8 +55,8 @@ A new look, built around one screen.
 - **Each leaf carries the whole day:** the sessions with their progress and the food and alcohol notes, seen the same
   on the side leaves as in the middle. Today's leaf breathes, lets its exercises drift past and says **BRING IT!**
   in silver. A finished day gets a thin gold edge and a gold **COMPLETED**.
-- **Drag the leaves down for the month**, which turns like a cover flow too; drag past the first or last day to
-  change week, with a little resistance.
+- **Drag the leaves down for the month**, which turns like a cover flow too; drag it sideways for the next or
+  previous month. The week you are in is framed, and perfect days, and rest days eaten well and alcohol-free, are gold.
 - **A round done button** on each workout card, and a long press to take a session off the day.
 - **Streaks live in Progress**, three tiles of the same height.
 - **Dark only.** The light theme is gone.
