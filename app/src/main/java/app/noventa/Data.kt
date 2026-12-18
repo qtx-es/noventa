@@ -118,7 +118,7 @@ data class AppData(
     // Weekly check-ins of version 0.3, only read to turn them into measures.
     val weeks: Map<String, Measure> = emptyMap(),
     /** Name of a [ThemeMode]. */
-    val theme: String = "SYSTEM",
+    val theme: String = "DARK",
     /** Name of a [Units]; empty until one is chosen. */
     val units: String = "",
     /** In centimetres; empty until given. */
@@ -128,7 +128,7 @@ data class AppData(
     val programId: String? = null,
     val start: String? = null,
 ) {
-    val themeMode: ThemeMode get() = ThemeMode.entries.firstOrNull { it.name == theme } ?: ThemeMode.SYSTEM
+    val themeMode: ThemeMode get() = ThemeMode.entries.firstOrNull { it.name == theme } ?: ThemeMode.DARK
 
     fun day(date: LocalDate): DayLog = days[date.toString()] ?: DayLog()
 
