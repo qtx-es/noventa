@@ -13,13 +13,33 @@ your own.</p>
 <p align="center"><sub>Android 9 and later · works offline · no account, no ads · 11 languages · MIT or Apache-2.0</sub><br>
 <a href="#-install">Install</a> · <a href="#-plans">Plans</a> · <a href="#%EF%B8%8F-your-own-server-optional">Your own server</a> · <a href="https://github.com/qtx-es/noventa/releases/latest">Releases</a></p>
 
-<p align="center"><img src="docs/demo.gif" alt="Noventa in motion: the plan and the charts, logging sets without any animation, and the step-by-step mode with 3D figures" width="760"></p>
+<p align="center"><img src="docs/demo.gif" alt="Noventa 3.0 in motion: the week as a cover flow, the month, the day, the opening before a session, the step-by-step mode and the hub" width="300"></p>
 
 <p align="center"><sub>Use it as a plain log, or switch on the 3D figures: the animations are optional.</sub></p>
 
-<p align="center"><img src="docs/readme-hero.png" alt="Noventa: logging reps and weights, the calendar with today's session and the progress of a training block" width="760"></p>
+<p align="center"><img src="docs/readme-hero.png" alt="Noventa 3.0: the step-by-step screen, Home with today's leaf and the progress of a training block" width="760"></p>
 
 <p align="center"><sub>Independent project, not affiliated with, sponsored or endorsed by BODi (Beachbody). Screenshots use made-up data.</sub></p>
+
+## ✨ New in 3.0
+
+A new look, built around one screen.
+
+- **Home is the hub.** The bottom bar is gone. Home holds the week as a cover flow of tall leaves, one per day, and
+  four boxes at the foot (Body, Progress, Plans, Settings). Every page has a "‹ Home" line, and the back gesture
+  returns there too.
+- **Each leaf carries the whole day:** the sessions with their progress and the food and alcohol notes, seen the same
+  on the side leaves as in the middle. Today's leaf breathes, lets its exercises drift past and says **BRING IT!**
+  in silver. A finished day gets a thin gold edge and a gold **COMPLETED**.
+- **Drag the leaves down for the month**, which turns like a cover flow too; drag past the first or last day to
+  change week, with a little resistance.
+- **A round done button** on each workout card, and a long press to take a session off the day.
+- **Streaks live in Progress**, three tiles of the same height.
+- **Dark only.** The light theme is gone.
+- **A new icon:** the 90 glows on a dark tile inside a ring of thirteen weeks closed by the dumbbell, with a
+  one-colour version for themed icons.
+- **A single start button** on each session leads into the focus screen, with the short opening for a session
+  that has nothing done yet.
 
 ## ✨ New in 2.3
 
@@ -96,7 +116,7 @@ you can see how the body, arms and hands are placed, on a light or a dark screen
 against the workouts. Reps and weight are **picked with a tap**, each on its own row,
 and you can work in **kg and km or lb and miles**.
 
-<p align="center"><img src="docs/live-screens.png" alt="The step by step screen on three exercises" width="760"></p>
+<p align="center"><img src="docs/live-screens.png" alt="The step by step screen on three exercises: lunges, chin-ups and calf-raise squats" width="760"></p>
 
 ## 📱 Screens
 
@@ -108,7 +128,7 @@ and you can work in **kg and km or lb and miles**.
 
 ## ✨ Features
 
-### 🗓️ Calendar
+### 🗓️ Home and calendar
 
 - Pick a plan and the Monday it starts: every day already knows what is due.
 - Keep several training blocks, past and future; each keeps its own log.
@@ -116,7 +136,7 @@ and you can work in **kg and km or lb and miles**.
   food and alcohol.
 - Trained something that was not scheduled? Add it to the day, or take off what
   you will not do.
-- The day shows its movements in a slow carousel.
+- Every day is a leaf with its sessions; the month is one drag down, and a finished day turns gold.
 
 ### 🔁 Logging
 
@@ -152,8 +172,7 @@ and you can work in **kg and km or lb and miles**.
 
 - **Quiet reminders:** silent notifications at the hours you choose, only on
   training days and only while the session is not done.
-- **Light and dark**, following the system or your choice.
-- **Streaks** at the top of the calendar: training, eating well and no alcohol.
+- **Dark by design**, with streaks for training, eating well and no alcohol in Progress.
 - **Phone or tablet**, upright or lying down.
 - **No server, no account, no ads.** Everything works offline.
 
