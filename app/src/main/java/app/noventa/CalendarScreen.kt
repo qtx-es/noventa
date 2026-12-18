@@ -19,6 +19,7 @@ import androidx.compose.animation.EnterExitState
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.animateFloatAsState
 import android.provider.Settings
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearOutSlowInEasing
@@ -256,6 +257,21 @@ fun CalendarScreen(
                     }
                     .graphicsLayer { alpha = 0.3f },
             ) { drawWeather(kind, monthClock.value, wide = true) }
+        }
+        // Today's session still to do: flames rise from the foot of the screen, under the boxes, up to the leaf.
+        val burning = !expanded && !landscape && centre == today && weatherOf(data, today, today) == Weather.FIRE
+        val flames = animateFloatAsState(if (burning) 1f else 0f, tween(600), label = "bed").value
+        if (flames > 0.01f) {
+            val bars = WindowInsets.systemBars
+            val foot = bars.getBottom(density)
+            Canvas(
+                Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(200.dp)
+                    .layout { measurable, constraints ->
+                        val placeable = measurable.measure(androidx.compose.ui.unit.Constraints.fixed(constraints.maxWidth, constraints.maxHeight + foot))
+                        layout(constraints.maxWidth, constraints.maxHeight) { placeable.place(0, 0) }
+                    }
+                    .graphicsLayer { alpha = flames },
+            ) { drawFlameBed(monthClock.value, (200.dp + 0.dp).toPx()) }
         }
         // The month reaches the foot of the screen: its weeks share what is left, after
         // margins and the two heading rows. Too little, and it scrolls.
@@ -881,78 +897,44 @@ private fun WeekPage(data: AppData, date: LocalDate, isToday: Boolean, side: Dp,
         if (beating && roomy) {
             Spacer(Modifier.height(8.dp))
             Box(Modifier.fillMaxWidth().clickable(onClick = onGo).padding(bottom = 14.dp, top = 6.dp), Alignment.Center) {
-                FireText(stringResource(R.string.bring_it), if (big) 38.sp * k else 28.sp)
+                SilverText(stringResource(R.string.bring_it), if (big) 38.sp * k else 28.sp)
             }
         }
     }
 }
 
 /**
- * Lettering of fire: letters hot yellow at the foot and red at the tips, with tongues of flame licking up from behind
- * them, a glow that flickers and sparks that rise and go out.
+ * A bed of flames licking up from the foot of the screen: three layers of tongues, the big red ones behind and the small
+ * yellow ones in front, with sparks rising from them. [reach] is how high the tallest tongues go.
  */
-@Composable
-private fun FireText(text: String, fontSize: TextUnit) {
-    val clock = rememberInfiniteTransition(label = "fire").animateFloat(
-        0f, 1f, infiniteRepeatable(tween(4000, easing = LinearEasing)), label = "flame",
-    )
-    val gradient = Brush.verticalGradient(listOf(Color(0xFFFFB32E), Color(0xFFFFE066), Color(0xFFFFF6C8)))
-    Box(
-        Modifier.drawBehind {
-            val t = clock.value * 4f
-            val tau = 2f * PI.toFloat()
-            val f = fontSize.toPx()
-            val w = size.width
-            val base = size.height * 0.86f
-            val flicker = 0.75f + 0.25f * sin(tau * t * 3f) * sin(tau * t * 1.7f + 1f)
-            // The glow the whole word gives off.
-            drawOval(
-                Brush.radialGradient(listOf(Color(0xFFFF6A00).copy(alpha = 0.38f * flicker), Color.Transparent)),
-                Offset(-w * 0.15f, -f * 0.9f), Size(w * 1.3f, f * 2.6f),
+private fun DrawScope.drawFlameBed(t: Float, reach: Float) {
+    val tau = 2f * PI.toFloat()
+    val w = size.width
+    val base = size.height
+    val layers = listOf(Triple(14, Color(0xFFE5260B), 1.0f), Triple(18, Color(0xFFFF7A1A), 0.72f), Triple(12, Color(0xFFFFD04A), 0.42f))
+    layers.forEachIndexed { li, (count, tint, scale) ->
+        for (i in 0 until count) {
+            val x = w * (i + 0.5f) / count + reach * 0.07f * sin(tau * (t / 4f * (1f + 0.4f * li) + noise(i, li)))
+            val rise = reach * scale * (0.6f + 0.4f * noise(i, 20 + li)) * (0.75f + 0.25f * sin(tau * (t / 2f + noise(i, 30 + li))))
+            val half = w / count * (0.75f + 0.25f * noise(i, 40 + li))
+            val lean = reach * 0.12f * sin(tau * (t / 3f + noise(i, 50 + li)))
+            val path = Path().apply {
+                moveTo(x - half, base)
+                cubicTo(x - half * 0.6f, base - rise * 0.5f, x + lean * 0.4f, base - rise * 0.7f, x + lean, base - rise)
+                cubicTo(x + half * 0.5f, base - rise * 0.6f, x + half * 0.9f, base - rise * 0.3f, x + half, base)
+                close()
+            }
+            drawPath(
+                path,
+                Brush.verticalGradient(0f to tint.copy(alpha = 0f), 0.5f to tint.copy(alpha = 0.55f), 1f to tint.copy(alpha = 0.5f), startY = base - rise, endY = base),
+                blendMode = BlendMode.Plus,
             )
-            // Tongues: three layers, the big red ones behind, the small yellow ones in front.
-            val layers = listOf(Triple(16, Color(0xFFE5260B), 1.0f), Triple(20, Color(0xFFFF7A1A), 0.72f), Triple(14, Color(0xFFFFD04A), 0.45f))
-            layers.forEachIndexed { li, (count, tint, scale) ->
-                for (i in 0 until count) {
-                    val x = w * (i + 0.5f) / count + f * 0.12f * sin(tau * (t * (1f + 0.4f * li) + noise(i, li)))
-                    val rise = f * scale * (0.55f + 0.45f * noise(i, 20 + li)) * (0.7f + 0.3f * sin(tau * (t * 2f + noise(i, 30 + li)))) * 2.1f
-                    val half = w / count * (0.7f + 0.2f * noise(i, 40 + li))
-                    val lean = f * 0.35f * sin(tau * (t * 1.3f + noise(i, 50 + li)))
-                    val path = Path().apply {
-                        moveTo(x - half, base)
-                        cubicTo(x - half * 0.6f, base - rise * 0.5f, x + lean * 0.4f, base - rise * 0.7f, x + lean, base - rise)
-                        cubicTo(x + half * 0.5f, base - rise * 0.6f, x + half * 0.9f, base - rise * 0.3f, x + half, base)
-                        close()
-                    }
-                    drawPath(
-                        path,
-                        Brush.verticalGradient(
-                            0f to tint.copy(alpha = 0f), 0.55f to tint.copy(alpha = 0.8f), 1f to tint.copy(alpha = 0.15f),
-                            startY = base - rise, endY = base,
-                        ),
-                        blendMode = BlendMode.Plus,
-                    )
-                }
-            }
-            // Sparks rising from the flames and going out.
-            for (i in 0 until 14) {
-                val u = (t / (1.6f + 1.2f * noise(i, 60)) + noise(i, 61)) % 1f
-                val x = w * noise(i, 62) + f * 0.25f * sin(tau * (u * 1.5f + noise(i, 63)))
-                val y = base - u * f * 2.1f
-                drawCircle(Color(0xFFFFC040).copy(alpha = (1f - u) * 0.9f), (1f + 1.4f * noise(i, 64)) * (1f - 0.6f * u) * density, Offset(x, y))
-            }
-        },
-    ) {
-        Text(
-            text,
-            textAlign = TextAlign.Center, maxLines = 1, softWrap = false,
-            style = MaterialTheme.typography.headlineSmall.copy(
-                brush = gradient,
-                fontSize = fontSize,
-                letterSpacing = 0.05.em,
-                shadow = Shadow(Color(0xFFD93A00).copy(alpha = 0.9f), Offset(0f, 2f), 14f),
-            ),
-        )
+        }
+    }
+    for (i in 0 until 18) {
+        val u = (t / (3f + 2f * noise(i, 60)) + noise(i, 61)) % 1f
+        val x = w * noise(i, 62) + reach * 0.15f * sin(tau * (u * 1.5f + noise(i, 63)))
+        drawCircle(Color(0xFFFFC040).copy(alpha = (1f - u) * 0.9f), (1f + 1.4f * noise(i, 64)) * (1f - 0.6f * u) * density, Offset(x, base - u * reach * 1.1f))
     }
 }
 
