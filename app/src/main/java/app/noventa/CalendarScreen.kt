@@ -184,18 +184,15 @@ fun CalendarScreen(
                                 )
                             },
                         ) {
-                            // Pages like a tear-off calendar; the last place opens the month.
+                            // Pages like a tear-off calendar; the heading opens the month.
                             val columns = if (maxWidth >= 440.dp) 4 else 3
                             val gap = 8.dp
                             val side = (maxWidth - gap * (columns - 1)) / columns
                             val days = (0..6).map { weekStart.plusDays(it.toLong()) }
                             Column(verticalArrangement = Arrangement.spacedBy(gap)) {
-                                (days.map<LocalDate, LocalDate?> { it } + listOf(null)).chunked(columns).forEach { line ->
+                                days.chunked(columns).forEach { line ->
                                     Row(horizontalArrangement = Arrangement.spacedBy(gap)) {
-                                        line.forEach { date ->
-                                            if (date != null) WeekPage(data, date, date == today, side) { onOpen(date) }
-                                            else MonthTile(side, toggle)
-                                        }
+                                        line.forEach { date -> WeekPage(data, date, date == today, side) { onOpen(date) } }
                                     }
                                 }
                             }
@@ -456,20 +453,6 @@ private fun WeekPage(data: AppData, date: LocalDate, isToday: Boolean, side: Dp,
                 HabitDot(day.alcoholFree, 8)
             }
         }
-    }
-}
-
-/** The last place of the week: opens the month. */
-@Composable
-private fun MonthTile(side: Dp, onClick: () -> Unit) {
-    val colors = MaterialTheme.colorScheme
-    val shape = RoundedCornerShape(18.dp)
-    Column(
-        Modifier.size(side).clip(shape).border(1.5.dp, colors.outlineVariant, shape).clickable(onClick = onClick),
-        Arrangement.Center, Alignment.CenterHorizontally,
-    ) {
-        Icon(painterResource(R.drawable.ic_calendar), contentDescription = null, tint = colors.primary, modifier = Modifier.size(30.dp))
-        Text(stringResource(R.string.week_month), Modifier.padding(top = 4.dp), color = colors.onSurfaceVariant, style = MaterialTheme.typography.titleSmall)
     }
 }
 
