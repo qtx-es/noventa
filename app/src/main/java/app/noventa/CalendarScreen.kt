@@ -828,8 +828,13 @@ private fun WeekPage(data: AppData, date: LocalDate, isToday: Boolean, side: Dp,
         }
         // The day's sessions and habits, kept quiet: small type, hairline bars, nothing boxed.
         Column(
-            Modifier.fillMaxWidth().weight(1f).padding(start = 22.dp, end = 22.dp, top = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            // Centred between the number and what is below: the banner of a finished day, or where today's "bring it" goes
+            // (kept free on the other days of the round too, so the titles sit at the same height).
+            Modifier.fillMaxWidth().weight(1f).padding(
+                start = 22.dp, end = 22.dp, top = 12.dp,
+                bottom = if (ids.isNotEmpty() && !complete && !beating && roomy) 28.dp + (if (big) 38.dp * k else 28.dp) + 14.dp else 0.dp,
+            ),
+            verticalArrangement = if (ids.isNotEmpty()) Arrangement.spacedBy(12.dp, Alignment.CenterVertically) else Arrangement.spacedBy(12.dp),
         ) {
             if (ids.isEmpty() && planned) {
                 Text(stringResource(R.string.week_rest), Modifier.fillMaxWidth(), color = quiet, textAlign = TextAlign.Center, style = MaterialTheme.typography.titleMedium)
