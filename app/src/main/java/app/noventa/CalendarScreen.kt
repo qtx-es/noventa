@@ -470,7 +470,6 @@ fun CalendarScreen(
         if (!landscape) {
             Box(
                 Modifier.align(Alignment.BottomCenter).fillMaxWidth()
-                    .background(Brush.verticalGradient(listOf(Color.Transparent, MaterialTheme.colorScheme.background)))
                     .padding(top = 14.dp, bottom = 8.dp),
                 Alignment.BottomCenter,
             ) {
