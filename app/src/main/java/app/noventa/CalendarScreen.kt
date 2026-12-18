@@ -593,6 +593,8 @@ private fun WeekPage(data: AppData, date: LocalDate, isToday: Boolean, side: Dp,
     // to come and embers with a low fire for today.
     val past = date.isBefore(LocalDate.now())
     val clock = rememberClock(true)
+    // A finished day that was also eaten well and alcohol-free is lit all over in gold.
+    val golden = complete && day.food == true && day.alcoholFree == true
 
     var modifier = Modifier.width(side).height(height)
         .then(
@@ -647,6 +649,7 @@ private fun WeekPage(data: AppData, date: LocalDate, isToday: Boolean, side: Dp,
         .clickable(onClick = onClick)
         .drawWithContent {
             drawContent()
+            if (golden) drawGoldSheen(clock.value)
             if (complete) {
                 // A thin gold edge with a glint running round it, like the lettering of today's leaf.
                 val edge = 2.dp.toPx()
@@ -1222,4 +1225,40 @@ private fun DrawScope.drawFire(t: Float) {
             )
         }
     }
+}
+
+/** A soft gold lustre over the whole card, and every few seconds a broad highlight that glides across it and is gone. */
+private fun DrawScope.drawGoldSheen(t: Float) {
+    val w = size.width
+    val h = size.height
+    val tau = 2f * PI.toFloat()
+    // The light the card is always in: warmer towards the top left, like a polished plate.
+    val breath = 0.5f + 0.5f * sin(tau * t / 10f)
+    drawRect(Brush.linearGradient(
+        listOf(Color(0xFFFFE08A).copy(alpha = 0.15f + 0.05f * breath), Color(0xFFE2AE2B).copy(alpha = 0.04f), Color(0xFFB07A10).copy(alpha = 0.09f)),
+        Offset.Zero, Offset(w, h),
+    ))
+    // Every five seconds the highlight takes two and a half to cross, then the card rests.
+    val p = (t % 5f) / 5f
+    if (p >= 0.5f) return
+    val x = p / 0.5f
+    val eased = x * x * (3f - 2f * x)
+    val c = -0.3f + 1.6f * eased
+    val fade = sin(PI.toFloat() * x).coerceAtLeast(0f)
+    fun at(d: Float) = d.coerceIn(0f, 1f)
+    drawRect(
+        Brush.linearGradient(
+            colorStops = arrayOf(
+                0f to Color.Transparent,
+                at(c - 0.28f) to Color.Transparent,
+                at(c - 0.1f) to Color(0xFFE29A18).copy(alpha = 0.12f * fade),
+                at(c) to Color(0xFFFFCB4A).copy(alpha = 0.28f * fade),
+                at(c + 0.1f) to Color(0xFFE29A18).copy(alpha = 0.12f * fade),
+                at(c + 0.28f) to Color.Transparent,
+                1f to Color.Transparent,
+            ),
+            start = Offset.Zero, end = Offset(w, h),
+        ),
+        blendMode = androidx.compose.ui.graphics.BlendMode.Plus,
+    )
 }
