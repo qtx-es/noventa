@@ -12,6 +12,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -390,23 +391,13 @@ private fun WeekPage(data: AppData, date: LocalDate, isToday: Boolean, side: Dp,
         .drawWithContent {
             drawContent()
             if (complete) {
-                // A cross in pen, as on a paper calendar: two quick strokes, a little off and curved.
-                val w = size.width
-                val h = size.height
-                val pen = Color(
-                    (color.red * 0.5f + 0.5f).coerceAtMost(1f), (color.green * 0.5f + 0.5f).coerceAtMost(1f), (color.blue * 0.5f + 0.5f).coerceAtMost(1f), 0.95f,
+                // A single bold stroke across the leaf, fading at both ends, like a pen.
+                val from = Offset(size.width * 0.14f, size.height * 0.86f)
+                val to = Offset(size.width * 0.86f, size.height * 0.30f)
+                drawLine(
+                    Brush.linearGradient(listOf(Color.Transparent, color.copy(alpha = 0.95f), Color.White.copy(alpha = 0.9f), color.copy(alpha = 0.95f), Color.Transparent), from, to),
+                    from, to, strokeWidth = 5.dp.toPx(), cap = StrokeCap.Round,
                 )
-                val first = Path().apply {
-                    moveTo(w * 0.17f, h * 0.30f)
-                    quadraticBezierTo(w * 0.50f, h * 0.52f, w * 0.84f, h * 0.88f)
-                }
-                val second = Path().apply {
-                    moveTo(w * 0.86f, h * 0.27f)
-                    quadraticBezierTo(w * 0.52f, h * 0.60f, w * 0.15f, h * 0.84f)
-                }
-                for (path in listOf(first, second)) {
-                    drawPath(path, pen, style = Stroke(width = 3.5.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
-                }
             }
         }
     if (partial) modifier = modifier.border(2.dp, color, shape)
@@ -441,6 +432,7 @@ private fun WeekPage(data: AppData, date: LocalDate, isToday: Boolean, side: Dp,
             names.joinToString("\n"),
             Modifier.padding(horizontal = 6.dp),
             color = quiet, textAlign = TextAlign.Center,
+            textDecoration = if (complete) TextDecoration.LineThrough else null,
             fontSize = if (roomy) 12.sp else 10.5.sp, lineHeight = if (roomy) 14.sp else 12.sp,
             maxLines = 3, overflow = TextOverflow.Ellipsis,
         )
