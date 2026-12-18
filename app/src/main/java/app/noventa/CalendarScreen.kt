@@ -12,6 +12,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.LazyRow
 import kotlin.math.absoluteValue
 import kotlinx.coroutines.launch
 import androidx.compose.ui.zIndex
@@ -119,10 +121,11 @@ fun CalendarScreen(
         }, second = {
             Surface(
                 shape = RoundedCornerShape(26.dp),
-                color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)),
+                // The week floats on the background; only the month sits on a card.
+                color = if (expanded) MaterialTheme.colorScheme.surfaceContainerHigh else Color.Transparent,
+                border = if (expanded) BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)) else null,
             ) {
-                Column(Modifier.padding(8.dp)) {
+                Column(Modifier.padding(if (expanded) 8.dp else 0.dp)) {
                     // The arrows set the height of this line: lower on a phone.
                     val line = if (isPhone()) Modifier.height(36.dp) else Modifier
                     val toggle = { 
@@ -188,7 +191,7 @@ fun CalendarScreen(
                             val scope = rememberCoroutineScope()
                             val picked = days[pager.currentPage]
                             BoxWithConstraints(Modifier.fillMaxWidth().padding(top = 4.dp)) {
-                                val side = (maxWidth * 0.64f).coerceAtMost(if (isShort()) 150.dp else 260.dp)
+                                val side = (maxWidth * 0.52f).coerceAtMost(if (isShort()) 150.dp else 220.dp)
                                 val density = LocalDensity.current
                                 HorizontalPager(
                                     pager,
@@ -208,7 +211,7 @@ fun CalendarScreen(
                                                 alpha = 0.5f + 0.5f * near
                                                 // The sides turn away a little and tuck in behind the centre.
                                                 rotationY = (offset * -34f).coerceIn(-50f, 50f)
-                                                translationX = offset * side.toPx() * 0.46f
+                                                translationX = offset * side.toPx() * 0.40f
                                                 cameraDistance = 14f * density.density
                                             },
                                     ) {
@@ -227,6 +230,7 @@ fun CalendarScreen(
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 style = MaterialTheme.typography.titleMedium,
                             )
+                            DaySummary(data, picked) { onOpen(picked) }
                         }
                     }
                 }
@@ -422,7 +426,7 @@ private fun WeekPage(data: AppData, date: LocalDate, isToday: Boolean, side: Dp,
     val quiet = if (complete) colors.onSurfaceVariant.copy(alpha = 0.7f) else colors.onSurfaceVariant
     val roomy = side >= 130.dp
     // On the leaf of a cover flow, with room to spare, everything grows.
-    val big = side >= 190.dp
+    val big = side >= 170.dp
 
     var modifier = Modifier.size(side).then(if (isToday) Modifier.shadow(14.dp, shape, ambientColor = color, spotColor = color) else Modifier.shadow(3.dp, shape)).clip(shape)
         .background(colors.surface)
@@ -500,4 +504,85 @@ private fun HabitDot(value: Boolean?, size: Int = 8) {
             null -> base
         },
     )
+}
+
+/** What the chosen day holds: each session with its sets and, in a strip to scroll, its exercises moving. */
+@Composable
+private fun DaySummary(data: AppData, date: LocalDate, onOpen: () -> Unit) {
+    val ids = data.workoutsOn(date)
+    val day = data.day(date)
+    val context = LocalContext.current
+    val colors = MaterialTheme.colorScheme
+    Column(Modifier.fillMaxWidth().padding(top = 14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        if (ids.isEmpty()) {
+            Text(stringResource(R.string.day_rest), Modifier.fillMaxWidth(), color = colors.onSurfaceVariant, textAlign = TextAlign.Center)
+        }
+        ids.mapNotNull { WORKOUTS[it] }.forEach { workout ->
+            val color = workoutColor(workout.id)
+            val (filled, total) = setProgress(data, date, workout)
+            val done = workout.id in day.done
+            NCard(Modifier.fillMaxWidth().clickable(onClick = onOpen)) {
+                Column(Modifier.padding(vertical = 14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Row(Modifier.padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Box(Modifier.size(10.dp).background(color, CircleShape))
+                        Text(context.workoutName(workout.id), Modifier.weight(1f).padding(start = 10.dp), style = MaterialTheme.typography.titleLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        if (total > 0) Text(
+                            if (done) "✓" else "$filled / $total",
+                            color = if (done) GOOD else colors.onSurfaceVariant,
+                            style = MaterialTheme.typography.titleMedium,
+                        )
+                    }
+                    if (total > 0) {
+                        Box(Modifier.padding(horizontal = 16.dp).fillMaxWidth().height(5.dp).clip(CircleShape).background(colors.surfaceVariant)) {
+                            Box(
+                                Modifier.fillMaxWidth(if (done) 1f else filled.toFloat() / total).height(5.dp)
+                                    .background(if (done) GOOD else color, CircleShape),
+                            )
+                        }
+                    }
+                    if (workout.exercises.isNotEmpty()) {
+                        LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            items(workout.exercises, key = { it.name }) { exercise ->
+                                ExerciseTile(exercise.name, color, context.exerciseName(exercise.name))
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        // The habits of the day.
+        if (day.food != null || day.alcoholFree != null) {
+            Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)) {
+                day.food?.let { HabitPill(stringResource(if (it) R.string.ate_well else R.string.ate_badly), it) }
+                day.alcoholFree?.let { HabitPill(stringResource(if (it) R.string.no_alcohol else R.string.drank), it) }
+            }
+        }
+        NOutlinedButton(onClick = onOpen, Modifier.fillMaxWidth()) { Text(stringResource(R.string.open_day)) }
+    }
+}
+
+/** A small tile for an exercise: its figure moving on the background, and its name. */
+@Composable
+private fun ExerciseTile(name: String, color: Color, label: String) {
+    Column(Modifier.width(104.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Box(
+            Modifier.fillMaxWidth().height(84.dp).clip(RoundedCornerShape(16.dp)).background(MaterialTheme.colorScheme.background),
+            Alignment.Center,
+        ) {
+            when {
+                name in SCENES -> ExerciseFigure3D(name, color, Modifier.fillMaxSize(), turnable = false)
+                hasFigure(name) -> ExerciseFigure(name, color, Modifier.fillMaxSize().padding(6.dp))
+                else -> Icon(painterResource(R.drawable.ic_dumbbell), contentDescription = null, tint = color.copy(alpha = 0.7f), modifier = Modifier.size(30.dp))
+            }
+        }
+        Text(label, maxLines = 2, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, lineHeight = 14.sp)
+    }
+}
+
+@Composable
+private fun HabitPill(text: String, good: Boolean) {
+    val tint = if (good) GOOD else BAD
+    Box(Modifier.clip(CircleShape).background(tint.copy(alpha = 0.18f)).padding(horizontal = 14.dp, vertical = 6.dp)) {
+        Text(text, color = tint, style = MaterialTheme.typography.titleSmall)
+    }
 }
