@@ -12,6 +12,16 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import kotlin.math.absoluteValue
+import kotlinx.coroutines.launch
+import androidx.compose.ui.zIndex
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.key
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.pager.PageSize
+import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.StrokeCap
@@ -170,32 +180,53 @@ fun CalendarScreen(
                             }
                         }
                     } else {
-                        // A swipe along the week moves to the next or the last one.
-                        BoxWithConstraints(
-                            Modifier.padding(top = 6.dp).pointerInput(weekText) {
-                                var drag = 0f
-                                detectHorizontalDragGestures(
-                                    onDragStart = { drag = 0f },
-                                    onHorizontalDrag = { _, amount -> drag += amount },
-                                    onDragEnd = {
-                                        if (drag < -100.dp.toPx()) weekText = weekStart.plusWeeks(1).toString()
-                                        else if (drag > 100.dp.toPx()) weekText = weekStart.minusWeeks(1).toString()
-                                    },
-                                )
-                            },
-                        ) {
-                            // Pages like a tear-off calendar; the heading opens the month.
-                            val columns = if (maxWidth >= 440.dp) 4 else 3
-                            val gap = 8.dp
-                            val side = (maxWidth - gap * (columns - 1)) / columns
-                            val days = (0..6).map { weekStart.plusDays(it.toLong()) }
-                            Column(verticalArrangement = Arrangement.spacedBy(gap)) {
-                                days.chunked(columns).forEach { line ->
-                                    Row(horizontalArrangement = Arrangement.spacedBy(gap)) {
-                                        line.forEach { date -> WeekPage(data, date, date == today, side) { onOpen(date) } }
+                        // Cover flow: the days of the week pass under a fixed centre, and the one in it is the chosen one.
+                        val days = (0..6).map { weekStart.plusDays(it.toLong()) }
+                        val start = days.indexOf(today).coerceAtLeast(0)
+                        key(weekText) {
+                            val pager = rememberPagerState(initialPage = start) { 7 }
+                            val scope = rememberCoroutineScope()
+                            val picked = days[pager.currentPage]
+                            BoxWithConstraints(Modifier.fillMaxWidth().padding(top = 4.dp)) {
+                                val side = (maxWidth * 0.46f).coerceAtMost(if (isShort()) 140.dp else 200.dp)
+                                val density = LocalDensity.current
+                                HorizontalPager(
+                                    pager,
+                                    Modifier.fillMaxWidth(),
+                                    contentPadding = PaddingValues(horizontal = (maxWidth - side) / 2),
+                                    pageSize = PageSize.Fixed(side),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) { page ->
+                                    val offset = (pager.currentPage - page) + pager.currentPageOffsetFraction
+                                    val near = 1f - offset.absoluteValue.coerceIn(0f, 1f)
+                                    Box(
+                                        Modifier.padding(vertical = 12.dp).zIndex(near)
+                                            .graphicsLayer {
+                                                val scale = 0.74f + 0.26f * near
+                                                scaleX = scale
+                                                scaleY = scale
+                                                alpha = 0.5f + 0.5f * near
+                                                // The sides turn away a little and tuck in behind the centre.
+                                                rotationY = (offset * -34f).coerceIn(-50f, 50f)
+                                                translationX = offset * side.toPx() * 0.40f
+                                                cameraDistance = 14f * density.density
+                                            },
+                                    ) {
+                                        WeekPage(data, days[page], days[page] == today, side) {
+                                            if (page == pager.currentPage) onOpen(days[page])
+                                            else scope.launch { pager.animateScrollToPage(page) }
+                                        }
                                     }
                                 }
                             }
+                            // Which one it is, in words; tapping the centre opens it.
+                            Text(
+                                picked.show("EEEEdMMMM").capitalized(),
+                                Modifier.fillMaxWidth().padding(top = 2.dp),
+                                textAlign = TextAlign.Center,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                style = MaterialTheme.typography.titleMedium,
+                            )
                         }
                     }
                 }
