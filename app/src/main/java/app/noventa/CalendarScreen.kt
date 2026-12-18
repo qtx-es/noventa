@@ -12,6 +12,11 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.text.font.FontWeight
@@ -371,24 +376,46 @@ private fun WeekPage(data: AppData, date: LocalDate, isToday: Boolean, side: Dp,
     val partial = !complete && ids.any { it in day.done }
     val shape = RoundedCornerShape(18.dp)
     val deep = Color(color.red * 0.7f, color.green * 0.65f, color.blue * 0.75f)
-    val ink = if (complete) Color.White else colors.onSurface
-    val quiet = if (complete) Color.White.copy(alpha = 0.85f) else colors.onSurfaceVariant
+    val ink = if (complete) colors.onSurface.copy(alpha = 0.55f) else colors.onSurface
+    val quiet = if (complete) colors.onSurfaceVariant.copy(alpha = 0.7f) else colors.onSurfaceVariant
     val roomy = side >= 130.dp
 
     var modifier = Modifier.size(side).then(if (isToday) Modifier.shadow(14.dp, shape, ambientColor = color, spotColor = color) else Modifier.shadow(3.dp, shape)).clip(shape)
         .background(colors.surface)
         .background(
-            if (complete) Brush.verticalGradient(listOf(color, deep))
+            if (complete) Brush.verticalGradient(listOf(color.copy(alpha = 0.30f), color.copy(alpha = 0.12f)))
             else Brush.verticalGradient(listOf(color.copy(alpha = if (ids.isEmpty()) 0f else 0.20f), color.copy(alpha = if (ids.isEmpty()) 0f else 0.08f))),
         )
         .clickable(onClick = onClick)
+        .drawWithContent {
+            drawContent()
+            if (complete) {
+                // A cross in pen, as on a paper calendar: two quick strokes, a little off and curved.
+                val w = size.width
+                val h = size.height
+                val pen = Color(
+                    (color.red * 0.5f + 0.5f).coerceAtMost(1f), (color.green * 0.5f + 0.5f).coerceAtMost(1f), (color.blue * 0.5f + 0.5f).coerceAtMost(1f), 0.95f,
+                )
+                val first = Path().apply {
+                    moveTo(w * 0.17f, h * 0.30f)
+                    quadraticBezierTo(w * 0.50f, h * 0.52f, w * 0.84f, h * 0.88f)
+                }
+                val second = Path().apply {
+                    moveTo(w * 0.86f, h * 0.27f)
+                    quadraticBezierTo(w * 0.52f, h * 0.60f, w * 0.15f, h * 0.84f)
+                }
+                for (path in listOf(first, second)) {
+                    drawPath(path, pen, style = Stroke(width = 3.5.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
+                }
+            }
+        }
     if (partial) modifier = modifier.border(2.dp, color, shape)
     if (isToday) modifier = modifier.border(2.5.dp, colors.onSurface, shape)
     Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
         // The head of the leaf, with two binding holes.
         Box(
             Modifier.fillMaxWidth().height(if (roomy) 30.dp else 24.dp)
-                .background(if (complete) Color.Black.copy(alpha = 0.22f) else if (ids.isEmpty()) colors.surfaceVariant else color),
+                .background(if (complete) color.copy(alpha = 0.55f) else if (ids.isEmpty()) colors.surfaceVariant else color),
             Alignment.Center,
         ) {
             Text(
