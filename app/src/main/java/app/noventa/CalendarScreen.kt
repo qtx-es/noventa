@@ -174,6 +174,7 @@ fun CalendarScreen(
     val haptic = LocalHapticFeedback.current
     // The turn itself: 0 while the leaves are held by the finger, 1 once the new week's leaves have settled in.
     val turn = remember { Animatable(0f) }
+    val monthClock = rememberClock(expanded)
     var toToday by remember { mutableIntStateOf(0) }
     var turnDir by remember { mutableIntStateOf(0) }
     val turnWeek: (Int, Float) -> Unit = { dir, _ ->
@@ -189,8 +190,9 @@ fun CalendarScreen(
             turnDir = 0
         }
     }
-    LaunchedEffect(monthPager.settledPage) {
-        val m = thisMonth.plusMonths((monthPager.settledPage - MONTH_MID).toLong())
+    // The heading follows the month as it turns past the middle, not when it has stopped.
+    LaunchedEffect(monthPager.currentPage) {
+        val m = thisMonth.plusMonths((monthPager.currentPage - MONTH_MID).toLong())
         if (m.toString() != monthText) monthText = m.toString()
     }
     LaunchedEffect(monthText, expanded) {
@@ -218,7 +220,8 @@ fun CalendarScreen(
         // The month reaches the foot of the screen: its weeks share what is left, after
         // margins and the two heading rows. Too little, and it scrolls.
         val room = maxHeight - (if (isPhone()) 60.dp else 72.dp) - if (landscape) 0.dp else above + 12.dp + 110.dp
-        val tall = (room / ((cells.size + 6) / 7) - 4.dp).coerceAtLeast(if (landscape) 44.dp else 52.dp)
+        // Each month is fitted to the room by its own number of weeks, so nothing is refitted when one comes to rest.
+        val tallFor = { weeks: Int -> (room / weeks - 4.dp).coerceAtLeast(if (landscape) 44.dp else 52.dp) }
 
         Panes(firstWeight = if (isShort()) 0.75f else 0.33f, spacing = if (isShort()) 6 else 12, first = {
             Column(
@@ -233,8 +236,12 @@ fun CalendarScreen(
                             interactionSource = remember { MutableInteractionSource() }, indication = null,
                         ) {
                             haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                            if (expanded) monthText = YearMonth.from(today).toString()
-                            else {
+                            if (expanded) {
+                                // From the month, back to the cover flow of this week.
+                                monthText = YearMonth.from(today).toString()
+                                weekText = today.with(DayOfWeek.MONDAY).toString()
+                                expanded = false
+                            } else {
                                 val thisWeek = today.with(DayOfWeek.MONDAY)
                                 if (thisWeek == weekStart) toToday++
                                 else weekText = thisWeek.toString()
@@ -313,11 +320,12 @@ fun CalendarScreen(
                                     cameraDistance = 14f * density.density
                                 },
                             ) {
+                                val tall = tallFor((monthCells(pageMonth).size + 6) / 7)
                                 monthCells(pageMonth).chunked(7).forEach { week ->
                                     Row(Modifier.fillMaxWidth()) {
                                         (week + List(7 - week.size) { null }).forEach { date ->
                                             Box(Modifier.weight(1f).padding(3.dp)) {
-                                                if (date != null) DayCell(data, date, date == today, tall) { onOpen(date) }
+                                                if (date != null) DayCell(data, date, date == today, tall, monthClock) { onOpen(date) }
                                             }
                                         }
                                     }
@@ -484,7 +492,7 @@ private fun BlockProgress(data: AppData, today: LocalDate, onNewCycle: () -> Uni
 }
 
 @Composable
-private fun DayCell(data: AppData, date: LocalDate, isToday: Boolean, tall: Dp, onClick: () -> Unit) {
+private fun DayCell(data: AppData, date: LocalDate, isToday: Boolean, tall: Dp, clock: State<Float>, onClick: () -> Unit) {
     val ids = data.workoutsOn(date)
     val day = data.day(date)
     val done = day.done
@@ -494,6 +502,10 @@ private fun DayCell(data: AppData, date: LocalDate, isToday: Boolean, tall: Dp, 
     val complete = ids.isNotEmpty() && done.containsAll(ids)
     val partial = !complete && ids.any { it in done }
     val shape = RoundedCornerShape(12.dp)
+    // The same weather and gold as the leaves of the week.
+    val planned = data.cycleOn(date) != null
+    val past = date.isBefore(LocalDate.now())
+    val golden = complete && day.food == true && day.alcoholFree == true
 
     // A small leaf of the same tear-off calendar as the week: a coloured head, a lit edge for today.
     var modifier = Modifier.fillMaxWidth().height(tall)
@@ -501,18 +513,21 @@ private fun DayCell(data: AppData, date: LocalDate, isToday: Boolean, tall: Dp, 
         .clip(shape)
         .background(colors.surface)
         .background(if (complete) Brush.verticalGradient(listOf(color.copy(alpha = 0.30f), color.copy(alpha = 0.12f))) else Brush.verticalGradient(listOf(color.copy(alpha = if (ids.isEmpty()) 0f else 0.20f), color.copy(alpha = if (ids.isEmpty()) 0f else 0.08f))))
+        .drawBehind {
+            val t = clock.value
+            when {
+                ids.isEmpty() -> if (planned) drawSky(t) else drawNight(t)
+                complete -> drawConfetti(t)
+                past -> drawFineRain(t)
+                isToday -> drawFire(t)
+                else -> drawEmbers(t)
+            }
+        }
         .clickable(onClick = onClick)
         .drawWithContent {
             drawContent()
-            if (complete) {
-                // The same pen stroke as the week leaves, fading at both ends.
-                val from = Offset(size.width * 0.12f, size.height * 0.88f)
-                val to = Offset(size.width * 0.88f, size.height * 0.12f)
-                drawLine(
-                    Brush.linearGradient(listOf(Color.Transparent, color.copy(alpha = 0.95f), Color.White.copy(alpha = 0.9f), color.copy(alpha = 0.95f), Color.Transparent), from, to),
-                    from, to, strokeWidth = 3.5.dp.toPx(), cap = StrokeCap.Round,
-                )
-            }
+            if (golden) drawGoldSheen(clock.value)
+            if (complete) drawGoldEdge(clock.value * 90f, 12.dp.toPx(), 1.5.dp.toPx())
         }
     if (partial) modifier = modifier.border(2.dp, color, shape)
     if (isToday) modifier = modifier.border(2.5.dp, colors.onSurface, shape)
@@ -522,7 +537,7 @@ private fun DayCell(data: AppData, date: LocalDate, isToday: Boolean, tall: Dp, 
     // Under this, the two dots go down the corner instead of taking a line.
     val tight = tall < 78.dp
     val roomy = tall >= 96.dp && LocalConfiguration.current.smallestScreenWidthDp >= 600
-    val text = if (complete) colors.onSurface.copy(alpha = 0.55f) else colors.onSurface
+    val text = colors.onSurface
     val size = if (roomy) 13.sp else if (tight) 9.5.sp else 11.sp
     val head = if (roomy) 14.dp else if (tight) 7.dp else 9.dp
     Box(modifier) {
@@ -552,7 +567,6 @@ private fun DayCell(data: AppData, date: LocalDate, isToday: Boolean, tall: Dp, 
                     fontSize = size,
                     lineHeight = size * if (tight) 1.15f else 1.2f,
                     textAlign = TextAlign.Center,
-                    textDecoration = if (complete) TextDecoration.LineThrough else null,
                     maxLines = if (roomy) 2 else 1,
                     overflow = if (roomy) TextOverflow.Ellipsis else TextOverflow.Clip,
                 )
@@ -669,26 +683,7 @@ private fun WeekPage(data: AppData, date: LocalDate, isToday: Boolean, side: Dp,
         .drawWithContent {
             drawContent()
             if (golden) drawGoldSheen(clock.value)
-            if (complete) {
-                // A thin gold edge with a glint running round it, like the lettering of today's leaf.
-                val edge = 2.dp.toPx()
-                val ring = Path().apply {
-                    fillType = PathFillType.EvenOdd
-                    addRoundRect(RoundRect(0f, 0f, size.width, size.height, CornerRadius(18.dp.toPx())))
-                    addRoundRect(RoundRect(edge, edge, size.width - edge, size.height - edge, CornerRadius(18.dp.toPx() - edge)))
-                }
-                clipPath(ring) {
-                    rotate(glint.value, Offset(size.width / 2f, size.height / 2f)) {
-                        drawRect(
-                            Brush.sweepGradient(
-                                0f to GoldDeep, 0.5f to GoldDeep, 0.75f to Gold, 0.88f to GoldGlint, 0.96f to Gold, 1f to GoldDeep,
-                                center = Offset(size.width / 2f, size.height / 2f),
-                            ),
-                            Offset(-size.width, -size.height), Size(size.width * 3f, size.height * 3f),
-                        )
-                    }
-                }
-            }
+            if (complete) drawGoldEdge(glint.value, 18.dp.toPx(), 2.dp.toPx())
         }
     if (partial) modifier = modifier.border(2.dp, color, shape)
     if (isToday) modifier = modifier.border(2.5.dp, colors.onSurface, shape)
@@ -1128,7 +1123,7 @@ private fun DrawScope.drawNight(t: Float) {
     drawRoundRect(iron, Offset(head.x - 11.dp.toPx(), head.y - 4.dp.toPx()), Size(22.dp.toPx(), 8.dp.toPx()), CornerRadius(4.dp.toPx()))
     drawRoundRect(Color(0xFFFFE9B0).copy(alpha = flicker), Offset(head.x - 7.dp.toPx(), head.y + 3.dp.toPx()), Size(14.dp.toPx(), 3.dp.toPx()), CornerRadius(2.dp.toPx()))
     // Rain: slanting streaks falling at three speeds, brighter inside the light.
-    for (i in 0 until 46) {
+    for (i in 0 until crowd(46)) {
         val speed = listOf(0.8f, 1f, 1.2f)[i % 3]
         val x0 = noise(i, 5) * (w + 40.dp.toPx())
         val fall = (t * speed + noise(i, 9)) % 1f
@@ -1158,7 +1153,7 @@ private fun DrawScope.drawConfetti(t: Float) {
     val h = size.height
     val tau = 2f * PI.toFloat()
     val palette = listOf(Color(0xFFE2AE2B), Color(0xFFFF7A45), Color(0xFF3DDC84), Color(0xFF5B9BFF), Color(0xFFE5539F), Color(0xFFFFF0B3))
-    for (i in 0 until 26) {
+    for (i in 0 until crowd(26)) {
         val fall = (t / 20f + noise(i, 4)) % 1f
         val y = fall * (h + 20.dp.toPx()) - 10.dp.toPx()
         val x = noise(i, 6) * w + sin(tau * t / 10f + i * 2.1f) * 9.dp.toPx()
@@ -1166,7 +1161,7 @@ private fun DrawScope.drawConfetti(t: Float) {
         val edge = minOf(fall, 1f - fall).coerceAtMost(0.12f) / 0.12f
         val c = palette[i % palette.size].copy(alpha = 0.34f * edge)
         rotate(360f * (t / 20f) * (1 + i % 3) + noise(i, 8) * 360f, Offset(x, y)) {
-            drawRoundRect(c, Offset(x - 2.5.dp.toPx(), y - 4.dp.toPx()), Size(5.dp.toPx(), 8.dp.toPx()), CornerRadius(1.dp.toPx()))
+            drawRoundRect(c, Offset(x - 2.5.dp.toPx(), y - 4.dp.toPx()), Size(5.dp.toPx() * fine(), 8.dp.toPx() * fine()), CornerRadius(1.dp.toPx()))
         }
     }
 }
@@ -1176,7 +1171,7 @@ private fun DrawScope.drawFineRain(t: Float) {
     val w = size.width
     val h = size.height
     drawRect(Brush.verticalGradient(listOf(Color(0xFF3B4A66).copy(alpha = 0.22f), Color.Transparent), 0f, h * 0.6f))
-    for (i in 0 until 34) {
+    for (i in 0 until crowd(34)) {
         val speed = listOf(0.8f, 1f, 1.2f)[i % 3]
         val fall = (t * speed + noise(i, 5)) % 1f
         val y = fall * (h + 20.dp.toPx()) - 10.dp.toPx()
@@ -1192,13 +1187,13 @@ private fun DrawScope.drawEmbers(t: Float) {
     val h = size.height
     val tau = 2f * PI.toFloat()
     drawRect(Brush.verticalGradient(listOf(Color.Transparent, Color(0xFFFF4A1C).copy(alpha = 0.09f)), h * 0.45f, h))
-    for (i in 0 until 30) {
+    for (i in 0 until crowd(30)) {
         val cycles = if (i % 2 == 0) 2f else 3f
         val p = (t / 20f * cycles + noise(i, 3)) % 1f
         val lit = sin(PI.toFloat() * p).let { it * it }
         val x = noise(i, 11) * w
         val y = h * (0.4f + 0.58f * noise(i, 12)) - p * h * 0.06f
-        val r = (1.2f + 1.6f * noise(i, 13)).dp.toPx()
+        val r = (1.2f + 1.6f * noise(i, 13)).dp.toPx() * fine()
         // Dull red when it starts, orange at its brightest.
         val glow = Color(1f, 0.28f + 0.4f * lit, 0.08f + 0.1f * lit)
         drawCircle(Brush.radialGradient(listOf(glow.copy(alpha = 0.4f * lit), Color.Transparent), Offset(x, y), r * 5f), r * 5f, Offset(x, y))
@@ -1211,10 +1206,11 @@ private fun DrawScope.drawFire(t: Float) {
     val w = size.width
     val h = size.height
     // One row of flames per edge, each drawn growing "up" from its own baseline and turned to face inwards.
-    withTransform({ translate(0f, h) }) { drawFlameRow(t, w, h, 0) }
-    withTransform({ translate(w, 0f); rotate(180f, Offset.Zero) }) { drawFlameRow(t, w, h, 1) }
-    withTransform({ translate(w, h); rotate(-90f, Offset.Zero) }) { drawFlameRow(t, h, h, 2) }
-    withTransform({ rotate(90f, Offset.Zero) }) { drawFlameRow(t, h, h, 3) }
+    val unit = h.coerceIn(150.dp.toPx(), 560.dp.toPx())
+    withTransform({ translate(0f, h) }) { drawFlameRow(t, w, unit, 0) }
+    withTransform({ translate(w, 0f); rotate(180f, Offset.Zero) }) { drawFlameRow(t, w, unit, 1) }
+    withTransform({ translate(w, h); rotate(-90f, Offset.Zero) }) { drawFlameRow(t, h, unit, 2) }
+    withTransform({ rotate(90f, Offset.Zero) }) { drawFlameRow(t, h, unit, 3) }
 }
 
 /** Flames along the line y = 0 from x = 0 to [len], growing towards negative y; [unit] sets their size. */
@@ -1294,3 +1290,31 @@ private fun DrawScope.drawGoldSheen(t: Float) {
         blendMode = androidx.compose.ui.graphics.BlendMode.Plus,
     )
 }
+
+/** A thin gold edge with a glint running round it, [angle] degrees along. */
+private fun DrawScope.drawGoldEdge(angle: Float, corner: Float, edge: Float) {
+    val ring = Path().apply {
+        fillType = PathFillType.EvenOdd
+        addRoundRect(RoundRect(0f, 0f, size.width, size.height, CornerRadius(corner)))
+        addRoundRect(RoundRect(edge, edge, size.width - edge, size.height - edge, CornerRadius(corner - edge)))
+    }
+    clipPath(ring) {
+        rotate(angle, Offset(size.width / 2f, size.height / 2f)) {
+            drawRect(
+                Brush.sweepGradient(
+                    0f to GoldDeep, 0.5f to GoldDeep, 0.75f to Gold, 0.88f to GoldGlint, 0.96f to Gold, 1f to GoldDeep,
+                    center = Offset(size.width / 2f, size.height / 2f),
+                ),
+                Offset(-size.width, -size.height), Size(size.width * 3f, size.height * 3f),
+            )
+        }
+    }
+}
+
+/** How much to shrink the particles on a small leaf. */
+private fun DrawScope.fine(): Float =
+    kotlin.math.sqrt(size.width * size.height / (200.dp.toPx() * 380.dp.toPx())).coerceIn(0.4f, 1f)
+
+/** Fewer particles on a small leaf. */
+private fun DrawScope.crowd(count: Int): Int =
+    (count * (size.width * size.height / (200.dp.toPx() * 380.dp.toPx())).coerceIn(0.12f, 1f)).roundToInt().coerceAtLeast(4)
