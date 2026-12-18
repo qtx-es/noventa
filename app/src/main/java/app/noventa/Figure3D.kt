@@ -36,11 +36,11 @@ private class Orbit {
 internal fun ExerciseFigure3D(exercise: String, color: Color, modifier: Modifier = Modifier, turnable: Boolean = true) {
     val scene = SCENES[exercise] ?: return
     val orbit = remember(exercise) { Orbit() }
-    // The figure stands on the colour of the screen, so the picture has no edges.
+    // The picture is transparent where there is nothing: the air, and the floor between its lines.
     val ground = MaterialTheme.colorScheme.background
     key(exercise, ground) {
         AndroidView(
-            factory = { context -> TextureView(context).apply { surfaceTextureListener = Painter(this, scene, color, ground, orbit) } },
+            factory = { context -> TextureView(context).apply { isOpaque = false; surfaceTextureListener = Painter(this, scene, color, ground, orbit) } },
             modifier = if (!turnable) modifier else modifier.pointerInput(Unit) {
                 detectHorizontalDragGestures { change, by ->
                     change.consume()
@@ -84,7 +84,7 @@ private class Painter(val view: TextureView, val scene: Scene, val work: Color, 
         val configs = arrayOfNulls<EGLConfig>(1)
         val wanted = intArrayOf(
             EGL14.EGL_RENDERABLE_TYPE, 0x40, // ES 3
-            EGL14.EGL_RED_SIZE, 8, EGL14.EGL_GREEN_SIZE, 8, EGL14.EGL_BLUE_SIZE, 8, EGL14.EGL_NONE,
+            EGL14.EGL_RED_SIZE, 8, EGL14.EGL_GREEN_SIZE, 8, EGL14.EGL_BLUE_SIZE, 8, EGL14.EGL_ALPHA_SIZE, 8, EGL14.EGL_NONE,
         )
         EGL14.eglChooseConfig(display, wanted, 0, configs, 0, 1, IntArray(1), 0)
         val context = EGL14.eglCreateContext(
@@ -248,23 +248,29 @@ float scene(vec3 p, out int nearest) {
     return best;
 }
 
-/* The wall behind and the tiled floor, with a soft shadow under the body. */
-vec3 room(vec3 eye, vec3 ray) {
-    // The air is the screen itself.
-    if (ray.y > -0.001) return ground;
+/* [c] at coverage [k] laid over [below], which carries its own coverage in w. */
+vec4 over(vec3 c, float k, vec4 below) {
+    float a = k + below.w * (1.0 - k);
+    return vec4((c * k + below.rgb * below.w * (1.0 - k)) / max(a, 1e-4), a);
+}
+
+/* The tiled floor, with a soft shadow under the body. The air, and the floor between its lines, are clear. */
+vec4 room(vec3 eye, vec3 ray) {
+    if (ray.y > -0.001) return vec4(ground, 0.0);
     vec3 p = eye + ray * (-eye.y / ray.y);
     vec2 tile = abs(fract(p.xz / 0.5 + 0.5) - 0.5) * 0.5;
     float fade = 1.0 - smoothstep(0.9, 2.4, length(p.xz));
     float line = (1.0 - smoothstep(0.004, 0.012, min(tile.x, tile.y))) * fade;
     // On a light screen the floor dies away before it reaches the sides.
     if (dark < 0.5) line *= 1.0 - smoothstep(0.5, 1.0, length(gl_FragCoord.xy / size * 2.0 - 1.0));
-    float shade = (1.0 - smoothstep(0.1, 0.55, length(p.xz))) * 0.14;
+    float shade = (1.0 - smoothstep(0.1, 0.55, length(p.xz))) * 0.14 * (dark > 0.5 ? 0.35 : 1.0);
     vec3 ruling = dark > 0.5 ? vec3(0.27, 0.30, 0.39) : vec3(0.66, 0.64, 0.63);
-    return mix(ground, ruling, line) - (dark > 0.5 ? shade * 0.35 : shade);
+    // The shadow is black at a low coverage, the lines the ruling colour.
+    return over(ruling, line, vec4(0.0, 0.0, 0.0, shade));
 }
 
 /* A wall as a pane of frosted glass, ruled like the floor: whatever is behind shows through. */
-vec3 pane(vec3 eye, vec3 ray, float reached, vec3 behind) {
+vec4 pane(vec3 eye, vec3 ray, float reached, vec4 behind) {
     for (int i = 0; i < count; i++) {
         if (paint[i].w != 7.0) continue;
         vec3 t0 = (a[i].xyz - b[i].xyz - eye) / ray, t1 = (a[i].xyz + b[i].xyz - eye) / ray;
@@ -275,9 +281,9 @@ vec3 pane(vec3 eye, vec3 ray, float reached, vec3 behind) {
         // On an edge two of the three distances to the faces are nothing.
         vec3 inside = step(vec3(-0.009), abs(p - a[i].xyz) - b[i].xyz);
         vec2 ruled = abs(fract(p.xy / 0.29 + 0.5) - 0.5) * 0.29;
-        vec3 glass = mix(behind, vec3(1.0), dark > 0.5 ? 0.09 : 0.45);
-        if (min(ruled.x, ruled.y) < 0.004) glass = mix(glass, vec3(0.62, 0.66, 0.75), dark > 0.5 ? 0.25 : 0.45);
-        if (inside.x + inside.y + inside.z > 1.5) glass = mix(behind, vec3(0.42, 0.46, 0.56), 0.8);
+        vec4 glass = over(vec3(1.0), dark > 0.5 ? 0.09 : 0.45, behind);
+        if (min(ruled.x, ruled.y) < 0.004) glass = over(vec3(0.62, 0.66, 0.75), dark > 0.5 ? 0.25 : 0.45, glass);
+        if (inside.x + inside.y + inside.z > 1.5) glass = over(vec3(0.42, 0.46, 0.56), 0.8, behind);
         behind = glass;
     }
     return behind;
@@ -290,7 +296,9 @@ void main() {
     vec3 side = normalize(cross(ahead, vec3(0.0, 1.0, 0.0)));
     vec3 up = cross(side, ahead);
     vec3 ray = normalize(ahead * zoom + side * uv.x + up * uv.y);
-    vec3 color = room(eye, ray);
+    vec4 clear = room(eye, ray);
+    vec3 color = clear.rgb;
+    float cover = clear.w;
 
     float reached = 1e9;
     // Only rays that pass near the body are worth following.
@@ -317,16 +325,19 @@ void main() {
                 // The darker side of the body would be lost against the night.
                 if (dark > 0.5 && own != work) own = mix(own, vec3(0.80, 0.83, 0.92), 0.14);
                 color = own * mix(0.76, 1.0, smoothstep(0.18, 0.24, lit));
+                cover = 1.0;
                 reached = t;
                 break;
             }
             // Passed close by an edge and going away again: that is the outline.
-            if (last < LINE && d > last + 0.0001) { color = INK; reached = t; break; }
+            if (last < LINE && d > last + 0.0001) { color = INK; cover = 1.0; reached = t; break; }
             last = d;
             t += max(d * 0.9, 0.002);
         }
     }
-    result = vec4(pane(eye, ray, reached, color), 1.0);
+    vec4 seen = pane(eye, ray, reached, vec4(color, cover));
+    // Premultiplied, as the screen mixes it.
+    result = vec4(seen.rgb * seen.w, seen.w);
 }
 """
 
