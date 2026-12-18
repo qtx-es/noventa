@@ -335,11 +335,8 @@ fun CalendarScreen(
                 if (landscape) Hub(onGo, columns = 2, modifier = Modifier.padding(top = 12.dp))
             }
         }, second = {
-            Surface(
-                shape = RoundedCornerShape(26.dp),
-                // Week and month both float on the background, as leaves.
-                color = Color.Transparent,
-            ) {
+            // Week and month both float on the background, as leaves, and are not clipped: the leaves run on past the margins.
+            Box {
                 Column(Modifier.padding(if (expanded) 8.dp else 0.dp)) {
                     // Week and month swap with a turn of scale and fade, like the leaves of the cover flow.
                     AnimatedContent(
@@ -445,6 +442,12 @@ fun CalendarScreen(
                             LaunchedEffect(toToday) { if (toToday > 0) pager.animateScrollToPage(start) }
                             BoxWithConstraints(
                                 Modifier.fillMaxWidth().padding(top = 4.dp)
+                                    // Reaches to the edges of the screen, past the margins of the page.
+                                    .layout { measurable, constraints ->
+                                        val extra = if (landscape) 0 else 12.dp.roundToPx()
+                                        val placeable = measurable.measure(constraints.copy(minWidth = constraints.maxWidth + 2 * extra, maxWidth = constraints.maxWidth + 2 * extra))
+                                        layout(constraints.maxWidth, placeable.height) { placeable.place(-extra, 0) }
+                                    }
                                     .graphicsLayer {
                                         translationX = slide.value
                                         alpha = 1f - (slide.value.absoluteValue / (120.dp.toPx())).coerceIn(0f, 0.8f)
