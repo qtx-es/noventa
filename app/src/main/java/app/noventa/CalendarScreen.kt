@@ -176,8 +176,8 @@ fun CalendarScreen(
     val turnWeek: (Int, Float) -> Unit = { dir, _ ->
         monthScope.launch {
             turnDir = dir
-            launch { slide.animateTo(0f, tween(480, easing = FastOutSlowInEasing)) }
-            turn.animateTo(1f, tween(480, easing = FastOutSlowInEasing))
+            launch { slide.animateTo(0f, tween(560, easing = FastOutSlowInEasing)) }
+            turn.animateTo(1f, tween(560, easing = FastOutSlowInEasing))
             // The leaves that came in are exactly where the new week's pager starts, so the swap cannot be seen.
             arrive = if (dir < 0) 6 else 0
             weekText = LocalDate.parse(weekText).plusWeeks(dir.toLong()).toString()
@@ -405,7 +405,8 @@ fun CalendarScreen(
                                                     alpha = coming + (0.5f + 0.5f * near - coming) * turn.value
                                                     rotationY = (e * -34f).coerceIn(-50f, 50f)
                                                     // They come in from beyond the edge as the pull grows.
-                                                    translationX = e * side.toPx() * 0.40f - towards * (1f - r) * side.toPx() * 0.6f
+                                                    // Held back at the edge while pulling; on letting go they travel the whole way in.
+                                                    translationX = e * side.toPx() * 0.40f - towards * side.toPx() * 0.9f * (1f - 0.5f * r) * (1f - turn.value)
                                                     cameraDistance = 14f * density.density
                                                 },
                                         ) { WeekPage(data, date, date == today, side, leafHeight, onGo = {}) {} }
