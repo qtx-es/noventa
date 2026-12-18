@@ -67,6 +67,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
@@ -659,10 +660,14 @@ private fun DialSheet(
         Field.LEFT -> context.getString(R.string.side_left)
         Field.WEIGHT -> label(f)
     }
+    val sheetShape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
     ModalBottomSheet(
         onDismissRequest = onDismiss,
+        // The sheet itself is clear: the card with its shadow is drawn inside, in the margin left above it.
+        shape = androidx.compose.ui.graphics.RectangleShape,
+        dragHandle = null,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        containerColor = container,
+        containerColor = Color.Transparent,
         // The wheel runs on under the navigation bar, down to the edge of the screen.
         contentWindowInsets = { androidx.compose.foundation.layout.WindowInsets(0, 0, 0, 0) },
     ) {
@@ -766,7 +771,13 @@ private fun DialSheet(
                 Dial(scale(field).values, now, before, container) { onValue(field, plain(it)) }
             }
         }
-        // A warm glow behind the wheel, from the foot of the sheet.
+        // A close, soft shadow, kept in the margin above the card.
+        Column(
+            Modifier.fillMaxWidth().padding(top = 14.dp)
+                .shadow(10.dp, sheetShape, ambientColor = Color.Black, spotColor = Color.Black)
+                .background(container, sheetShape),
+        ) {
+        Box(Modifier.align(Alignment.CenterHorizontally).padding(vertical = 22.dp).size(32.dp, 4.dp).clip(CircleShape).background(colors.onSurfaceVariant.copy(alpha = 0.4f)))
         Box(
             Modifier.fillMaxWidth(),
         ) {
@@ -781,6 +792,7 @@ private fun DialSheet(
                     tabs(); figures(); hint(); notes(); legend(); dial()
                 }
             }
+        }
         }
     }
 }
