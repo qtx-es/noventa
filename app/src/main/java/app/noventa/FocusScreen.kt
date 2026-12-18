@@ -821,12 +821,11 @@ private fun Dial(values: List<Double>, start: Double?, last: Double?, hole: Colo
             layout(constraints.maxWidth, placeable.height) { placeable.place(-extra, 0) }
         },
     ) {
-        // The whole wheel is as wide as the sheet allows; the foot of the screen cuts it low, not at its middle.
+        // The whole wheel is as wide as the sheet allows; the foot of the screen cuts it at its middle, so only the upper half shows.
         val radiusDp = minOf(maxWidth / 2 - 1.dp, if (short) 128.dp else 400.dp)
         val topDp = 44.dp
-        val footDp = with(androidx.compose.ui.platform.LocalDensity.current) { androidx.compose.foundation.layout.WindowInsets.Companion.navigationBars.getBottom(this).toDp() }
         Canvas(
-            Modifier.fillMaxWidth().height(topDp + radiusDp * 1.28f + footDp).clipToBounds()
+            Modifier.fillMaxWidth().height(topDp + radiusDp).clipToBounds()
                 .draggable(
                     orientation = Orientation.Horizontal,
                     state = rememberDraggableState { dx -> scope.launch { pos.snapTo((pos.value - dx / stepPx)) } },
