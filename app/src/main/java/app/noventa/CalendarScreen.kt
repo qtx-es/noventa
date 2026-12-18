@@ -255,7 +255,8 @@ fun CalendarScreen(
                         val placeable = measurable.measure(androidx.compose.ui.unit.Constraints.fixed(constraints.maxWidth, constraints.maxHeight + top + foot))
                         layout(constraints.maxWidth, constraints.maxHeight) { placeable.place(0, -top) }
                     }
-                    .graphicsLayer { alpha = 0.3f },
+                    // The sea of a day off is meant to stay far behind.
+                    .graphicsLayer { alpha = if (kind == Weather.SKY) 0.15f else 0.3f },
             ) { drawWeather(kind, monthClock.value, wide = true) }
         }
         // Today's session still to do: flames rise from the foot of the screen, under the boxes, up to the leaf.
@@ -1166,14 +1167,6 @@ private fun noise(i: Int, salt: Int = 0): Float {
  * path glitters on the water, long swells roll in, a few gulls glide by and clouds drift across a warm sky.
  */
 private fun DrawScope.drawSky(t: Float) {
-    // Everything is drawn in a layer and laid softly over the leaf, so the scene stays in the background.
-    val soft = androidx.compose.ui.graphics.Paint().apply { alpha = 0.5f }
-    drawContext.canvas.saveLayer(androidx.compose.ui.geometry.Rect(0f, 0f, size.width, size.height), soft)
-    drawSkyScene(t)
-    drawContext.canvas.restore()
-}
-
-private fun DrawScope.drawSkyScene(t: Float) {
     val w = size.width
     val h = size.height
     val tau = 2f * PI.toFloat()
