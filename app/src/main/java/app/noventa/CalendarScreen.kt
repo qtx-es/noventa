@@ -281,14 +281,14 @@ fun CalendarScreen(
                     ) { isMonth ->
                     if (isMonth) {
                       Column(
-                        // Pulling the month up folds it back to the week.
+                        // Dragging the month up or down folds it back to the week.
                         Modifier.pointerInput(Unit) {
                             var pulled = 0f
                             detectVerticalDragGestures(
                                 onDragStart = { pulled = 0f },
                                 onVerticalDrag = { _, dy ->
                                     pulled += dy
-                                    if (pulled < -56.dp.toPx()) { pulled = Float.POSITIVE_INFINITY; toggle() }
+                                    if (pulled.absoluteValue > 56.dp.toPx()) { pulled = Float.NaN; toggle() }
                                 },
                             )
                         },
@@ -350,14 +350,14 @@ fun CalendarScreen(
                                         translationX = slide.value
                                         alpha = 1f - (slide.value.absoluteValue / (120.dp.toPx())).coerceIn(0f, 0.8f)
                                     }
-                                    // Pulling the leaves down brings the month out.
+                                    // Dragging the leaves up or down brings the month out.
                                     .pointerInput(weekText) {
                                         var pulled = 0f
                                         detectVerticalDragGestures(
                                             onDragStart = { pulled = 0f },
                                             onVerticalDrag = { _, dy ->
                                                 pulled += dy
-                                                if (pulled > 56.dp.toPx()) { pulled = Float.NEGATIVE_INFINITY; toggle() }
+                                                if (pulled.absoluteValue > 56.dp.toPx()) { pulled = Float.NaN; toggle() }
                                             },
                                         )
                                     },
