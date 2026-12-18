@@ -12,6 +12,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.res.painterResource
 import androidx.compose.material3.Icon
@@ -373,7 +375,7 @@ private fun WeekPage(data: AppData, date: LocalDate, isToday: Boolean, side: Dp,
     val quiet = if (complete) Color.White.copy(alpha = 0.85f) else colors.onSurfaceVariant
     val roomy = side >= 130.dp
 
-    var modifier = Modifier.size(side).shadow(3.dp, shape).clip(shape)
+    var modifier = Modifier.size(side).then(if (isToday) Modifier.shadow(14.dp, shape, ambientColor = color, spotColor = color) else Modifier.shadow(3.dp, shape)).clip(shape)
         .background(colors.surface)
         .background(
             if (complete) Brush.verticalGradient(listOf(color, deep))
@@ -401,7 +403,11 @@ private fun WeekPage(data: AppData, date: LocalDate, isToday: Boolean, side: Dp,
         Text(
             date.dayOfMonth.toString(),
             color = ink,
-            style = MaterialTheme.typography.displayLarge.copy(fontSize = if (roomy) 46.sp else 38.sp, lineHeight = if (roomy) 50.sp else 40.sp),
+            style = MaterialTheme.typography.displayLarge.copy(
+                fontSize = if (roomy) 46.sp else 38.sp, lineHeight = if (roomy) 50.sp else 40.sp,
+                // Today's number glows.
+                shadow = if (isToday) Shadow(Color.White.copy(alpha = 0.9f), Offset.Zero, 28f) else null,
+            ),
         )
         val names = if (ids.isEmpty()) listOf(stringResource(R.string.week_rest)) else if (roomy) ids.map { context.workoutName(it) } else ids.map { context.workoutShort(it) }
         Text(

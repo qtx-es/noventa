@@ -1,7 +1,6 @@
 package app.noventa
 
-import androidx.compose.foundation.layout.RowScope
-import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -28,46 +27,33 @@ import java.time.LocalDate
 val GOOD = Color(0xFF1F9D55)
 val BAD = Color(0xFFD64541)
 
-/** The two daily questions. Tapping the chosen answer again clears it. */
+/** The two daily questions, each in a square of its own. Tapping the chosen answer again clears it. */
 @Composable
 fun HabitsCard(model: TrackViewModel, date: LocalDate) {
     val day = model.data.day(date)
-    Surface(
-        Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(26.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)),
-    ) {
-        Column(Modifier.padding(horizontal = 14.dp, vertical = if (isPhone()) 6.dp else 10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Habit(stringResource(R.string.food), day.food, stringResource(R.string.ate_well), stringResource(R.string.ate_badly)) { value ->
-                model.update { all -> all.withDay(date) { it.copy(food = value) } }
-            }
-            Habit(stringResource(R.string.alcohol), day.alcoholFree, stringResource(R.string.no_alcohol), stringResource(R.string.drank)) { value ->
-                model.update { all -> all.withDay(date) { it.copy(alcoholFree = value) } }
-            }
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Habit(stringResource(R.string.food), day.food, stringResource(R.string.ate_well), stringResource(R.string.ate_badly), Modifier.weight(1f)) { value ->
+            model.update { all -> all.withDay(date) { it.copy(food = value) } }
+        }
+        Habit(stringResource(R.string.alcohol), day.alcoholFree, stringResource(R.string.no_alcohol), stringResource(R.string.drank), Modifier.weight(1f)) { value ->
+            model.update { all -> all.withDay(date) { it.copy(alcoholFree = value) } }
         }
     }
 }
 
 @Composable
-private fun Habit(label: String, value: Boolean?, yes: String, no: String, onChange: (Boolean?) -> Unit) {
-    @Composable
-    fun RowScope.Answers() {
-        Choice(yes, value == true, GOOD, Modifier.weight(1f)) { onChange(if (value == true) null else true) }
-        Choice(no, value == false, BAD, Modifier.weight(1f)) { onChange(if (value == false) null else false) }
-    }
-    BoxWithConstraints(Modifier.fillMaxWidth()) {
-        val apart = Arrangement.spacedBy(8.dp)
-        if (maxWidth < 280.dp) {
-            Column {
-                Text(label, Modifier.padding(top = 4.dp), style = MaterialTheme.typography.titleMedium)
-                Row(horizontalArrangement = apart) { Answers() }
-            }
-        } else {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = apart) {
-                Text(label, Modifier.weight(0.8f), style = MaterialTheme.typography.titleMedium)
-                Answers()
-            }
+private fun Habit(label: String, value: Boolean?, yes: String, no: String, modifier: Modifier, onChange: (Boolean?) -> Unit) {
+    val tint = when (value) { true -> GOOD; false -> BAD; null -> MaterialTheme.colorScheme.outlineVariant }
+    Surface(
+        modifier.aspectRatio(if (isPhone()) 1.1f else 1.6f),
+        shape = RoundedCornerShape(26.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        border = BorderStroke(if (value == null) 1.dp else 2.dp, tint),
+    ) {
+        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(label.uppercase(), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.titleMedium)
+            Choice(yes, value == true, GOOD, Modifier.weight(1f).fillMaxWidth()) { onChange(if (value == true) null else true) }
+            Choice(no, value == false, BAD, Modifier.weight(1f).fillMaxWidth()) { onChange(if (value == false) null else false) }
         }
     }
 }
@@ -76,8 +62,8 @@ private fun Habit(label: String, value: Boolean?, yes: String, no: String, onCha
 private fun Choice(text: String, selected: Boolean, color: Color, modifier: Modifier, onClick: () -> Unit) {
     Surface(
         onClick = onClick,
-        modifier = modifier.height(40.dp),
-        shape = CircleShape,
+        modifier = modifier,
+        shape = RoundedCornerShape(18.dp),
         color = if (selected) color else Color.Transparent,
         contentColor = if (selected) Color.White else MaterialTheme.colorScheme.onSurfaceVariant,
         border = BorderStroke(1.dp, if (selected) color else MaterialTheme.colorScheme.outlineVariant),
