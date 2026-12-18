@@ -28,6 +28,7 @@ import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -64,6 +65,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -303,6 +305,11 @@ private fun StepPage(
                 inner = Arc(repsNow, repsBefore),
                 outer = if (exercise.weighted) Arc(loadNow, loadBefore) else null,
                 figure = figure,
+                overlay = {
+                    if (hasFigure(exercise.name)) {
+                        AnimationToggle(animated, stringResource(R.string.focus_animation), Modifier.align(Alignment.TopEnd), onAnimated)
+                    }
+                },
             ) { compact ->
                 val shownMoved by animateFloatAsState(moved.toFloat(), tween(450), label = "moved")
                 val delta = if (movedBefore == null) null else moved - movedBefore
@@ -344,20 +351,18 @@ private fun StepPage(
                     )
                 }
             }
-            if (hasFigure(exercise.name)) {
-                AnimationToggle(animated, stringResource(R.string.focus_animation), Modifier.align(Alignment.TopEnd), onAnimated)
-            }
         }
     }
 
-    val controls: @Composable () -> Unit = {
+    val short = isShort()
+    val info: @Composable () -> Unit = {
         Text(
             context.exerciseName(exercise.name),
-            style = MaterialTheme.typography.headlineLarge.copy(fontSize = 44.sp, lineHeight = 46.sp),
+            style = MaterialTheme.typography.headlineLarge.copy(fontSize = if (short) 32.sp else 44.sp, lineHeight = if (short) 34.sp else 46.sp),
             maxLines = 2,
         )
         if (subtitle.isNotEmpty()) Text(subtitle, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Spacer(Modifier.height(14.dp))
+        Spacer(Modifier.height(if (short) 8.dp else 14.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             fields.forEach { field ->
                 ValueCard(
@@ -367,10 +372,14 @@ private fun StepPage(
                 )
             }
         }
-        Row(Modifier.fillMaxWidth().padding(top = 18.dp, bottom = 14.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+    }
+
+    val buttons: @Composable () -> Unit = {
+        val high = if (short) 50.dp else 62.dp
+        Row(Modifier.fillMaxWidth().padding(top = if (short) 8.dp else 18.dp, bottom = if (short) 6.dp else 14.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Surface(
                 onClick = onBack,
-                modifier = Modifier.weight(0.7f).height(62.dp),
+                modifier = Modifier.weight(0.7f).height(high),
                 shape = CircleShape,
                 color = Color.Transparent,
                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
@@ -379,7 +388,7 @@ private fun StepPage(
                     Text(stringResource(R.string.back).removePrefix("‹ "), style = MaterialTheme.typography.titleMedium)
                 }
             }
-            HoldToLock(stringResource(R.string.hold_to_lock), Modifier.weight(1.7f).height(62.dp), locked = celebrate, onLocked = ::lock)
+            HoldToLock(stringResource(R.string.hold_to_lock), Modifier.weight(1.7f).height(high), locked = celebrate, onLocked = ::lock)
         }
     }
 
@@ -387,12 +396,16 @@ private fun StepPage(
         if (isLandscape()) {
             Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(20.dp)) {
                 Box(Modifier.weight(1f).fillMaxHeight().padding(vertical = 8.dp), Alignment.Center) { ring(Modifier.fillMaxSize()) }
-                Column(Modifier.weight(1.2f).fillMaxHeight().verticalScroll(rememberScrollState()), Arrangement.Center) { controls() }
+                Column(Modifier.weight(1.2f).fillMaxHeight()) {
+                    Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()), Arrangement.Center) { info() }
+                    buttons()
+                }
             }
         } else {
             Column(Modifier.fillMaxSize()) {
                 Box(Modifier.weight(1f).fillMaxWidth().padding(top = 12.dp, bottom = 8.dp), Alignment.Center) { ring(Modifier.fillMaxSize()) }
-                controls()
+                info()
+                buttons()
             }
         }
         AnimatedVisibility(
@@ -434,6 +447,7 @@ private fun LoadRing(
     inner: Arc,
     outer: Arc?,
     figure: (@Composable (Modifier) -> Unit)?,
+    overlay: @Composable BoxScope.() -> Unit,
     content: @Composable (compact: Boolean) -> Unit,
 ) {
     val track = MaterialTheme.colorScheme.surfaceVariant
@@ -499,6 +513,7 @@ private fun LoadRing(
             } else {
                 Column(Modifier.padding(horizontal = side * 0.22f), Arrangement.Center, Alignment.CenterHorizontally) { content(false) }
             }
+            overlay()
         }
     }
 }
@@ -526,7 +541,8 @@ private fun ValueCard(
         color = colors.surfaceContainerHigh,
         border = BorderStroke(1.dp, colors.outlineVariant.copy(alpha = 0.6f)),
     ) {
-        Column(Modifier.padding(start = 16.dp, end = 12.dp, top = 12.dp, bottom = 12.dp)) {
+        val short = isShort()
+        Column(Modifier.padding(start = 16.dp, end = 12.dp, top = if (short) 8.dp else 12.dp, bottom = if (short) 8.dp else 12.dp)) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Text(label, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant, maxLines = 1)
                 if (delta != null && abs(delta) > 0.001) {
@@ -543,7 +559,7 @@ private fun ValueCard(
             Row(verticalAlignment = Alignment.Bottom) {
                 Text(
                     value.ifBlank { "—" },
-                    style = MaterialTheme.typography.displayLarge.copy(fontSize = 52.sp, lineHeight = 54.sp),
+                    style = MaterialTheme.typography.displayLarge.copy(fontSize = if (short) 38.sp else 52.sp, lineHeight = if (short) 40.sp else 54.sp),
                     maxLines = 1,
                 )
                 if (unit != null) {
@@ -723,7 +739,8 @@ private fun DialSheet(
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
         containerColor = container,
     ) {
-        Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp)) {
+        val short = isShort()
+        val tabs: @Composable () -> Unit = {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Row(Modifier.clip(CircleShape).background(colors.surface).padding(4.dp)) {
                     fields.forEach { f ->
@@ -740,13 +757,15 @@ private fun DialSheet(
                 Box(Modifier.weight(1f))
                 TextButton(onClick = onDismiss) { Text(stringResource(R.string.done), color = Amber, style = MaterialTheme.typography.titleMedium) }
             }
+        }
+        val figures: @Composable () -> Unit = {
             Row(Modifier.fillMaxWidth().padding(top = 8.dp), Arrangement.Center, Alignment.Bottom) {
                 Text(
                     value(field).ifBlank { "—" },
-                    style = MaterialTheme.typography.displayLarge.copy(fontSize = 96.sp, lineHeight = 98.sp),
+                    style = MaterialTheme.typography.displayLarge.copy(fontSize = if (short) 64.sp else 96.sp, lineHeight = if (short) 66.sp else 98.sp),
                 )
                 unit(field)?.let {
-                    Text(it, Modifier.padding(start = 6.dp, bottom = 14.dp), style = MaterialTheme.typography.titleLarge, color = colors.onSurfaceVariant)
+                    Text(it, Modifier.padding(start = 6.dp, bottom = if (short) 8.dp else 14.dp), style = MaterialTheme.typography.titleLarge, color = colors.onSurfaceVariant)
                 }
             }
             Box(Modifier.fillMaxWidth(), Alignment.Center) {
@@ -766,12 +785,16 @@ private fun DialSheet(
                     style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
                 )
             }
+        }
+        val hint: @Composable () -> Unit = {
             Text(
                 stringResource(R.string.spin_hint),
-                Modifier.fillMaxWidth().padding(top = 12.dp), textAlign = TextAlign.Center,
+                Modifier.fillMaxWidth().padding(top = if (short) 0.dp else 12.dp), textAlign = TextAlign.Center,
                 style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant,
             )
-            Row(Modifier.fillMaxWidth().padding(top = 14.dp), Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally), Alignment.CenterVertically) {
+        }
+        val notes: @Composable () -> Unit = {
+            val buttons: @Composable () -> Unit = {
                 listOf(LESS to R.string.next_less, MORE to R.string.next_more).forEach { (kind, label) ->
                     val on = note(field) == kind
                     Text(
@@ -780,12 +803,19 @@ private fun DialSheet(
                             .background(if (on) Red else Color.Transparent)
                             .border(1.dp, if (on) Red else colors.outlineVariant, CircleShape)
                             .clickable { onNote(field, if (on) "" else kind) }
-                            .padding(horizontal = 18.dp, vertical = 10.dp),
+                            .padding(horizontal = 18.dp, vertical = if (short) 7.dp else 10.dp),
                         color = if (on) Color.White else colors.onSurface,
                         style = MaterialTheme.typography.titleMedium,
                     )
                 }
             }
+            if (short) {
+                Column(Modifier.fillMaxWidth().padding(top = 10.dp), Arrangement.spacedBy(8.dp), Alignment.CenterHorizontally) { buttons() }
+            } else {
+                Row(Modifier.fillMaxWidth().padding(top = 14.dp), Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally), Alignment.CenterVertically) { buttons() }
+            }
+        }
+        val legend: @Composable () -> Unit = {
             Row(Modifier.fillMaxWidth().padding(top = 6.dp), Arrangement.End, Alignment.CenterVertically) {
                 val ask = asked(field)
                 if (ask.isNotEmpty()) {
@@ -800,8 +830,21 @@ private fun DialSheet(
                     style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant,
                 )
             }
+        }
+        val dial: @Composable () -> Unit = {
             androidx.compose.runtime.key(field) {
                 Dial(scale(field).values, now, before, container) { onValue(field, plain(it)) }
+            }
+        }
+        if (short) {
+            // Lying down there is little height: the figures on one side, the wheel on the other.
+            Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                Column(Modifier.weight(1f)) { tabs(); figures(); notes() }
+                Column(Modifier.weight(1.25f)) { hint(); legend(); dial() }
+            }
+        } else {
+            Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp)) {
+                tabs(); figures(); hint(); notes(); legend(); dial()
             }
         }
     }
@@ -835,7 +878,7 @@ private fun Dial(values: List<Double>, start: Double?, last: Double?, hole: Colo
     val dim = colors.onSurfaceVariant
     val band = colors.surfaceContainerHighest
     Canvas(
-        Modifier.fillMaxWidth().height(240.dp)
+        Modifier.fillMaxWidth().height(240.dp).clipToBounds()
             .draggable(
                 orientation = Orientation.Horizontal,
                 state = rememberDraggableState { dx -> scope.launch { pos.snapTo((pos.value - dx / stepPx)) } },
