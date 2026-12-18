@@ -39,6 +39,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -88,6 +89,7 @@ import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import java.time.LocalDate
@@ -317,12 +319,21 @@ private fun StepPage(
                 }
                 val deltaColor = if (delta != null && delta > 0.001) Mint else MaterialTheme.colorScheme.onSurface
                 if (compact) {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text(number, style = MaterialTheme.typography.displayLarge.copy(fontSize = 40.sp, lineHeight = 40.sp))
-                        Column {
-                            Text(unitText, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
-                            Text(deltaText, style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold), color = deltaColor, maxLines = 1)
+                    // Stacked and narrow: the ring is round, so the lower lines have the least room.
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Text(number, style = MaterialTheme.typography.displayLarge.copy(fontSize = 36.sp, lineHeight = 36.sp), maxLines = 1)
+                            Text(
+                                unitText, Modifier.weight(1f, fill = false).padding(bottom = 3.dp),
+                                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1, overflow = TextOverflow.Ellipsis,
+                            )
                         }
+                        Text(
+                            deltaText,
+                            style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold, lineHeight = 14.sp),
+                            color = deltaColor, textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis,
+                        )
                     }
                 } else {
                     Text(number, style = MaterialTheme.typography.displayLarge.copy(fontSize = 64.sp, lineHeight = 64.sp))
@@ -483,7 +494,7 @@ private fun LoadRing(
                 val d = side * (if (outer != null) 0.544f else 0.748f)
                 Column(Modifier.size(d).clip(CircleShape), Arrangement.Center, Alignment.CenterHorizontally) {
                     figure(Modifier.weight(1f).fillMaxWidth())
-                    Box(Modifier.padding(bottom = d * 0.1f)) { content(true) }
+                    Box(Modifier.widthIn(max = d * 0.6f).padding(bottom = d * 0.11f)) { content(true) }
                 }
             } else {
                 Column(Modifier.padding(horizontal = side * 0.22f), Arrangement.Center, Alignment.CenterHorizontally) { content(false) }
