@@ -310,8 +310,20 @@ private fun DayCell(data: AppData, date: LocalDate, isToday: Boolean, tall: Dp, 
     val deep = Color(color.red * 0.7f, color.green * 0.65f, color.blue * 0.75f)
 
     var modifier = Modifier.fillMaxWidth().height(tall).clip(shape)
-        .background(if (complete) Brush.verticalGradient(listOf(color, deep)) else Brush.verticalGradient(listOf(color.copy(alpha = if (ids.isEmpty()) 0f else 0.26f), color.copy(alpha = if (ids.isEmpty()) 0f else 0.12f))))
+        .background(if (complete) Brush.verticalGradient(listOf(color.copy(alpha = 0.30f), color.copy(alpha = 0.12f))) else Brush.verticalGradient(listOf(color.copy(alpha = if (ids.isEmpty()) 0f else 0.26f), color.copy(alpha = if (ids.isEmpty()) 0f else 0.12f))))
         .clickable(onClick = onClick)
+        .drawWithContent {
+            drawContent()
+            if (complete) {
+                // The same pen stroke as the week leaves, fading at both ends.
+                val from = Offset(size.width * 0.12f, size.height * 0.88f)
+                val to = Offset(size.width * 0.88f, size.height * 0.12f)
+                drawLine(
+                    Brush.linearGradient(listOf(Color.Transparent, color.copy(alpha = 0.95f), Color.White.copy(alpha = 0.9f), color.copy(alpha = 0.95f), Color.Transparent), from, to),
+                    from, to, strokeWidth = 3.5.dp.toPx(), cap = StrokeCap.Round,
+                )
+            }
+        }
     if (partial) modifier = modifier.border(2.dp, color, shape)
     if (isToday) modifier = modifier.border(2.5.dp, colors.onSurface, shape)
 
@@ -320,7 +332,7 @@ private fun DayCell(data: AppData, date: LocalDate, isToday: Boolean, tall: Dp, 
     // Under this, the two dots go down the corner instead of taking a line.
     val tight = tall < 78.dp
     val roomy = tall >= 96.dp && LocalConfiguration.current.smallestScreenWidthDp >= 600
-    val text = if (complete) Color.White else colors.onSurface
+    val text = if (complete) colors.onSurface.copy(alpha = 0.55f) else colors.onSurface
     val size = if (roomy) 13.sp else if (tight) 9.5.sp else 11.sp
     Box(modifier) {
         Column(
@@ -329,7 +341,7 @@ private fun DayCell(data: AppData, date: LocalDate, isToday: Boolean, tall: Dp, 
             Alignment.CenterHorizontally,
         ) {
             Text(
-                date.dayOfMonth.toString() + if (complete) " ✓" else "",
+                date.dayOfMonth.toString(),
                 color = text,
                 style = MaterialTheme.typography.run {
                     if (roomy) titleLarge else if (tight) titleMedium.copy(fontSize = 15.sp, lineHeight = 18.sp) else titleMedium
@@ -345,6 +357,7 @@ private fun DayCell(data: AppData, date: LocalDate, isToday: Boolean, tall: Dp, 
                     fontSize = size,
                     lineHeight = size * if (tight) 1.15f else 1.2f,
                     textAlign = TextAlign.Center,
+                    textDecoration = if (complete) TextDecoration.LineThrough else null,
                     maxLines = if (roomy) 2 else 1,
                     overflow = if (roomy) TextOverflow.Ellipsis else TextOverflow.Clip,
                 )
