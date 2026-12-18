@@ -805,8 +805,9 @@ private fun Dial(values: List<Double>, start: Double?, last: Double?, hole: Colo
         }
     }
 
-    val ink = colors.onSurface
-    val dim = colors.onSurfaceVariant
+    // The wheel is dark in every theme, so its figures are light.
+    val ink = Color(0xFFF4F2EE)
+    val dim = Color(0xFF9EA3B0)
     val short = isShort()
     BoxWithConstraints(
         Modifier.layout { measurable, constraints ->
