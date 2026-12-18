@@ -72,6 +72,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.font.FontWeight
@@ -111,7 +112,9 @@ fun DayScreen(model: TrackViewModel, date: LocalDate, onBack: () -> Unit) {
         if (side) add()
     }, second = {
         items(ids, key = { it }) { id ->
-            WORKOUTS[id]?.let { WorkoutCard(model, date, it, onTrack = { track = id }) }
+            val index = ids.indexOf(id)
+            // The exercise strips drift in turn: the first to the left, the second to the right, the third to the left...
+            WORKOUTS[id]?.let { WorkoutCard(model, date, it, if (index % 2 == 0) 1f else -1f, onTrack = { track = id }) }
         }
         if (!side) add()
     })
@@ -272,7 +275,7 @@ private fun DoneButton(done: Boolean, label: String, onToggle: () -> Unit) {
 }
 
 @Composable
-private fun WorkoutCard(model: TrackViewModel, date: LocalDate, workout: Workout, onTrack: () -> Unit) {
+private fun WorkoutCard(model: TrackViewModel, date: LocalDate, workout: Workout, drift: Float, onTrack: () -> Unit) {
     val context = LocalContext.current
     val data = model.data
     val done = workout.id in data.day(date).done
@@ -338,13 +341,41 @@ private fun WorkoutCard(model: TrackViewModel, date: LocalDate, workout: Workout
             }
             // Its exercises, moving, to scroll through.
             if (workout.exercises.isNotEmpty()) {
+                val names = workout.exercises.map { it.name }
+                // It goes round without end: a long run of repeats, started in the middle so it can go either way.
+                val loop = names.size * 1000
+                val state = androidx.compose.foundation.lazy.rememberLazyListState(initialFirstVisibleItemIndex = loop)
+                val still = android.provider.Settings.Global.getFloat(context.contentResolver, android.provider.Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f
+                val speed = with(androidx.compose.ui.platform.LocalDensity.current) { 26.dp.toPx() }
+                LaunchedEffect(names, still, drift) {
+                    if (still) return@LaunchedEffect
+                    var last = 0L
+                    while (true) {
+                        androidx.compose.runtime.withFrameNanos { now ->
+                            // A finger on the strip holds it; it carries on from where it was left.
+                            if (last != 0L && !state.isScrollInProgress) state.dispatchRawDelta(drift * speed * (now - last) / 1_000_000_000f)
+                            last = now
+                        }
+                    }
+                }
                 LazyRow(
-                    Modifier.padding(top = 10.dp),
+                    Modifier.padding(top = 10.dp)
+                        // The ends fade out, so the tiles come and go softly.
+                        .graphicsLayer { compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen }
+                        .drawWithContent {
+                            drawContent()
+                            drawRect(
+                                Brush.horizontalGradient(0f to Color.Transparent, 0.06f to Color.Black, 0.94f to Color.Black, 1f to Color.Transparent),
+                                blendMode = androidx.compose.ui.graphics.BlendMode.DstIn,
+                            )
+                        },
+                    state = state,
                     contentPadding = PaddingValues(end = 8.dp),
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
-                    items(workout.exercises, key = { it.name }) { exercise ->
-                        ExerciseTile(exercise.name, color, context.exerciseName(exercise.name))
+                    items(loop * 2) { i ->
+                        val name = names[i % names.size]
+                        ExerciseTile(name, color, context.exerciseName(name))
                     }
                 }
             }
