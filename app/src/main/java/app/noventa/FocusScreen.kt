@@ -113,6 +113,13 @@ import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import kotlinx.coroutines.delay
 import kotlin.random.Random
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInWindow
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.ui.graphics.layer.drawLayer
 
 internal val Red = Color(0xFFFF4B2B)
 internal val Ember = Color(0xFFFF8F3D)
@@ -122,6 +129,22 @@ internal val Mint = Color(0xFF2EDC6E)
 
 /** One figure of a set that can be changed. */
 private enum class Field { RIGHT, LEFT, WEIGHT }
+
+/** The screen behind, kept as a live picture so that a sheet in a window of its own can frost it. */
+private val LocalBackdrop = androidx.compose.runtime.staticCompositionLocalOf<androidx.compose.ui.graphics.layer.GraphicsLayer?> { null }
+
+/** Fine grain, tiled: a small square of grey specks. */
+private val NOISE: androidx.compose.ui.graphics.ShaderBrush by lazy {
+    val side = 96
+    val random = Random(7)
+    val pixels = IntArray(side * side) { val g = random.nextInt(256); (0xFF shl 24) or (g shl 16) or (g shl 8) or g }
+    val bitmap = android.graphics.Bitmap.createBitmap(pixels, side, side, android.graphics.Bitmap.Config.ARGB_8888)
+    androidx.compose.ui.graphics.ShaderBrush(
+        androidx.compose.ui.graphics.ImageShader(
+            bitmap.asImageBitmap(), androidx.compose.ui.graphics.TileMode.Repeated, androidx.compose.ui.graphics.TileMode.Repeated,
+        ),
+    )
+}
 
 /**
  * A session one set at a time: a ring that shows how this set compares with the
@@ -181,8 +204,15 @@ fun FocusScreen(model: TrackViewModel, date: LocalDate, workout: Workout, onClos
         Unit
     }
 
+    val backdrop = androidx.compose.ui.graphics.rememberGraphicsLayer()
+    androidx.compose.runtime.CompositionLocalProvider(LocalBackdrop provides backdrop) {
     Box(Modifier.fillMaxSize()) {
-    Column(Modifier.fillMaxSize()) {
+    Column(
+        Modifier.fillMaxSize().drawWithContent {
+            backdrop.record(androidx.compose.ui.unit.IntSize(size.width.toInt(), size.height.toInt())) { this@drawWithContent.drawContent() }
+            drawLayer(backdrop)
+        },
+    ) {
         Row(Modifier.padding(horizontal = 20.dp), verticalAlignment = Alignment.CenterVertically) {
             TextButton(onClick = onClose) {
                 Text("‹ " + context.workoutName(workout.id), style = MaterialTheme.typography.titleMedium)
@@ -232,6 +262,7 @@ fun FocusScreen(model: TrackViewModel, date: LocalDate, workout: Workout, onClos
         )
     }
     ConfettiBurst(burst, Modifier.fillMaxSize())
+    }
     }
 }
 
@@ -777,6 +808,9 @@ private fun DialSheet(
         Field.WEIGHT -> label(f)
     }
     val sheetShape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
+    val backdrop = LocalBackdrop.current
+    val frosted = androidx.compose.ui.graphics.rememberGraphicsLayer()
+    var at by remember { mutableStateOf(Offset.Zero) }
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         // The sheet itself is clear: the card with its shadow is drawn inside, in the margin left above it.
@@ -891,7 +925,25 @@ private fun DialSheet(
         Column(
             Modifier.fillMaxWidth().padding(top = 14.dp)
                 .shadow(10.dp, sheetShape, ambientColor = Color.Black, spotColor = Color.Black)
-                .background(container, sheetShape),
+                .clip(sheetShape)
+                .onGloballyPositioned { at = it.positionInWindow() }
+                .drawBehind {
+                    // Frosted glass: the screen behind, blurred, then a tint of the card's colour, then fine grain.
+                    val behind = backdrop
+                    if (behind != null) {
+                        frosted.renderEffect = if (android.os.Build.VERSION.SDK_INT >= 31) {
+                            androidx.compose.ui.graphics.BlurEffect(48f, 48f, androidx.compose.ui.graphics.TileMode.Clamp)
+                        } else null
+                        frosted.record(androidx.compose.ui.unit.IntSize(size.width.toInt(), size.height.toInt())) {
+                            translate(-at.x, -at.y) { drawLayer(behind) }
+                        }
+                        drawLayer(frosted)
+                    }
+                    drawRect(container.copy(alpha = if (behind != null) 0.8f else 0.965f))
+                    drawRect(NOISE, alpha = 0.07f)
+                    // A bright line along the top edge, where the glass catches the light.
+                    drawRect(Color.White.copy(alpha = 0.10f), size = androidx.compose.ui.geometry.Size(size.width, 1.dp.toPx()))
+                },
         ) {
         Box(Modifier.align(Alignment.CenterHorizontally).padding(vertical = 22.dp).size(32.dp, 4.dp).clip(CircleShape).background(colors.onSurfaceVariant.copy(alpha = 0.4f)))
         Box(
