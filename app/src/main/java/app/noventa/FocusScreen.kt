@@ -649,7 +649,7 @@ private fun DialSheet(
     val now = parseNumber(value(field))
     val before = last(field)?.let(::parseNumber)
     val delta = if (now != null && before != null) now - before else null
-    val container = colors.surfaceContainer
+    val container = Color(0xFF17171C)
     val context = LocalContext.current
     fun tab(f: Field) = when (f) {
         Field.RIGHT -> if (Field.LEFT in fields) context.getString(R.string.side_right) else label(f)
@@ -684,7 +684,10 @@ private fun DialSheet(
             Row(Modifier.fillMaxWidth().padding(top = 8.dp), Arrangement.Center, Alignment.Bottom) {
                 Text(
                     value(field).ifBlank { "—" },
-                    style = MaterialTheme.typography.displayLarge.copy(fontSize = if (short) 64.sp else 96.sp, lineHeight = if (short) 66.sp else 98.sp),
+                    style = MaterialTheme.typography.displayLarge.copy(
+                        fontSize = if (short) 64.sp else 96.sp, lineHeight = if (short) 66.sp else 98.sp,
+                        shadow = androidx.compose.ui.graphics.Shadow(Red.copy(alpha = 0.55f), Offset.Zero, 36f),
+                    ),
                 )
                 unit(field)?.let {
                     Text(it, Modifier.padding(start = 6.dp, bottom = if (short) 8.dp else 14.dp), style = MaterialTheme.typography.titleLarge, color = colors.onSurfaceVariant)
@@ -758,15 +761,27 @@ private fun DialSheet(
                 Dial(scale(field).values, now, before, container) { onValue(field, plain(it)) }
             }
         }
-        if (short) {
-            // Lying down there is little height: the figures on one side, the wheel on the other.
-            Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                Column(Modifier.weight(1f)) { tabs(); figures(); notes() }
-                Column(Modifier.weight(1.25f)) { hint(); legend(); dial() }
-            }
-        } else {
-            Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp)) {
-                tabs(); figures(); hint(); notes(); legend(); dial()
+        // A warm glow behind the wheel, from the foot of the sheet.
+        Box(
+            Modifier.fillMaxWidth().drawBehind {
+                drawRect(
+                    Brush.radialGradient(
+                        listOf(Red.copy(alpha = 0.5f), Ember.copy(alpha = 0.16f), Color.Transparent),
+                        Offset(size.width * if (short) 0.72f else 0.5f, size.height), minOf(size.width * 0.8f, size.height * 0.95f),
+                    ),
+                )
+            },
+        ) {
+            if (short) {
+                // Lying down there is little height: the figures on one side, the wheel on the other.
+                Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                    Column(Modifier.weight(1f)) { tabs(); figures(); notes() }
+                    Column(Modifier.weight(1.25f)) { hint(); legend(); dial() }
+                }
+            } else {
+                Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp)) {
+                    tabs(); figures(); hint(); notes(); legend(); dial()
+                }
             }
         }
     }
@@ -798,76 +813,101 @@ private fun Dial(values: List<Double>, start: Double?, last: Double?, hole: Colo
 
     val ink = colors.onSurface
     val dim = colors.onSurfaceVariant
-    val band = colors.surfaceContainerHighest
-    Canvas(
-        Modifier.fillMaxWidth().height(240.dp).clipToBounds()
-            .draggable(
-                orientation = Orientation.Horizontal,
-                state = rememberDraggableState { dx -> scope.launch { pos.snapTo((pos.value - dx / stepPx)) } },
-                onDragStarted = { scope.launch { pos.stop() } },
-                onDragStopped = { v ->
-                    scope.launch {
-                        pos.animateDecay(-v / stepPx, exponentialDecay(frictionMultiplier = 1.5f))
-                        pos.animateTo(pos.value.roundToInt().toFloat(), spring(stiffness = Spring.StiffnessMedium))
-                    }
-                },
-            ),
-    ) {
-        val top = 56.dp.toPx()
-        val radius = size.width * 0.78f
-        val bandWidth = 88.dp.toPx()
-        val c = Offset(size.width / 2, top + radius)
-        val labelR = radius - bandWidth * 0.5f
-        val step = stepPx / labelR
-
-        drawCircle(band, radius, c)
-        drawCircle(Brush.radialGradient(listOf(Color.Transparent, Red.copy(alpha = 0.10f)), c, radius), radius, c)
-        drawCircle(hole, radius - bandWidth, c)
-
-        // The place that is read.
-        val boxW = 76.dp.toPx()
-        val boxH = 54.dp.toPx()
-        drawRoundRect(
-            Color.Black.copy(alpha = 0.35f), Offset(c.x - boxW / 2, c.y - labelR - boxH / 2), Size(boxW, boxH), CornerRadius(14.dp.toPx()),
-        )
-        drawRoundRect(
-            Red, Offset(c.x - boxW / 2, c.y - labelR - boxH / 2), Size(boxW, boxH), CornerRadius(14.dp.toPx()),
-            style = Stroke(1.5.dp.toPx()),
-        )
-        val pointer = Path().apply {
-            moveTo(c.x - 11.dp.toPx(), top - 34.dp.toPx())
-            lineTo(c.x + 11.dp.toPx(), top - 34.dp.toPx())
-            lineTo(c.x, top - 20.dp.toPx())
-            close()
-        }
-        drawPath(pointer, Red)
-
-        for (i in all.indices) {
-            val d = i - pos.value
-            if (abs(d) > 3.9f) continue
-            val a = d * step
-            val dir = Offset(sin(a), -cos(a))
-            val deg = a * 180f / PI.toFloat()
-            // Tick on the rim.
-            drawLine(
-                (if (abs(d) < 0.5f) Red else dim.copy(alpha = 0.55f)),
-                c + dir * (radius - 6.dp.toPx()), c + dir * (radius - (if (abs(d) < 0.5f) 20 else 14).dp.toPx()),
-                (if (abs(d) < 0.5f) 3 else 2).dp.toPx(), StrokeCap.Round,
-            )
-            if (i == lastIndex) drawCircle(Amber, 4.dp.toPx(), c + dir * (radius - 26.dp.toPx()))
-            val near = (1f - abs(d)).coerceIn(0f, 1f)
-            val text = plain(all[i])
-            val layout = measurer.measure(
-                text,
-                TextStyle(
-                    fontFamily = Display, fontWeight = FontWeight.ExtraBold,
-                    fontSize = (19f + 9f * near).sp,
-                    color = (if (near > 0.5f) ink else dim).copy(alpha = (1f - 0.17f * abs(d)).coerceIn(0.1f, 1f)),
+    val short = isShort()
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        // The whole wheel is as wide as the sheet allows; the foot of the screen cuts it low, not at its middle.
+        val radiusDp = minOf(maxWidth / 2 - 2.dp, if (short) 128.dp else 400.dp)
+        val topDp = 44.dp
+        Canvas(
+            Modifier.fillMaxWidth().height(topDp + radiusDp * 1.28f).clipToBounds()
+                .draggable(
+                    orientation = Orientation.Horizontal,
+                    state = rememberDraggableState { dx -> scope.launch { pos.snapTo((pos.value - dx / stepPx)) } },
+                    onDragStarted = { scope.launch { pos.stop() } },
+                    onDragStopped = { v ->
+                        scope.launch {
+                            pos.animateDecay(-v / stepPx, exponentialDecay(frictionMultiplier = 1.5f))
+                            pos.animateTo(pos.value.roundToInt().toFloat(), spring(stiffness = Spring.StiffnessMedium))
+                        }
+                    },
                 ),
+        ) {
+            val top = topDp.toPx()
+            val radius = radiusDp.toPx()
+            val bandWidth = (if (short) 70.dp else 84.dp).toPx()
+            val c = Offset(size.width / 2, top + radius)
+            val labelR = radius - bandWidth * 0.5f
+            val step = stepPx / labelR
+            val hub = radius - bandWidth
+
+            // A thin slab of metal: lit from above, darker below, with a bright rim and a dark inner edge.
+            drawCircle(
+                Brush.verticalGradient(listOf(Color(0xFF3B3C48), Color(0xFF24252E), Color(0xFF191A20)), top, top + radius * 1.3f),
+                radius, c,
             )
-            val at = c + dir * labelR
-            rotate(deg, at) {
-                drawText(layout, topLeft = Offset(at.x - layout.size.width / 2f, at.y - layout.size.height / 2f))
+            drawCircle(Brush.radialGradient(listOf(Color.Transparent, Red.copy(alpha = 0.16f)), c, radius), radius, c)
+            drawCircle(
+                Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.34f), Color.White.copy(alpha = 0.04f)), top, top + radius),
+                radius - 0.75.dp.toPx(), c, style = Stroke(1.5.dp.toPx()),
+            )
+            // A soft shadow the hub throws on the band.
+            val soft = hub + 24.dp.toPx()
+            drawCircle(
+                Brush.radialGradient(
+                    colorStops = arrayOf(0f to Color.Transparent, (hub / soft) to Color.Black.copy(alpha = 0.55f), 1f to Color.Transparent),
+                    center = c, radius = soft,
+                ),
+                soft, c,
+            )
+            drawCircle(Brush.verticalGradient(listOf(Color(0xFF0C0C10), Color(0xFF101015)), top, top + radius), hub, c)
+            drawCircle(Color.White.copy(alpha = 0.10f), hub, c, style = Stroke(1.dp.toPx()))
+
+            // The place that is read.
+            val boxW = 76.dp.toPx()
+            val boxH = 54.dp.toPx()
+            val boxAt = Offset(c.x - boxW / 2, c.y - labelR - boxH / 2)
+            val corner = CornerRadius(14.dp.toPx())
+            drawRoundRect(Red.copy(alpha = 0.18f), boxAt - Offset(5.dp.toPx(), 5.dp.toPx()), Size(boxW + 10.dp.toPx(), boxH + 10.dp.toPx()), CornerRadius(18.dp.toPx()))
+            drawRoundRect(Color.Black.copy(alpha = 0.55f), boxAt, Size(boxW, boxH), corner)
+            drawRoundRect(Red, boxAt, Size(boxW, boxH), corner, style = Stroke(1.5.dp.toPx()))
+            val pointer = Path().apply {
+                moveTo(c.x - 11.dp.toPx(), top - 34.dp.toPx())
+                lineTo(c.x + 11.dp.toPx(), top - 34.dp.toPx())
+                lineTo(c.x, top - 20.dp.toPx())
+                close()
+            }
+            drawPath(pointer, Red)
+
+            for (i in all.indices) {
+                val d = i - pos.value
+                if (abs(d) > 3.9f) continue
+                val a = d * step
+                val dir = Offset(sin(a), -cos(a))
+                val deg = a * 180f / PI.toFloat()
+                // Tick on the rim.
+                drawLine(
+                    (if (abs(d) < 0.5f) Red else dim.copy(alpha = 0.55f)),
+                    c + dir * (radius - 6.dp.toPx()), c + dir * (radius - (if (abs(d) < 0.5f) 20 else 14).dp.toPx()),
+                    (if (abs(d) < 0.5f) 3 else 2).dp.toPx(), StrokeCap.Round,
+                )
+                if (i == lastIndex) drawCircle(Amber, 4.dp.toPx(), c + dir * (radius - 26.dp.toPx()))
+                val near = (1f - abs(d)).coerceIn(0f, 1f)
+                val text = plain(all[i])
+                val layout = measurer.measure(
+                    text,
+                    TextStyle(
+                        fontFamily = Display, fontWeight = FontWeight.ExtraBold,
+                        fontSize = (19f + 9f * near).sp,
+                        color = (if (near > 0.5f) ink else dim).copy(alpha = (1f - 0.17f * abs(d)).coerceIn(0.1f, 1f)),
+                    ),
+                )
+                val at = c + dir * labelR
+                rotate(deg, at) {
+                    drawText(
+                        layout, topLeft = Offset(at.x - layout.size.width / 2f, at.y - layout.size.height / 2f),
+                        shadow = if (near > 0.5f) androidx.compose.ui.graphics.Shadow(Red.copy(alpha = 0.8f * near), Offset.Zero, 22f) else null,
+                    )
+                }
             }
         }
     }
