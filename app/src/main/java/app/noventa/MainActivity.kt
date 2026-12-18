@@ -86,7 +86,7 @@ private enum class Tab(@StringRes val label: Int, val icon: Int) {
     CALENDAR(R.string.nav_calendar, R.drawable.ic_calendar),
     MEASURES(R.string.nav_body, R.drawable.ic_scale),
     PROGRESS(R.string.nav_progress, R.drawable.ic_progress),
-    CYCLES(R.string.nav_plans, R.drawable.ic_dumbbell),
+    CYCLES(R.string.nav_more, R.drawable.ic_settings),
 }
 
 @Composable

@@ -251,4 +251,5 @@
     <string name="mark_undone">Mark as not done</string>
     <string name="week_rest">Rest</string>
     <string name="week_month">Month</string>
+    <string name="nav_more">More</string>
 </resources>
