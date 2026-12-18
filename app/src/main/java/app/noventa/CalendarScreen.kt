@@ -557,7 +557,6 @@ private fun DaySummary(data: AppData, date: LocalDate, onOpen: () -> Unit) {
                 day.alcoholFree?.let { HabitPill(stringResource(if (it) R.string.no_alcohol else R.string.drank), it) }
             }
         }
-        NOutlinedButton(onClick = onOpen, Modifier.fillMaxWidth()) { Text(stringResource(R.string.open_day)) }
     }
 }
 
