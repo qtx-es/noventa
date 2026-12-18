@@ -133,8 +133,11 @@ fun FocusScreen(model: TrackViewModel, date: LocalDate, workout: Workout, onClos
     var index by rememberSaveable(date.toString(), workout.id) {
         mutableIntStateOf(steps.indices.firstOrNull { !filled(it) } ?: 0)
     }
+    // Nothing done yet in this session: it opens with a word of encouragement.
+    var cheering by remember { mutableStateOf(steps.indices.none { filled(it) }) }
     BackHandler(onBack = onClose)
 
+    Box(Modifier.fillMaxSize()) {
     Column(Modifier.fillMaxSize().padding(horizontal = 20.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             TextButton(onClick = onClose) {
@@ -169,6 +172,8 @@ fun FocusScreen(model: TrackViewModel, date: LocalDate, workout: Workout, onClos
                 },
             )
         }
+    }
+    if (cheering) Encouragement(color) { cheering = false }
     }
 }
 

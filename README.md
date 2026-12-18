@@ -13,9 +13,19 @@ your own.</p>
 <p align="center"><sub>Android 9 and later · works offline · no account, no ads · 11 languages · MIT or Apache-2.0</sub><br>
 <a href="#-install">Install</a> · <a href="#-plans">Plans</a> · <a href="#%EF%B8%8F-your-own-server-optional">Your own server</a> · <a href="https://github.com/qtx-es/noventa/releases/latest">Releases</a></p>
 
+<p align="center"><img src="docs/demo.gif" alt="Noventa in motion: the plan and the charts, logging sets without any animation, and the step-by-step mode with 3D figures" width="760"></p>
+
+<p align="center"><sub>Use it as a plain log, or switch on the 3D figures: the animations are optional.</sub></p>
+
 <p align="center"><img src="docs/readme-hero.png" alt="Noventa: logging reps and weights, the calendar with today's session and the progress of a training block" width="760"></p>
 
 <p align="center"><sub>Independent project, not affiliated with, sponsored or endorsed by BODi (Beachbody). Screenshots use made-up data.</sub></p>
+
+## ✨ New in 2.3
+
+- **A short opening for live sessions.** When you start a workout and nothing has been done yet, the figure
+  crosses its fists into an X while the camera comes round to face it, and "Do your best and forget the rest"
+  lands word by word. Tap anywhere or Skip to go straight to the first exercise.
 
 ## ✨ New in 2.2
 

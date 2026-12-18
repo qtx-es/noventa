@@ -186,3 +186,5 @@ h3 { font-size: 1.06rem; margin: 0 0 8px; color: #eef1f7; }
   html { scroll-behavior: auto; }
   .card, .btn { transition: none; }
 }
+
+.demo { display: block; width: 100%; max-width: 800px; height: auto; margin: 0 auto; border: 1px solid #2a3145; border-radius: 22px; box-shadow: 0 30px 80px -30px rgba(0,0,0,.9); }
