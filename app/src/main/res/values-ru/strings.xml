@@ -225,4 +225,27 @@
     <string name="rename">Переименовать</string>
     <string name="streak_training">Серия тренировок</string>
     <string name="completed">Выполнено</string>
+    <string name="moved">поднято: %1$s</string>
+    <string name="matching">как %1$s</string>
+    <string name="first_time">впервые</string>
+    <string name="vs_date">%1$s vs %2$s</string>
+    <string name="same_as">Как %1$s</string>
+    <string name="spin_hint">Крути большим пальцем · брось — докрутится</string>
+    <string name="last_session">прошлая тренировка</string>
+    <string name="last_short">было %1$s</string>
+    <string name="focus_total_reps">повторов всего</string>
+    <string name="focus_total_seconds">секунд всего</string>
+    <string name="next_less">▼ Меньше в след. раз</string>
+    <string name="next_more">▲ Больше в след. раз</string>
+    <string name="asked_more">в прошлый раз ты просил больше</string>
+    <string name="asked_less">в прошлый раз ты просил меньше</string>
+    <string name="focus_animation">Анимация</string>
+    <string name="mark_done">Отметить как выполненное</string>
+    <string name="mark_undone">Снять отметку</string>
+    <string name="week_rest">Отдых</string>
+    <string name="week_month">Месяц</string>
+    <string name="nav_more">Ещё</string>
+    <string name="server_on">Подключено</string>
+    <string name="server_off">Нет подключения</string>
+    <string name="habit_food">Питание</string>
 </resources>

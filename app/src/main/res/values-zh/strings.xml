@@ -225,4 +225,27 @@
     <string name="rename">重命名</string>
     <string name="streak_training">连续训练</string>
     <string name="completed">已完成</string>
+    <string name="moved">已举 %1$s</string>
+    <string name="matching">与 %1$s 持平</string>
+    <string name="first_time">第一次</string>
+    <string name="vs_date">%1$s vs %2$s</string>
+    <string name="same_as">与 %1$s 相同</string>
+    <string name="spin_hint">用拇指转动 · 轻弹可继续滑动</string>
+    <string name="last_session">上次训练</string>
+    <string name="last_short">上次 %1$s</string>
+    <string name="focus_total_reps">总次数</string>
+    <string name="focus_total_seconds">总秒数</string>
+    <string name="next_less">▼ 下次少一点</string>
+    <string name="next_more">▲ 下次多一点</string>
+    <string name="asked_more">上次你要求增加</string>
+    <string name="asked_less">上次你要求减少</string>
+    <string name="focus_animation">动画</string>
+    <string name="mark_done">标记为已完成</string>
+    <string name="mark_undone">标记为未完成</string>
+    <string name="week_rest">休息</string>
+    <string name="week_month">月</string>
+    <string name="nav_more">更多</string>
+    <string name="server_on">已连接</string>
+    <string name="server_off">未连接</string>
+    <string name="habit_food">吃得好</string>
 </resources>

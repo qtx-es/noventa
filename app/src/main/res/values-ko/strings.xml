@@ -225,4 +225,27 @@
     <string name="rename">이름 바꾸기</string>
     <string name="streak_training">운동 연속 기록</string>
     <string name="completed">완료</string>
+    <string name="moved">%1$s 들어올림</string>
+    <string name="matching">%1$s와 같음</string>
+    <string name="first_time">처음</string>
+    <string name="vs_date">%1$s vs %2$s</string>
+    <string name="same_as">%1$s와 같음</string>
+    <string name="spin_hint">엄지로 돌리세요 · 튕기면 계속 돌아가요</string>
+    <string name="last_session">지난 세션</string>
+    <string name="last_short">지난 %1$s</string>
+    <string name="focus_total_reps">총 반복</string>
+    <string name="focus_total_seconds">총 초</string>
+    <string name="next_less">▼ 다음엔 줄이기</string>
+    <string name="next_more">▲ 다음엔 늘리기</string>
+    <string name="asked_more">지난번에 더 늘리기로 했어요</string>
+    <string name="asked_less">지난번에 줄이기로 했어요</string>
+    <string name="focus_animation">애니메이션</string>
+    <string name="mark_done">완료로 표시</string>
+    <string name="mark_undone">미완료로 표시</string>
+    <string name="week_rest">휴식</string>
+    <string name="week_month">월</string>
+    <string name="nav_more">더보기</string>
+    <string name="server_on">연결됨</string>
+    <string name="server_off">연결 안 됨</string>
+    <string name="habit_food">잘 먹기</string>
 </resources>

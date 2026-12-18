@@ -225,4 +225,27 @@
     <string name="rename">नाम बदलें</string>
     <string name="streak_training">ट्रेनिंग का सिलसिला</string>
     <string name="completed">पूर्ण</string>
+    <string name="moved">%1$s उठाया</string>
+    <string name="matching">%1$s जैसा</string>
+    <string name="first_time">पहली बार</string>
+    <string name="vs_date">%1$s बनाम %2$s</string>
+    <string name="same_as">%1$s जैसा</string>
+    <string name="spin_hint">अंगूठे से घुमाएँ · झटका दें</string>
+    <string name="last_session">पिछला सत्र</string>
+    <string name="last_short">पिछला %1$s</string>
+    <string name="focus_total_reps">कुल दोहराव</string>
+    <string name="focus_total_seconds">कुल सेकंड</string>
+    <string name="next_less">▼ अगली बार कम</string>
+    <string name="next_more">▲ अगली बार ज़्यादा</string>
+    <string name="asked_more">पिछली बार आपने ज़्यादा माँगा था</string>
+    <string name="asked_less">पिछली बार आपने कम माँगा था</string>
+    <string name="focus_animation">एनिमेशन</string>
+    <string name="mark_done">पूरा चिह्नित करें</string>
+    <string name="mark_undone">अधूरा चिह्नित करें</string>
+    <string name="week_rest">आराम</string>
+    <string name="week_month">महीना</string>
+    <string name="nav_more">और</string>
+    <string name="server_on">जुड़ा हुआ</string>
+    <string name="server_off">जुड़ा नहीं</string>
+    <string name="habit_food">अच्छा खाना</string>
 </resources>

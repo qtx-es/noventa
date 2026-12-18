@@ -225,4 +225,27 @@
     <string name="rename">Canvia el nom</string>
     <string name="streak_training">Ratxa d’entrenament</string>
     <string name="completed">Completat</string>
+    <string name="moved">%1$s mogut</string>
+    <string name="matching">igualant el %1$s</string>
+    <string name="first_time">primera vegada</string>
+    <string name="vs_date">%1$s vs %2$s</string>
+    <string name="same_as">Igual que el %1$s</string>
+    <string name="spin_hint">Gira amb el polze · llança per seguir</string>
+    <string name="last_session">última sessió</string>
+    <string name="last_short">última %1$s</string>
+    <string name="focus_total_reps">repeticions en total</string>
+    <string name="focus_total_seconds">segons en total</string>
+    <string name="next_less">▼ Menys el pròxim cop</string>
+    <string name="next_more">▲ Més el pròxim cop</string>
+    <string name="asked_more">l\'última vegada vas demanar més</string>
+    <string name="asked_less">l\'última vegada vas demanar menys</string>
+    <string name="focus_animation">Animació</string>
+    <string name="mark_done">Marca com a feta</string>
+    <string name="mark_undone">Marca com a no feta</string>
+    <string name="week_rest">Descans</string>
+    <string name="week_month">Mes</string>
+    <string name="nav_more">Més</string>
+    <string name="server_on">Connectat</string>
+    <string name="server_off">Sense connexió</string>
+    <string name="habit_food">Menja bé</string>
 </resources>

@@ -225,4 +225,27 @@
     <string name="rename">Rinomina</string>
     <string name="streak_training">Serie di allenamenti</string>
     <string name="completed">Completato</string>
+    <string name="moved">%1$s sollevati</string>
+    <string name="matching">come il %1$s</string>
+    <string name="first_time">prima volta</string>
+    <string name="vs_date">%1$s vs %2$s</string>
+    <string name="same_as">Come il %1$s</string>
+    <string name="spin_hint">Gira col pollice · lancia per farla scorrere</string>
+    <string name="last_session">ultima sessione</string>
+    <string name="last_short">ultimo %1$s</string>
+    <string name="focus_total_reps">ripetizioni totali</string>
+    <string name="focus_total_seconds">secondi totali</string>
+    <string name="next_less">▼ Meno la prossima volta</string>
+    <string name="next_more">▲ Più la prossima volta</string>
+    <string name="asked_more">l\'ultima volta hai chiesto di più</string>
+    <string name="asked_less">l\'ultima volta hai chiesto di meno</string>
+    <string name="focus_animation">Animazione</string>
+    <string name="mark_done">Segna come fatto</string>
+    <string name="mark_undone">Segna come non fatto</string>
+    <string name="week_rest">Riposo</string>
+    <string name="week_month">Mese</string>
+    <string name="nav_more">Altro</string>
+    <string name="server_on">Connesso</string>
+    <string name="server_off">Non connesso</string>
+    <string name="habit_food">Mangia bene</string>
 </resources>

@@ -395,7 +395,7 @@ private fun StepPage(
                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
             ) {
                 Box(contentAlignment = Alignment.Center) {
-                    Text(stringResource(R.string.back).removePrefix("‹ "), style = MaterialTheme.typography.titleMedium)
+                    FitText(stringResource(R.string.back).removePrefix("‹ "), Modifier.padding(horizontal = 8.dp))
                 }
             }
             Box(
@@ -404,9 +404,9 @@ private fun StepPage(
                     .clickable(onClick = ::forward),
                 Alignment.Center,
             ) {
-                Text(
+                FitText(
                     stringResource(if (index == count - 1) R.string.finish else R.string.next) + if (index == count - 1) "" else "  ›",
-                    style = MaterialTheme.typography.titleMedium, color = Color.White,
+                    Modifier.padding(horizontal = 8.dp), color = Color.White,
                 )
             }
         }
@@ -687,7 +687,7 @@ private fun DialSheet(
                     }
                 }
                 Box(Modifier.weight(1f))
-                TextButton(onClick = onDismiss) { Text(stringResource(R.string.done), color = Amber, style = MaterialTheme.typography.titleMedium) }
+                TextButton(onClick = onDismiss) { FitText(stringResource(R.string.done), color = Amber) }
             }
         }
         val figures: @Composable () -> Unit = {
@@ -729,25 +729,25 @@ private fun DialSheet(
             )
         }
         val notes: @Composable () -> Unit = {
-            val buttons: @Composable () -> Unit = {
+            val buttons: @Composable (Modifier) -> Unit = { fill ->
                 listOf(LESS to R.string.next_less, MORE to R.string.next_more).forEach { (kind, label) ->
                     val on = note(field) == kind
-                    Text(
+                    FitText(
                         stringResource(label),
-                        Modifier.clip(CircleShape)
+                        fill.clip(CircleShape)
                             .background(if (on) Red else Color.Transparent)
                             .border(1.dp, if (on) Red else colors.outlineVariant, CircleShape)
                             .clickable { onNote(field, if (on) "" else kind) }
-                            .padding(horizontal = 18.dp, vertical = if (short) 7.dp else 10.dp),
+                            .padding(horizontal = 8.dp, vertical = if (short) 7.dp else 10.dp),
                         color = if (on) Color.White else colors.onSurface,
-                        style = MaterialTheme.typography.titleMedium,
+                        textAlign = TextAlign.Center,
                     )
                 }
             }
             if (short) {
-                Column(Modifier.fillMaxWidth().padding(top = 10.dp), Arrangement.spacedBy(8.dp), Alignment.CenterHorizontally) { buttons() }
+                Column(Modifier.fillMaxWidth().padding(top = 10.dp), Arrangement.spacedBy(8.dp), Alignment.CenterHorizontally) { buttons(Modifier.fillMaxWidth()) }
             } else {
-                Row(Modifier.fillMaxWidth().padding(top = 14.dp), Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally), Alignment.CenterVertically) { buttons() }
+                Row(Modifier.fillMaxWidth().padding(top = 14.dp), Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally), Alignment.CenterVertically) { buttons(Modifier.weight(1f)) }
             }
         }
         val legend: @Composable () -> Unit = {

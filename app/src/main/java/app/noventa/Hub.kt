@@ -56,7 +56,7 @@ fun Hub(onGo: (Page) -> Unit, columns: Int, modifier: Modifier = Modifier) {
                                 Modifier.size(44.dp).clip(RoundedCornerShape(14.dp)).background(Red.copy(alpha = 0.16f)),
                                 Alignment.Center,
                             ) { Icon(painterResource(page.icon), contentDescription = null, tint = Ember) }
-                            FitLabel(stringResource(page.label))
+                            FitText(stringResource(page.label))
                         }
                     }
                 }
@@ -73,15 +73,21 @@ fun BackToHome(onBack: () -> Unit) {
     }
 }
 
-/** A one-line name that shrinks until it fits its box, never cut with an ellipsis. */
+/** One line of text that shrinks until it fits its width, never cut with an ellipsis, whatever the language. */
 @Composable
-private fun FitLabel(text: String) {
-    val base = MaterialTheme.typography.titleMedium
-    var size by remember(text) { mutableStateOf(base.fontSize) }
+fun FitText(
+    text: String,
+    modifier: Modifier = Modifier,
+    color: androidx.compose.ui.graphics.Color = androidx.compose.ui.graphics.Color.Unspecified,
+    style: androidx.compose.ui.text.TextStyle = MaterialTheme.typography.titleMedium,
+    textAlign: androidx.compose.ui.text.style.TextAlign? = null,
+    minSize: Float = 9f,
+) {
+    var size by remember(text, style.fontSize) { mutableStateOf(style.fontSize) }
     Text(
-        text,
+        text, modifier, color = color, textAlign = textAlign,
         maxLines = 1, softWrap = false,
-        style = base.copy(fontSize = size),
-        onTextLayout = { if (it.hasVisualOverflow && size.value > 9f) size = (size.value - 1f).sp },
+        style = style.copy(fontSize = size),
+        onTextLayout = { if (it.hasVisualOverflow && size.value > minSize) size = (size.value - 1f).sp },
     )
 }

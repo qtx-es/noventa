@@ -60,11 +60,10 @@ private fun HabitPill(label: String, on: Boolean, modifier: Modifier, onChange: 
         Alignment.CenterVertically,
     ) {
         if (on) Text("✓  ", color = Color.White, style = MaterialTheme.typography.titleMedium)
-        Text(
+        FitText(
             label.uppercase(),
+            Modifier.weight(1f, fill = false).padding(horizontal = 10.dp),
             color = if (on) Color.White else colors.onSurfaceVariant,
-            style = MaterialTheme.typography.titleMedium,
-            maxLines = 1,
         )
     }
 }
