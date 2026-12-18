@@ -396,17 +396,23 @@ fun CalendarScreen(
                                 ) { page ->
                                     val offset = (pager.currentPage - page) + pager.currentPageOffsetFraction
                                     val near = 1f - offset.absoluteValue.coerceIn(0f, 1f)
+                                    val night = MaterialTheme.colorScheme.background
                                     Box(
                                         Modifier.padding(top = 28.dp, bottom = 28.dp).zIndex(near)
                                             .graphicsLayer {
                                                 val scale = 0.74f + 0.26f * near
                                                 scaleX = scale
                                                 scaleY = scale
-                                                alpha = 0.5f + 0.5f * near
                                                 // The sides turn away a little and tuck in behind the centre.
                                                 rotationY = (offset * -34f).coerceIn(-50f, 50f)
                                                 translationX = offset * side.toPx() * 0.40f
                                                 cameraDistance = 14f * density.density
+                                            }
+                                            // The leaves away from the middle are dimmed, not made see-through, so the
+                                            // one behind never shows through the one in front.
+                                            .drawWithContent {
+                                                drawContent()
+                                                drawRoundRect(night.copy(alpha = 0.5f * (1f - near)), cornerRadius = CornerRadius(18.dp.toPx()))
                                             },
                                     ) {
                                         WeekPage(data, days[page], days[page] == today, side, leafHeight, onGo = { onOpen(days[page]) }) {
