@@ -23,6 +23,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -37,6 +41,14 @@ fun TrackScreen(model: TrackViewModel, date: LocalDate, workout: Workout, onClos
     val color = workoutColor(workout.id)
     val cardio = workout.id in CARDIO
     val steps = if (cardio) emptyList() else workout.steps
+    // One set at a time, or the whole session in sight; the choice is kept.
+    val prefs = remember { context.getSharedPreferences("ui", android.content.Context.MODE_PRIVATE) }
+    var focus by remember { mutableStateOf(prefs.getBoolean("focus_log", true)) }
+    fun chooseFocus(on: Boolean) { focus = on; prefs.edit().putBoolean("focus_log", on).apply() }
+    if (focus && steps.isNotEmpty()) {
+        FocusScreen(model, date, workout, onClose, onList = { chooseFocus(false) })
+        return
+    }
     fun isFilled(step: Step) =
         model.data.entry(date, setKey(workout, step.exercise, step.round)).let { it.reps.isNotBlank() || it.left.isNotBlank() }
     // Extras only count once they are done.
@@ -50,6 +62,7 @@ fun TrackScreen(model: TrackViewModel, date: LocalDate, workout: Workout, onClos
         Row(verticalAlignment = Alignment.CenterVertically) {
             TextButton(onClick = onClose) { Text("‹ " + context.workoutName(workout.id)) }
             Box(Modifier.weight(1f))
+            if (steps.isNotEmpty()) TextButton(onClick = { chooseFocus(true) }) { Text(stringResource(R.string.focus_mode)) }
             if (total > 0) Text("$filled / $total", style = MaterialTheme.typography.titleMedium)
         }
         if (total > 0) {

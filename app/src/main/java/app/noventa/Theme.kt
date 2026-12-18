@@ -22,8 +22,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.DeviceFontFamilyName
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
+import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -87,19 +88,40 @@ private val LightColors = lightColorScheme(
     outlineVariant = Color(0xFFDEDAD6),
 )
 
-private val Condensed = FontFamily(
-    Font(DeviceFontFamilyName("sans-serif-condensed"), FontWeight.Bold),
+/** Barlow Condensed for figures and headings, Inter for the rest (both SIL Open Font License). */
+val Display = FontFamily(
+    Font(R.font.barlow_condensed_bold, FontWeight.Bold),
+    Font(R.font.barlow_condensed_extrabold, FontWeight.ExtraBold),
+)
+
+@OptIn(androidx.compose.ui.text.ExperimentalTextApi::class)
+val InterFamily = FontFamily(
+    Font(R.font.inter, FontWeight.Normal, variationSettings = FontVariation.Settings(FontVariation.weight(400))),
+    Font(R.font.inter, FontWeight.Medium, variationSettings = FontVariation.Settings(FontVariation.weight(500))),
+    Font(R.font.inter, FontWeight.SemiBold, variationSettings = FontVariation.Settings(FontVariation.weight(600))),
+    Font(R.font.inter, FontWeight.Bold, variationSettings = FontVariation.Settings(FontVariation.weight(700))),
 )
 
 private fun headlines(): Typography {
     val base = Typography()
-    fun androidx.compose.ui.text.TextStyle.sporty() = copy(fontFamily = Condensed, fontWeight = FontWeight.Bold)
+    fun TextStyle.body() = copy(fontFamily = InterFamily)
+    fun TextStyle.sporty(weight: FontWeight = FontWeight.ExtraBold) = copy(fontFamily = Display, fontWeight = weight)
     return base.copy(
-        headlineLarge = base.headlineLarge.sporty().copy(fontSize = 36.sp),
-        headlineMedium = base.headlineMedium.sporty(),
-        headlineSmall = base.headlineSmall.sporty().copy(fontSize = 26.sp),
-        titleLarge = base.titleLarge.sporty(),
-        titleMedium = base.titleMedium.sporty().copy(fontSize = 19.sp),
+        displayLarge = base.displayLarge.sporty(),
+        displayMedium = base.displayMedium.sporty(),
+        displaySmall = base.displaySmall.sporty(),
+        headlineLarge = base.headlineLarge.sporty().copy(fontSize = 38.sp),
+        headlineMedium = base.headlineMedium.sporty().copy(fontSize = 32.sp),
+        headlineSmall = base.headlineSmall.sporty().copy(fontSize = 28.sp),
+        titleLarge = base.titleLarge.sporty().copy(fontSize = 24.sp),
+        titleMedium = base.titleMedium.sporty(FontWeight.Bold).copy(fontSize = 21.sp),
+        titleSmall = base.titleSmall.body(),
+        bodyLarge = base.bodyLarge.body(),
+        bodyMedium = base.bodyMedium.body(),
+        bodySmall = base.bodySmall.body(),
+        labelLarge = base.labelLarge.body(),
+        labelMedium = base.labelMedium.body(),
+        labelSmall = base.labelSmall.body(),
     )
 }
 

@@ -1,0 +1,843 @@
+package app.noventa
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.exponentialDecay
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.draggable
+import androidx.compose.foundation.gestures.rememberDraggableState
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.drawText
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import java.time.LocalDate
+import kotlin.math.PI
+import kotlin.math.abs
+import kotlin.math.cos
+import kotlin.math.max
+
+import kotlin.math.roundToInt
+import kotlin.math.sin
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlin.random.Random
+
+private val Red = Color(0xFFFF4B2B)
+private val Ember = Color(0xFFFF8F3D)
+private val Amber = Color(0xFFFFA23A)
+private val Lime = Color(0xFF9BF05A)
+private val Mint = Color(0xFF2EDC6E)
+
+/** One figure of a set that can be changed. */
+private enum class Field { RIGHT, LEFT, WEIGHT }
+
+/**
+ * A session one set at a time: a ring that shows how this set compares with the
+ * last one, the figures to adjust, and a press that has to be held to write it down.
+ */
+@Composable
+fun FocusScreen(model: TrackViewModel, date: LocalDate, workout: Workout, onClose: () -> Unit, onList: () -> Unit) {
+    val context = LocalContext.current
+    val steps = workout.steps
+    val color = workoutColor(workout.id)
+    fun filled(i: Int) = model.data.entry(date, setKey(workout, steps[i].exercise, steps[i].round)).isDone
+    var index by rememberSaveable(date.toString(), workout.id) {
+        mutableIntStateOf(steps.indices.firstOrNull { !filled(it) } ?: 0)
+    }
+    BackHandler(onBack = onClose)
+
+    Column(Modifier.fillMaxSize().padding(horizontal = 20.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            TextButton(onClick = onClose) {
+                Text("‹ " + context.workoutName(workout.id), style = MaterialTheme.typography.titleMedium)
+            }
+            Box(Modifier.weight(1f))
+            TextButton(onClick = onList) { Text(stringResource(R.string.list_mode), color = MaterialTheme.colorScheme.onSurfaceVariant) }
+            Text("${index + 1} / ${steps.size}", style = MaterialTheme.typography.headlineSmall)
+        }
+        Segments(steps.size, index, ::filled, color)
+        AnimatedContent(
+            targetState = index,
+            modifier = Modifier.weight(1f).fillMaxWidth(),
+            transitionSpec = {
+                val forward = targetState > initialState
+                (slideInHorizontally(tween(260)) { if (forward) it / 3 else -it / 3 } + fadeIn(tween(260))) togetherWith
+                    (slideOutHorizontally(tween(260)) { if (forward) -it / 3 else it / 3 } + fadeOut(tween(160)))
+            },
+            label = "step",
+        ) { at ->
+            StepPage(
+                model, date, workout, steps[at], at, steps.size,
+                onBack = { if (at > 0) index = at - 1 else onClose() },
+                onNext = {
+                    if (at < steps.size - 1) {
+                        index = at + 1
+                    } else {
+                        model.update { all -> all.withDay(date) { it.copy(done = it.done + workout.id) } }
+                        onClose()
+                    }
+                },
+            )
+        }
+    }
+}
+
+@Composable
+private fun Segments(count: Int, index: Int, filled: (Int) -> Boolean, color: Color) {
+    val track = MaterialTheme.colorScheme.surfaceVariant
+    val thin = count > 45
+    Row(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(if (thin) 1.5.dp else 3.dp)) {
+        repeat(count) { i ->
+            Box(
+                Modifier.weight(1f).height(if (thin) 5.dp else 8.dp).clip(CircleShape).background(
+                    when {
+                        filled(i) -> color
+                        i == index -> Amber.copy(alpha = 0.55f)
+                        else -> track
+                    },
+                ),
+            )
+        }
+    }
+}
+
+private fun shownDate(date: LocalDate) = date.show("dMMM")
+
+@Composable
+private fun StepPage(
+    model: TrackViewModel,
+    date: LocalDate,
+    workout: Workout,
+    step: Step,
+    index: Int,
+    count: Int,
+    onBack: () -> Unit,
+    onNext: () -> Unit,
+) {
+    val context = LocalContext.current
+    val (exercise, round) = step
+    val key = setKey(workout, exercise, round)
+    val entry = model.data.entry(date, key)
+    val last = model.data.previous(date, key)
+    val before = last?.second
+    val weight = model.data.unitSystem.weight
+    val counts = if (exercise.seconds) SECONDS else REPS
+    val weights = weights(weight)
+
+    // What is shown is a draft: nothing is written until it is held.
+    var reps by remember(key) { mutableStateOf(entry.reps.ifBlank { before?.reps?.ifBlank { null } ?: plain(counts.usual) }) }
+    var left by remember(key) { mutableStateOf(entry.left.ifBlank { before?.left?.ifBlank { null } ?: reps }) }
+    var load by remember(key) {
+        mutableStateOf(
+            weight.shown(entry.weight).ifBlank { before?.weight?.ifBlank { null }?.let(weight::shown) ?: plain(weights.usual) },
+        )
+    }
+    var sheet by remember(key) { mutableStateOf<Field?>(null) }
+    var celebrate by remember(key) { mutableStateOf(false) }
+    val haptic = LocalHapticFeedback.current
+
+    fun number(text: String) = parseNumber(text) ?: 0.0
+    fun total(r: String, l: String) = number(r) + if (exercise.sides) number(l) else 0.0
+    val repsNow = total(reps, left)
+    val repsBefore = before?.let { total(it.reps, it.left.ifBlank { it.reps }) }
+    val loadNow = number(load)
+    val loadBefore = before?.weight?.ifBlank { null }?.let { number(weight.shown(it)) }
+    val moved = if (exercise.weighted) repsNow * loadNow else repsNow
+    val movedBefore = if (before == null) null else if (exercise.weighted) repsBefore!! * (loadBefore ?: 0.0) else repsBefore
+    val day = last?.first?.let(::shownDate).orEmpty()
+
+    fun lock() {
+        val stored = entry.copy(
+            reps = reps,
+            left = if (exercise.sides) left else entry.left,
+            weight = if (exercise.weighted) weight.stored(load) else entry.weight,
+        )
+        model.update { it.withEntry(date, key, stored) }
+        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+        celebrate = true
+    }
+    LaunchedEffect(celebrate) {
+        if (celebrate) {
+            delay(950)
+            onNext()
+        }
+    }
+
+    val countLabel = stringResource(if (exercise.seconds) R.string.seconds else R.string.reps)
+    fun fieldLabel(field: Field) = when (field) {
+        Field.RIGHT -> if (exercise.sides) "$countLabel · ${context.getString(R.string.side_right)}" else countLabel
+        Field.LEFT -> "$countLabel · ${context.getString(R.string.side_left)}"
+        Field.WEIGHT -> context.getString(R.string.weight)
+    }
+    fun text(field: Field) = when (field) { Field.RIGHT -> reps; Field.LEFT -> left; Field.WEIGHT -> load }
+    fun put(field: Field, value: String) = when (field) { Field.RIGHT -> reps = value; Field.LEFT -> left = value; Field.WEIGHT -> load = value }
+    fun lastText(field: Field) = when (field) {
+        Field.RIGHT -> before?.reps?.ifBlank { null }
+        Field.LEFT -> before?.left?.ifBlank { null }
+        Field.WEIGHT -> before?.weight?.ifBlank { null }?.let(weight::shown)
+    }
+    fun scaleOf(field: Field) = if (field == Field.WEIGHT) weights else counts
+    fun unitOf(field: Field) = if (field == Field.WEIGHT) weight.symbol else if (exercise.seconds) "s" else null
+    val fields = buildList {
+        add(Field.RIGHT)
+        if (exercise.sides) add(Field.LEFT)
+        if (exercise.weighted) add(Field.WEIGHT)
+    }
+
+    val subtitle = listOfNotNull(
+        if (workout.rounds(exercise) > 1) "R${round + 1} / ${workout.rounds(exercise)}" else null,
+        if (exercise.sides) context.getString(R.string.side_right) + " / " + context.getString(R.string.side_left) else null,
+        if (exercise.seconds) countLabel else null,
+        if (exercise.optional) context.getString(R.string.optional) else null,
+    ).joinToString(" · ")
+
+    val ring: @Composable (Modifier) -> Unit = { modifier ->
+        LoadRing(
+            modifier,
+            inner = Arc(repsNow, repsBefore),
+            outer = if (exercise.weighted) Arc(loadNow, loadBefore) else null,
+        ) {
+            val shownMoved by animateFloatAsState(moved.toFloat(), tween(450), label = "moved")
+            Text(plain(shownMoved.toDouble(), 10), style = MaterialTheme.typography.displayLarge.copy(fontSize = 64.sp, lineHeight = 64.sp))
+            Text(
+                when {
+                    exercise.weighted -> stringResource(R.string.moved, weight.symbol)
+                    exercise.seconds -> stringResource(R.string.focus_total_seconds)
+                    else -> stringResource(R.string.focus_total_reps)
+                },
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            val delta = if (movedBefore == null) null else moved - movedBefore
+            Text(
+                when {
+                    delta == null -> stringResource(R.string.first_time)
+                    abs(delta) < 0.001 -> stringResource(R.string.matching, day)
+                    else -> (if (delta > 0) "▲ " else "▼ ") + stringResource(R.string.vs_date, plain(abs(delta), 10), day)
+                },
+                Modifier.padding(top = 2.dp),
+                style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
+                color = if (delta != null && delta > 0.001) Mint else MaterialTheme.colorScheme.onSurface,
+            )
+        }
+    }
+
+    val controls: @Composable () -> Unit = {
+        Text(
+            context.exerciseName(exercise.name),
+            style = MaterialTheme.typography.headlineLarge.copy(fontSize = 44.sp, lineHeight = 46.sp),
+            maxLines = 2,
+        )
+        if (subtitle.isNotEmpty()) Text(subtitle, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Spacer(Modifier.height(14.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            fields.forEach { field ->
+                ValueCard(
+                    fieldLabel(field), text(field), unitOf(field), lastText(field), scaleOf(field),
+                    Modifier.weight(1f),
+                    onOpen = { sheet = field },
+                    onChange = { put(field, it) },
+                )
+            }
+        }
+        if (before != null) {
+            val done = if (exercise.sides) "${before.reps} / ${before.left}" else before.reps
+            val lifted = if (exercise.weighted && before.weight.isNotBlank()) " × ${weight.shown(before.weight)} ${weight.symbol}" else ""
+            Box(Modifier.fillMaxWidth().padding(top = 12.dp), Alignment.Center) {
+                val dash = Amber.copy(alpha = 0.6f)
+                Text(
+                    stringResource(R.string.repeat_last, day, done + (if (exercise.seconds) " s" else "") + lifted),
+                    Modifier.clip(CircleShape)
+                        .clickable {
+                            reps = before.reps.ifBlank { reps }
+                            if (exercise.sides) left = before.left.ifBlank { reps }
+                            if (exercise.weighted) before.weight.ifBlank { null }?.let { load = weight.shown(it) }
+                        }
+                        .drawBehind {
+                            drawRoundRect(
+                                dash, cornerRadius = CornerRadius(size.height / 2),
+                                style = Stroke(1.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(8f, 8f))),
+                            )
+                        }
+                        .padding(horizontal = 18.dp, vertical = 9.dp),
+                    color = Amber,
+                    style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
+                )
+            }
+        }
+        Row(Modifier.fillMaxWidth().padding(vertical = 14.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Surface(
+                onClick = onBack,
+                modifier = Modifier.weight(0.7f).height(62.dp),
+                shape = CircleShape,
+                color = Color.Transparent,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Text(stringResource(R.string.back).removePrefix("‹ "), style = MaterialTheme.typography.titleMedium)
+                }
+            }
+            HoldToLock(stringResource(R.string.hold_to_lock), Modifier.weight(1.7f).height(62.dp), locked = celebrate, onLocked = ::lock)
+        }
+    }
+
+    Box(Modifier.fillMaxSize()) {
+        if (isLandscape()) {
+            Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(20.dp)) {
+                Box(Modifier.weight(1f).fillMaxHeight().padding(vertical = 8.dp), Alignment.Center) { ring(Modifier.fillMaxSize()) }
+                Column(Modifier.weight(1.2f).fillMaxHeight().verticalScroll(rememberScrollState()), Arrangement.Center) { controls() }
+            }
+        } else {
+            Column(Modifier.fillMaxSize()) {
+                Box(Modifier.weight(1f).fillMaxWidth().padding(top = 12.dp, bottom = 8.dp), Alignment.Center) { ring(Modifier.fillMaxSize()) }
+                controls()
+            }
+        }
+        AnimatedVisibility(
+            celebrate,
+            Modifier.align(androidx.compose.ui.BiasAlignment(0f, -0.4f)),
+            enter = scaleIn(spring(Spring.DampingRatioMediumBouncy, Spring.StiffnessMedium), initialScale = 2.2f) + fadeIn(tween(120)),
+            exit = fadeOut(tween(200)),
+        ) { Stamp(stringResource(R.string.set_logged)) }
+        if (celebrate) Confetti(Modifier.fillMaxSize())
+    }
+
+    sheet?.let { first ->
+        DialSheet(
+            fields = fields,
+            start = first,
+            label = ::fieldLabel,
+            value = ::text,
+            last = { lastText(it) },
+            unit = ::unitOf,
+            scale = ::scaleOf,
+            day = day,
+            onValue = ::put,
+            onDismiss = { sheet = null },
+        )
+    }
+}
+
+// ───────────────────────────── ring ─────────────────────────────
+
+/** [now] against [last]: how far one figure went compared with the time before. */
+private class Arc(val now: Double, val last: Double?)
+
+@Composable
+private fun LoadRing(modifier: Modifier, inner: Arc, outer: Arc?, content: @Composable () -> Unit) {
+    val track = MaterialTheme.colorScheme.surfaceVariant
+    val tick = MaterialTheme.colorScheme.onSurface
+    // The reference always fills the same part of the ring, so beating it can be seen.
+    fun scale(a: Arc) = max(a.now, a.last ?: 0.0) * 1.14
+    fun fraction(a: Arc) = if (scale(a) <= 0.0) 0f else (a.now / scale(a)).toFloat()
+    fun mark(a: Arc) = a.last?.let { if (scale(a) <= 0.0) null else (it / scale(a)).toFloat() }
+    fun beaten(a: Arc) = a.last != null && a.now > a.last + 0.001
+
+    val innerFill by animateFloatAsState(fraction(inner), tween(500), label = "inner")
+    val outerFill by animateFloatAsState(outer?.let(::fraction) ?: 0f, tween(500), label = "outer")
+    val innerA by animateColorAsState(if (beaten(inner)) Lime else Red, tween(400), label = "ia")
+    val innerB by animateColorAsState(if (beaten(inner)) Mint else Ember, tween(400), label = "ib")
+    val outerA by animateColorAsState(if (outer != null && beaten(outer)) Lime else Red, tween(400), label = "oa")
+    val outerB by animateColorAsState(if (outer != null && beaten(outer)) Mint else Ember, tween(400), label = "ob")
+    val innerMark = mark(inner)
+    val outerMark = outer?.let(::mark)
+
+    BoxWithConstraints(modifier, Alignment.Center) {
+        val side = minOf(maxWidth, maxHeight)
+        Box(Modifier.size(side), Alignment.Center) {
+            Canvas(Modifier.fillMaxSize()) {
+                val stroke = size.minDimension * 0.072f
+                val gap = stroke * 0.42f
+                val outerR = size.minDimension / 2 - stroke * 0.9f
+                val innerR = outerR - stroke - gap
+                val c = center
+
+                fun ring(r: Float, fill: Float, a: Color, b: Color, at: Float?) {
+                    val box = Size(2 * r, 2 * r)
+                    val corner = Offset(c.x - r, c.y - r)
+                    drawArc(track, -90f, 360f, false, corner, box, style = Stroke(stroke))
+                    if (fill > 0.004f) {
+                        val brush = Brush.linearGradient(listOf(a, b), Offset(size.width, 0f), Offset(0f, size.height))
+                        drawArc(brush, -90f, 360f * fill, false, corner, box, alpha = 0.16f, style = Stroke(stroke * 1.32f, cap = StrokeCap.Round))
+                        drawArc(brush, -90f, 360f * fill, false, corner, box, style = Stroke(stroke, cap = StrokeCap.Round))
+                    }
+                    if (at != null) {
+                        val angle = (-90f + 360f * at) * PI.toFloat() / 180f
+                        val from = r - stroke * 0.75f
+                        val to = r + stroke * 0.75f
+                        drawLine(
+                            tick, Offset(c.x + from * cos(angle), c.y + from * sin(angle)),
+                            Offset(c.x + to * cos(angle), c.y + to * sin(angle)), 3.dp.toPx(), StrokeCap.Round,
+                        )
+                    }
+                }
+                if (outer != null) {
+                    ring(outerR, outerFill, outerA, outerB, outerMark)
+                    ring(innerR, innerFill, innerA, innerB, innerMark)
+                } else {
+                    ring(outerR, innerFill, innerA, innerB, innerMark)
+                }
+            }
+            Column(Modifier.padding(horizontal = side * 0.22f), Arrangement.Center, Alignment.CenterHorizontally) { content() }
+        }
+    }
+}
+
+// ───────────────────────────── cards ─────────────────────────────
+
+/** The neighbour of [now] on [scale], one step up or down. */
+private fun neighbour(scale: Scale, now: Double?, up: Boolean): Double? {
+    val values = scale.values
+    val at = now ?: return scale.usual
+    return if (up) values.firstOrNull { it > at + 1e-9 } else values.lastOrNull { it < at - 1e-9 }
+}
+
+@Composable
+private fun ValueCard(
+    label: String,
+    value: String,
+    unit: String?,
+    last: String?,
+    scale: Scale,
+    modifier: Modifier,
+    onOpen: () -> Unit,
+    onChange: (String) -> Unit,
+) {
+    val colors = MaterialTheme.colorScheme
+    val now = parseNumber(value)
+    val before = last?.let(::parseNumber)
+    val delta = if (now != null && before != null) now - before else null
+    Surface(
+        onClick = onOpen,
+        modifier = modifier,
+        shape = RoundedCornerShape(26.dp),
+        color = colors.surfaceContainerHigh,
+        border = BorderStroke(1.dp, colors.outlineVariant.copy(alpha = 0.6f)),
+    ) {
+        Column(Modifier.padding(start = 16.dp, end = 12.dp, top = 12.dp, bottom = 12.dp)) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text(label, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant, maxLines = 1)
+                if (delta != null && abs(delta) > 0.001) {
+                    Text(
+                        (if (delta > 0) "+" else "−") + plain(abs(delta)),
+                        Modifier.clip(CircleShape)
+                            .background((if (delta > 0) Mint else Ember).copy(alpha = 0.16f))
+                            .padding(horizontal = 9.dp, vertical = 2.dp),
+                        color = if (delta > 0) Mint else Ember,
+                        style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Bold),
+                    )
+                }
+            }
+            Row(verticalAlignment = Alignment.Bottom) {
+                Text(
+                    value.ifBlank { "—" },
+                    style = MaterialTheme.typography.displayLarge.copy(fontSize = 52.sp, lineHeight = 54.sp),
+                    maxLines = 1,
+                )
+                if (unit != null) {
+                    Text(
+                        unit, Modifier.padding(start = 3.dp, bottom = 8.dp),
+                        style = MaterialTheme.typography.titleMedium, color = colors.onSurfaceVariant,
+                    )
+                }
+            }
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    if (last != null) stringResource(R.string.last_short, last + (unit?.let { " $it" } ?: "")) else "",
+                    Modifier.weight(1f),
+                    style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant, maxLines = 1,
+                )
+                RoundStep("−") { neighbour(scale, now, up = false)?.let { onChange(plain(it)) } }
+                Spacer(Modifier.width(6.dp))
+                RoundStep("+") { neighbour(scale, now, up = true)?.let { onChange(plain(it)) } }
+            }
+        }
+    }
+}
+
+@Composable
+private fun RoundStep(sign: String, onClick: () -> Unit) {
+    val haptic = LocalHapticFeedback.current
+    Surface(
+        onClick = { haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove); onClick() },
+        modifier = Modifier.size(34.dp),
+        shape = CircleShape,
+        color = MaterialTheme.colorScheme.surfaceVariant,
+        border = BorderStroke(1.dp, Red.copy(alpha = 0.5f)),
+    ) { Box(contentAlignment = Alignment.Center) { Text(sign, style = MaterialTheme.typography.titleLarge, color = Ember) } }
+}
+
+// ───────────────────────────── hold to lock ─────────────────────────────
+
+@Composable
+private fun HoldToLock(label: String, modifier: Modifier, locked: Boolean, onLocked: () -> Unit) {
+    val progress = remember { Animatable(0f) }
+    val scope = rememberCoroutineScope()
+    val haptic = LocalHapticFeedback.current
+    val full = locked || progress.value >= 1f
+    Box(
+        modifier
+            .clip(CircleShape)
+            .background(Red.copy(alpha = 0.14f))
+            .drawBehind {
+                drawRoundRect(Red, cornerRadius = CornerRadius(size.height / 2), style = Stroke(1.5.dp.toPx()))
+            }
+            .semantics { onClick(label) { onLocked(); true } }
+            .pointerInput(locked) {
+                if (locked) return@pointerInput
+                detectTapGestures(onPress = {
+                    val hold = scope.launch {
+                        progress.animateTo(1f, tween(650, easing = LinearEasing))
+                        onLocked()
+                    }
+                    var ticks = 0
+                    val buzz = scope.launch {
+                        while (true) {
+                            delay(130)
+                            if (++ticks < 5) haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        }
+                    }
+                    tryAwaitRelease()
+                    buzz.cancel()
+                    if (progress.value < 1f) {
+                        hold.cancel()
+                        scope.launch { progress.animateTo(0f, tween(220)) }
+                    }
+                })
+            },
+        Alignment.Center,
+    ) {
+        Box(
+            Modifier.fillMaxHeight().fillMaxWidth(if (full) 1f else progress.value)
+                .align(Alignment.CenterStart)
+                .background(Brush.horizontalGradient(listOf(Red, Ember))),
+        )
+        Text(label, style = MaterialTheme.typography.titleMedium, color = Color.White)
+    }
+}
+
+// ───────────────────────────── celebration ─────────────────────────────
+
+@Composable
+private fun Stamp(text: String) {
+    Text(
+        "$text ✓",
+        Modifier.graphicsLayer { rotationZ = -6f }
+            .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.85f), RoundedCornerShape(16.dp))
+            .border(3.dp, Mint, RoundedCornerShape(16.dp))
+            .padding(horizontal = 24.dp, vertical = 12.dp),
+        color = Mint,
+        style = MaterialTheme.typography.displayLarge.copy(fontSize = 46.sp, lineHeight = 50.sp),
+    )
+}
+
+private class Piece(val x: Float, val vx: Float, val vy: Float, val spin: Float, val turn: Float, val color: Color, val w: Float, val h: Float)
+
+@Composable
+private fun Confetti(modifier: Modifier) {
+    val pieces = remember {
+        val random = Random(7)
+        val colors = listOf(Red, Ember, Amber, Mint, Color.White)
+        List(70) {
+            Piece(
+                x = 0.25f + random.nextFloat() * 0.5f,
+                vx = (random.nextFloat() - 0.5f) * 700f,
+                vy = -(500f + random.nextFloat() * 800f),
+                spin = (random.nextFloat() - 0.5f) * 900f,
+                turn = random.nextFloat() * 360f,
+                color = colors[random.nextInt(colors.size)],
+                w = 6f + random.nextFloat() * 6f,
+                h = 10f + random.nextFloat() * 8f,
+            )
+        }
+    }
+    val time = remember { Animatable(0f) }
+    LaunchedEffect(Unit) { time.animateTo(1.6f, tween(1600, easing = LinearEasing)) }
+    Canvas(modifier) {
+        val t = time.value
+        val d = density
+        pieces.forEach { p ->
+            val x = size.width * p.x + p.vx * d * t
+            val y = size.height * 0.92f + (p.vy * t + 0.5f * 1500f * t * t) * d
+            val fade = (1.6f - t).coerceIn(0f, 0.5f) * 2f
+            rotate(p.turn + p.spin * t, Offset(x, y)) {
+                drawRect(p.color.copy(alpha = fade), Offset(x - p.w * d / 2, y - p.h * d / 2), Size(p.w * d, p.h * d))
+            }
+        }
+    }
+}
+
+// ───────────────────────────── the dial ─────────────────────────────
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun DialSheet(
+    fields: List<Field>,
+    start: Field,
+    label: (Field) -> String,
+    value: (Field) -> String,
+    last: (Field) -> String?,
+    unit: (Field) -> String?,
+    scale: (Field) -> Scale,
+    day: String,
+    onValue: (Field, String) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val colors = MaterialTheme.colorScheme
+    var field by remember { mutableStateOf(start) }
+    val now = parseNumber(value(field))
+    val before = last(field)?.let(::parseNumber)
+    val delta = if (now != null && before != null) now - before else null
+    val container = colors.surfaceContainer
+    val context = LocalContext.current
+    fun tab(f: Field) = when (f) {
+        Field.RIGHT -> if (Field.LEFT in fields) context.getString(R.string.side_right) else label(f)
+        Field.LEFT -> context.getString(R.string.side_left)
+        Field.WEIGHT -> label(f)
+    }
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        containerColor = container,
+    ) {
+        Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Row(Modifier.clip(CircleShape).background(colors.surface).padding(4.dp)) {
+                    fields.forEach { f ->
+                        val on = f == field
+                        Text(
+                            tab(f),
+                            Modifier.clip(CircleShape).background(if (on) Red else Color.Transparent)
+                                .clickable { field = f }.padding(horizontal = 18.dp, vertical = 9.dp),
+                            color = if (on) Color.White else colors.onSurfaceVariant,
+                            style = MaterialTheme.typography.titleMedium,
+                        )
+                    }
+                }
+                Box(Modifier.weight(1f))
+                TextButton(onClick = onDismiss) { Text(stringResource(R.string.done), color = Amber, style = MaterialTheme.typography.titleMedium) }
+            }
+            Row(Modifier.fillMaxWidth().padding(top = 8.dp), Arrangement.Center, Alignment.Bottom) {
+                Text(
+                    value(field).ifBlank { "—" },
+                    style = MaterialTheme.typography.displayLarge.copy(fontSize = 96.sp, lineHeight = 98.sp),
+                )
+                unit(field)?.let {
+                    Text(it, Modifier.padding(start = 6.dp, bottom = 14.dp), style = MaterialTheme.typography.titleLarge, color = colors.onSurfaceVariant)
+                }
+            }
+            Box(Modifier.fillMaxWidth(), Alignment.Center) {
+                val up = delta != null && delta > 0.001
+                val down = delta != null && delta < -0.001
+                Text(
+                    when {
+                        delta == null -> stringResource(R.string.first_time)
+                        up -> "▲ " + stringResource(R.string.vs_date, plain(delta!!), day)
+                        down -> "▼ " + stringResource(R.string.vs_date, plain(-delta!!), day)
+                        else -> stringResource(R.string.same_as, day)
+                    },
+                    Modifier.clip(CircleShape)
+                        .background((if (up) Mint else if (down) Ember else colors.onSurfaceVariant).copy(alpha = 0.14f))
+                        .padding(horizontal = 16.dp, vertical = 6.dp),
+                    color = if (up) Mint else if (down) Ember else colors.onSurfaceVariant,
+                    style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
+                )
+            }
+            Text(
+                stringResource(R.string.spin_hint),
+                Modifier.fillMaxWidth().padding(top = 12.dp), textAlign = TextAlign.Center,
+                style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant,
+            )
+            Row(Modifier.fillMaxWidth().padding(top = 8.dp), Arrangement.End, Alignment.CenterVertically) {
+                Box(Modifier.size(7.dp).clip(CircleShape).background(Amber))
+                Text(
+                    stringResource(R.string.last_session), Modifier.padding(start = 6.dp),
+                    style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant,
+                )
+            }
+            androidx.compose.runtime.key(field) {
+                Dial(scale(field).values, now, before, container) { onValue(field, plain(it)) }
+            }
+        }
+    }
+}
+
+/** A half wheel of figures turned with the thumb; it coasts when flicked and always stops on one. */
+@Composable
+private fun Dial(values: List<Double>, start: Double?, last: Double?, hole: Color, onValue: (Double) -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    val all = remember(values, start, last) { (values + listOfNotNull(start, last)).distinct().sorted() }
+    fun place(of: Double) = all.indices.minBy { abs(all[it] - of) }
+    val stepPx = with(androidx.compose.ui.platform.LocalDensity.current) { 58.dp.toPx() }
+    val pos = remember { Animatable(place(start ?: all[all.size / 2]).toFloat()).also { it.updateBounds(0f, (all.size - 1).toFloat()) } }
+    val scope = rememberCoroutineScope()
+    val haptic = LocalHapticFeedback.current
+    val measurer = rememberTextMeasurer()
+    val lastIndex = last?.let(::place)
+
+    LaunchedEffect(all) {
+        var seen = pos.value.roundToInt()
+        snapshotFlow { pos.value.roundToInt() }.collect {
+            if (it != seen) {
+                seen = it
+                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                onValue(all[it.coerceIn(all.indices)])
+            }
+        }
+    }
+
+    val ink = colors.onSurface
+    val dim = colors.onSurfaceVariant
+    val band = colors.surfaceContainerHighest
+    Canvas(
+        Modifier.fillMaxWidth().height(240.dp)
+            .draggable(
+                orientation = Orientation.Horizontal,
+                state = rememberDraggableState { dx -> scope.launch { pos.snapTo((pos.value - dx / stepPx)) } },
+                onDragStarted = { scope.launch { pos.stop() } },
+                onDragStopped = { v ->
+                    scope.launch {
+                        pos.animateDecay(-v / stepPx, exponentialDecay(frictionMultiplier = 1.5f))
+                        pos.animateTo(pos.value.roundToInt().toFloat(), spring(stiffness = Spring.StiffnessMedium))
+                    }
+                },
+            ),
+    ) {
+        val top = 56.dp.toPx()
+        val radius = size.width * 0.78f
+        val bandWidth = 88.dp.toPx()
+        val c = Offset(size.width / 2, top + radius)
+        val labelR = radius - bandWidth * 0.5f
+        val step = stepPx / labelR
+
+        drawCircle(band, radius, c)
+        drawCircle(Brush.radialGradient(listOf(Color.Transparent, Red.copy(alpha = 0.10f)), c, radius), radius, c)
+        drawCircle(hole, radius - bandWidth, c)
+
+        // The place that is read.
+        val boxW = 76.dp.toPx()
+        val boxH = 54.dp.toPx()
+        drawRoundRect(
+            Color.Black.copy(alpha = 0.35f), Offset(c.x - boxW / 2, c.y - labelR - boxH / 2), Size(boxW, boxH), CornerRadius(14.dp.toPx()),
+        )
+        drawRoundRect(
+            Red, Offset(c.x - boxW / 2, c.y - labelR - boxH / 2), Size(boxW, boxH), CornerRadius(14.dp.toPx()),
+            style = Stroke(1.5.dp.toPx()),
+        )
+        val pointer = Path().apply {
+            moveTo(c.x - 11.dp.toPx(), top - 34.dp.toPx())
+            lineTo(c.x + 11.dp.toPx(), top - 34.dp.toPx())
+            lineTo(c.x, top - 20.dp.toPx())
+            close()
+        }
+        drawPath(pointer, Red)
+
+        for (i in all.indices) {
+            val d = i - pos.value
+            if (abs(d) > 3.9f) continue
+            val a = d * step
+            val dir = Offset(sin(a), -cos(a))
+            val deg = a * 180f / PI.toFloat()
+            // Tick on the rim.
+            drawLine(
+                (if (abs(d) < 0.5f) Red else dim.copy(alpha = 0.55f)),
+                c + dir * (radius - 6.dp.toPx()), c + dir * (radius - (if (abs(d) < 0.5f) 20 else 14).dp.toPx()),
+                (if (abs(d) < 0.5f) 3 else 2).dp.toPx(), StrokeCap.Round,
+            )
+            if (i == lastIndex) drawCircle(Amber, 4.dp.toPx(), c + dir * (radius - 26.dp.toPx()))
+            val near = (1f - abs(d)).coerceIn(0f, 1f)
+            val text = plain(all[i])
+            val layout = measurer.measure(
+                text,
+                TextStyle(
+                    fontFamily = Display, fontWeight = FontWeight.ExtraBold,
+                    fontSize = (19f + 9f * near).sp,
+                    color = (if (near > 0.5f) ink else dim).copy(alpha = (1f - 0.17f * abs(d)).coerceIn(0.1f, 1f)),
+                ),
+            )
+            val at = c + dir * labelR
+            rotate(deg, at) {
+                drawText(layout, topLeft = Offset(at.x - layout.size.width / 2f, at.y - layout.size.height / 2f))
+            }
+        }
+    }
+}

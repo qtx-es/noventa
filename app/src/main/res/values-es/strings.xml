@@ -230,4 +230,19 @@
     <string name="level_high">Alto</string>
     <string name="rename">Renombrar</string>
     <string name="streak_training">Racha entrenando</string>
+    <string name="focus_mode">Enfoque</string>
+    <string name="list_mode">Lista</string>
+    <string name="hold_to_lock">Mantén para fijarlo</string>
+    <string name="set_logged">Serie anotada</string>
+    <string name="repeat_last">Repetir %1$s · %2$s</string>
+    <string name="moved">%1$s movidos</string>
+    <string name="matching">igualando el %1$s</string>
+    <string name="first_time">primera vez</string>
+    <string name="vs_date">%1$s frente al %2$s</string>
+    <string name="same_as">Igual que el %1$s</string>
+    <string name="spin_hint">Gira con el pulgar · lanza para que siga</string>
+    <string name="last_session">última sesión</string>
+    <string name="last_short">última %1$s</string>
+    <string name="focus_total_reps">repeticiones en total</string>
+    <string name="focus_total_seconds">segundos en total</string>
 </resources>
