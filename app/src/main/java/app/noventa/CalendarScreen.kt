@@ -1047,8 +1047,12 @@ private fun rememberClock(active: Boolean): State<Float> {
 }
 
 private fun noise(i: Int, salt: Int = 0): Float {
-    val x = sin((i * 12.9898f + salt * 78.233f).toDouble()) * 43758.5453
-    return (x - kotlin.math.floor(x)).toFloat()
+    var x = i * 374761393 + salt * 668265263
+    x = (x xor (x ushr 13)) * 1274126177
+    x = x xor (x ushr 16)
+    x = (x xor (x ushr 11)) * -1640531535
+    x = x xor (x ushr 15)
+    return (x and 0xFFFFFF) / 16777216f
 }
 
 /** A day off: a pale sky, a few clouds drifting across the top and slow beams of light swaying down from above. */
@@ -1216,21 +1220,21 @@ private fun DrawScope.drawFire(t: Float) {
 /** Flames along the line y = 0 from x = 0 to [len], growing towards negative y; [unit] sets their size. */
 private fun DrawScope.drawFlameRow(t: Float, len: Float, unit: Float, edge: Int) {
     val tau = 2f * PI.toFloat()
-    val rates = floatArrayOf(1.5f, 2f, 2.5f, 3f, 4f)
     // The heat above it.
     drawRect(Brush.verticalGradient(listOf(Color.Transparent, Color(0xFFFF5A1A).copy(alpha = 0.08f), Color(0xFFFF3A10).copy(alpha = 0.2f)), -unit * 0.1f, 0f), Offset(0f, -unit * 0.1f), Size(len, unit * 0.1f))
     val n = (len / (size.width / 12f)).roundToInt().coerceAtLeast(6)
     // Back to front: wide dark-red tongues first, the bright cores on top.
     for (layer in 0 until 3) {
         for (i in 0 until n) {
-            val a = rates[i % 5]
-            val b = rates[(i * 2 + 1) % 5]
-            val ph = noise(i, 21 + edge * 7) * tau
+            // Every tongue has its own speeds, in whole cycles of the twenty-second loop, and its own phase.
+            val a = 1f + 0.05f * (noise(i, 31 + edge * 101) * 60f).toInt()
+            val b = 1.5f + 0.05f * (noise(i, 32 + edge * 101) * 70f).toInt()
+            val ph = noise(i, 21 + edge * 101) * tau
             val leap = 1f + 0.26f * sin(tau * t * a + ph) + 0.12f * sin(tau * t * b + ph * 2f)
-            val base = (0.022f + 0.016f * noise(i, 22 + edge * 7)) * unit * leap
-            val cx = len * (i + 0.5f + 0.5f * (noise(i, 23 + edge * 7) - 0.5f)) / n
-            val half = len / n * (0.78f + 0.3f * noise(i, 24 + edge * 7))
-            val lean = sin(tau * t * 1.5f + ph) * half * 0.7f
+            val base = (0.022f + 0.016f * noise(i, 22 + edge * 101)) * unit * leap
+            val cx = len * (i + 0.5f + 0.5f * (noise(i, 23 + edge * 101) - 0.5f)) / n
+            val half = len / n * (0.78f + 0.3f * noise(i, 24 + edge * 101))
+            val lean = sin(tau * t * (0.8f + 0.05f * (noise(i, 33 + edge * 101) * 30f).toInt()) + ph * 1.7f) * half * 0.7f
             val scaleH = floatArrayOf(1f, 0.68f, 0.38f)[layer]
             val scaleW = floatArrayOf(1f, 0.66f, 0.38f)[layer]
             val fh = base * scaleH
