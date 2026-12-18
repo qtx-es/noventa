@@ -248,4 +248,5 @@
     <string name="next_more">▲ Más la próxima vez</string>
     <string name="asked_more">la última vez pediste más</string>
     <string name="asked_less">la última vez pediste menos</string>
+    <string name="focus_animation">Animación</string>
 </resources>

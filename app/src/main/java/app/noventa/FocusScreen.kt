@@ -80,6 +80,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
@@ -120,6 +121,9 @@ fun FocusScreen(model: TrackViewModel, date: LocalDate, workout: Workout, onClos
     val steps = workout.steps
     val color = workoutColor(workout.id)
     fun filled(i: Int) = model.data.entry(date, setKey(workout, steps[i].exercise, steps[i].round)).isDone
+    // The figure moving inside the ring, on or off for every set.
+    val prefs = remember { context.getSharedPreferences("ui", android.content.Context.MODE_PRIVATE) }
+    var animated by remember { mutableStateOf(prefs.getBoolean("focus_anim", true)) }
     var index by rememberSaveable(date.toString(), workout.id) {
         mutableIntStateOf(steps.indices.firstOrNull { !filled(it) } ?: 0)
     }
@@ -147,6 +151,8 @@ fun FocusScreen(model: TrackViewModel, date: LocalDate, workout: Workout, onClos
         ) { at ->
             StepPage(
                 model, date, workout, steps[at], at, steps.size,
+                animated = animated,
+                onAnimated = { animated = it; prefs.edit().putBoolean("focus_anim", it).apply() },
                 onBack = { if (at > 0) index = at - 1 else onClose() },
                 onNext = {
                     if (at < steps.size - 1) {
@@ -190,6 +196,8 @@ private fun StepPage(
     step: Step,
     index: Int,
     count: Int,
+    animated: Boolean,
+    onAnimated: (Boolean) -> Unit,
     onBack: () -> Unit,
     onNext: () -> Unit,
 ) {
@@ -282,34 +290,52 @@ private fun StepPage(
         if (exercise.optional) context.getString(R.string.optional) else null,
     ).joinToString(" · ")
 
+    val figure: (@Composable (Modifier) -> Unit)? = if (animated && hasFigure(exercise.name)) {
+        { m -> if (exercise.name in SCENES) ExerciseFigure3D(exercise.name, workoutColor(workout.id), m) else ExerciseFigure(exercise.name, workoutColor(workout.id), m) }
+    } else null
+
     val ring: @Composable (Modifier) -> Unit = { modifier ->
-        LoadRing(
-            modifier,
-            inner = Arc(repsNow, repsBefore),
-            outer = if (exercise.weighted) Arc(loadNow, loadBefore) else null,
-        ) {
-            val shownMoved by animateFloatAsState(moved.toFloat(), tween(450), label = "moved")
-            Text(plain(shownMoved.toDouble(), 10), style = MaterialTheme.typography.displayLarge.copy(fontSize = 64.sp, lineHeight = 64.sp))
-            Text(
-                when {
+        Box(modifier) {
+            LoadRing(
+                Modifier.fillMaxSize(),
+                inner = Arc(repsNow, repsBefore),
+                outer = if (exercise.weighted) Arc(loadNow, loadBefore) else null,
+                figure = figure,
+            ) { compact ->
+                val shownMoved by animateFloatAsState(moved.toFloat(), tween(450), label = "moved")
+                val delta = if (movedBefore == null) null else moved - movedBefore
+                val number = plain(shownMoved.toDouble(), 10)
+                val unitText = when {
                     exercise.weighted -> stringResource(R.string.moved, weight.symbol)
                     exercise.seconds -> stringResource(R.string.focus_total_seconds)
                     else -> stringResource(R.string.focus_total_reps)
-                },
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            val delta = if (movedBefore == null) null else moved - movedBefore
-            Text(
-                when {
+                }
+                val deltaText = when {
                     delta == null -> stringResource(R.string.first_time)
                     abs(delta) < 0.001 -> stringResource(R.string.matching, day)
                     else -> (if (delta > 0) "▲ " else "▼ ") + stringResource(R.string.vs_date, plain(abs(delta), 10), day)
-                },
-                Modifier.padding(top = 2.dp),
-                style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
-                color = if (delta != null && delta > 0.001) Mint else MaterialTheme.colorScheme.onSurface,
-            )
+                }
+                val deltaColor = if (delta != null && delta > 0.001) Mint else MaterialTheme.colorScheme.onSurface
+                if (compact) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(number, style = MaterialTheme.typography.displayLarge.copy(fontSize = 40.sp, lineHeight = 40.sp))
+                        Column {
+                            Text(unitText, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+                            Text(deltaText, style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold), color = deltaColor, maxLines = 1)
+                        }
+                    }
+                } else {
+                    Text(number, style = MaterialTheme.typography.displayLarge.copy(fontSize = 64.sp, lineHeight = 64.sp))
+                    Text(unitText, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(
+                        deltaText, Modifier.padding(top = 2.dp),
+                        style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold), color = deltaColor,
+                    )
+                }
+            }
+            if (hasFigure(exercise.name)) {
+                AnimationToggle(animated, stringResource(R.string.focus_animation), Modifier.align(Alignment.TopEnd), onAnimated)
+            }
         }
     }
 
@@ -392,7 +418,13 @@ private fun StepPage(
 private class Arc(val now: Double, val last: Double?)
 
 @Composable
-private fun LoadRing(modifier: Modifier, inner: Arc, outer: Arc?, content: @Composable () -> Unit) {
+private fun LoadRing(
+    modifier: Modifier,
+    inner: Arc,
+    outer: Arc?,
+    figure: (@Composable (Modifier) -> Unit)?,
+    content: @Composable (compact: Boolean) -> Unit,
+) {
     val track = MaterialTheme.colorScheme.surfaceVariant
     val tick = MaterialTheme.colorScheme.onSurface
     // The reference always fills the same part of the ring, so beating it can be seen.
@@ -446,7 +478,16 @@ private fun LoadRing(modifier: Modifier, inner: Arc, outer: Arc?, content: @Comp
                     ring(outerR, innerFill, innerA, innerB, innerMark)
                 }
             }
-            Column(Modifier.padding(horizontal = side * 0.22f), Arrangement.Center, Alignment.CenterHorizontally) { content() }
+            if (figure != null) {
+                // The figure moves inside the ring, with the figures squeezed under it.
+                val d = side * (if (outer != null) 0.544f else 0.748f)
+                Column(Modifier.size(d).clip(CircleShape), Arrangement.Center, Alignment.CenterHorizontally) {
+                    figure(Modifier.weight(1f).fillMaxWidth())
+                    Box(Modifier.padding(bottom = d * 0.1f)) { content(true) }
+                }
+            } else {
+                Column(Modifier.padding(horizontal = side * 0.22f), Arrangement.Center, Alignment.CenterHorizontally) { content(false) }
+            }
         }
     }
 }
@@ -515,6 +556,22 @@ private fun ValueCard(
                     )
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun AnimationToggle(on: Boolean, description: String, modifier: Modifier, onChange: (Boolean) -> Unit) {
+    val haptic = LocalHapticFeedback.current
+    Surface(
+        onClick = { haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove); onChange(!on) },
+        modifier = modifier.size(46.dp).semantics { contentDescription = description },
+        shape = CircleShape,
+        color = if (on) Red else MaterialTheme.colorScheme.surfaceVariant,
+        border = BorderStroke(1.dp, if (on) Red else MaterialTheme.colorScheme.outline),
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            Text("3D", style = MaterialTheme.typography.titleMedium, color = if (on) Color.White else MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }
