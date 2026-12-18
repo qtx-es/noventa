@@ -25,6 +25,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.foundation.layout.Arrangement
@@ -41,6 +42,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
@@ -114,6 +116,7 @@ import androidx.compose.foundation.pager.rememberPagerState
 import kotlinx.coroutines.delay
 import kotlin.random.Random
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.asImageBitmap
@@ -130,8 +133,55 @@ internal val Mint = Color(0xFF2EDC6E)
 /** One figure of a set that can be changed. */
 private enum class Field { RIGHT, LEFT, WEIGHT }
 
+/** A drag that brings the sheet out: it starts, follows, ends. */
+private interface Pull {
+    fun begin()
+    fun drag(dy: Float)
+    fun end()
+}
+
 /** The screen behind, kept as a live picture so that a sheet in a window of its own can frost it. */
 private val LocalBackdrop = androidx.compose.runtime.staticCompositionLocalOf<androidx.compose.ui.graphics.layer.GraphicsLayer?> { null }
+
+/**
+ * The dial sheet is a layer of the screen itself, not a window: a finger dragging up from the figures brings it out as it
+ * goes, and past a point it comes out whole. The page in the middle hands over what goes in it.
+ */
+private class SheetPortal(private val scope: kotlinx.coroutines.CoroutineScope) {
+    var content by mutableStateOf<(@Composable (Field) -> Unit)?>(null)
+    var start by mutableStateOf(Field.RIGHT)
+    val reveal = Animatable(0f)
+    var height by androidx.compose.runtime.mutableFloatStateOf(1000f)
+    var backdropAt by mutableStateOf(Offset.Zero)
+    private var shown = 0f
+
+    fun open(field: Field = start) {
+        start = field
+        shown = 1f
+        scope.launch { reveal.animateTo(1f, spring(dampingRatio = 0.9f, stiffness = 380f)) }
+    }
+    fun close() {
+        shown = 0f
+        scope.launch { reveal.animateTo(0f, tween(240, easing = androidx.compose.animation.core.FastOutSlowInEasing)) }
+    }
+    /** A finger has gone down to pull it out from [field]. */
+    fun begin(field: Field) {
+        start = field
+        shown = reveal.value.coerceAtLeast(0.002f)
+        val at = shown
+        scope.launch { reveal.snapTo(at) }
+    }
+    /** Follows the finger: [dy] is how far it moved down, so up brings the sheet out. */
+    fun drag(dy: Float) {
+        shown = (shown - dy / height).coerceIn(0.002f, 1f)
+        val at = shown
+        scope.launch { reveal.snapTo(at) }
+    }
+    /** Let go: out whole past [point], else back in. */
+    fun release(point: Float) { if (shown > point) open() else close() }
+}
+
+private val LocalSheetPortal = androidx.compose.runtime.staticCompositionLocalOf<SheetPortal?> { null }
 
 /** Fine grain, tiled: a small square of grey specks. */
 private val NOISE: androidx.compose.ui.graphics.ShaderBrush by lazy {
@@ -205,10 +255,11 @@ fun FocusScreen(model: TrackViewModel, date: LocalDate, workout: Workout, onClos
     }
 
     val backdrop = androidx.compose.ui.graphics.rememberGraphicsLayer()
-    androidx.compose.runtime.CompositionLocalProvider(LocalBackdrop provides backdrop) {
+    val portal = remember { SheetPortal(scope) }
+    androidx.compose.runtime.CompositionLocalProvider(LocalBackdrop provides backdrop, LocalSheetPortal provides portal) {
     Box(Modifier.fillMaxSize()) {
     Column(
-        Modifier.fillMaxSize().drawWithContent {
+        Modifier.fillMaxSize().onGloballyPositioned { portal.backdropAt = it.positionInWindow() }.drawWithContent {
             backdrop.record(androidx.compose.ui.unit.IntSize(size.width.toInt(), size.height.toInt())) { this@drawWithContent.drawContent() }
             drawLayer(backdrop)
         },
@@ -262,7 +313,37 @@ fun FocusScreen(model: TrackViewModel, date: LocalDate, workout: Workout, onClos
         )
     }
     ConfettiBurst(burst, Modifier.fillMaxSize())
+    SheetLayer(portal)
     }
+    }
+}
+
+/** The sheet, over everything: dimming the screen as it comes out, taken back by a tap outside, by back, or by dragging it down. */
+@Composable
+private fun SheetLayer(portal: SheetPortal) {
+    val reveal = portal.reveal.value
+    val content = portal.content
+    if (reveal <= 0.001f || content == null) return
+    BackHandler { portal.close() }
+    // The wheel runs on to the edge of the screen, under the navigation bar, so the layer is made that much taller.
+    val bar = androidx.compose.foundation.layout.WindowInsets.navigationBars.getBottom(androidx.compose.ui.platform.LocalDensity.current)
+    val bartop = androidx.compose.foundation.layout.WindowInsets.statusBars.getTop(androidx.compose.ui.platform.LocalDensity.current)
+    Box(
+        Modifier.fillMaxSize().layout { measurable, constraints ->
+            val taller = measurable.measure(androidx.compose.ui.unit.Constraints.fixed(constraints.maxWidth, constraints.maxHeight + bar + bartop))
+            layout(constraints.maxWidth, constraints.maxHeight) { taller.place(0, -bartop) }
+        },
+    ) {
+        Box(
+            Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.32f * reveal))
+                .pointerInput(Unit) { detectTapGestures { portal.close() } },
+        )
+        Box(Modifier.fillMaxSize(), Alignment.BottomCenter) {
+            Box(
+                Modifier.onSizeChanged { portal.height = it.height.toFloat() }
+                    .graphicsLayer { translationY = (1f - portal.reveal.value) * size.height },
+            ) { content(portal.start) }
+        }
     }
 }
 
@@ -402,7 +483,7 @@ private fun StepPage(
     // What to ask of the next time: more or less, on the reps (both sides) and on the weight.
     var repsNote by remember(key, entry.isDone) { mutableStateOf(entry.repsNext) }
     var weightNote by remember(key, entry.isDone) { mutableStateOf(entry.weightNext) }
-    var sheet by remember(key) { mutableStateOf<Field?>(null) }
+    val portal = LocalSheetPortal.current
     val haptic = LocalHapticFeedback.current
 
     fun number(text: String) = parseNumber(text) ?: 0.0
@@ -550,7 +631,12 @@ private fun StepPage(
                     fieldLabel(field), text(field), unitOf(field), lastText(field), noteOf(field),
                     Modifier.weight(1f),
                     enabled = !entry.isDone,
-                    onOpen = { sheet = field },
+                    onPull = if (portal == null) null else object : Pull {
+                        override fun begin() = portal.begin(field)
+                        override fun drag(dy: Float) = portal.drag(dy)
+                        override fun end() = portal.release(0.25f)
+                    },
+                    onOpen = { portal?.open(field) },
                 )
             }
         }
@@ -572,22 +658,27 @@ private fun StepPage(
         }
     }
 
-    sheet?.let { first ->
-        DialSheet(
-            fields = fields,
-            start = first,
-            label = ::fieldLabel,
-            value = ::text,
-            last = { lastText(it) },
-            unit = ::unitOf,
-            scale = ::scaleOf,
-            note = ::noteOf,
-            asked = ::askedOf,
-            onNote = ::setNote,
-            day = day,
-            onValue = ::put,
-            onDismiss = { sheet = null },
-        )
+    // The page in the middle hands the portal its dial: the sheet shows it, out of any window.
+    androidx.compose.runtime.SideEffect {
+        if (current && portal != null) {
+            portal.content = { first ->
+                DialSheet(
+                    fields = fields,
+                    start = first,
+                    label = ::fieldLabel,
+                    value = ::text,
+                    last = { lastText(it) },
+                    unit = ::unitOf,
+                    scale = ::scaleOf,
+                    note = ::noteOf,
+                    asked = ::askedOf,
+                    onNote = ::setNote,
+                    day = day,
+                    onValue = ::put,
+                    onDismiss = { portal.close() },
+                )
+            }
+        }
     }
 }
 
@@ -698,6 +789,7 @@ private fun ValueCard(
     note: String,
     modifier: Modifier,
     enabled: Boolean = true,
+    onPull: Pull? = null,
     onOpen: () -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
@@ -709,7 +801,16 @@ private fun ValueCard(
     Surface(
         onClick = onOpen,
         enabled = enabled,
-        modifier = modifier.graphicsLayer { alpha = shade },
+        modifier = modifier.graphicsLayer { alpha = shade }
+            // Dragging up from the card brings the dial out as the finger goes.
+            .pointerInput(enabled, onPull) {
+                if (enabled && onPull != null) detectVerticalDragGestures(
+                    onDragStart = { onPull.begin() },
+                    onVerticalDrag = { change, dy -> change.consume(); onPull.drag(dy) },
+                    onDragEnd = { onPull.end() },
+                    onDragCancel = { onPull.end() },
+                )
+            },
         shape = RoundedCornerShape(26.dp),
         color = colors.surfaceContainerHigh,
         border = BorderStroke(1.dp, colors.outlineVariant.copy(alpha = 0.6f)),
@@ -809,19 +910,12 @@ private fun DialSheet(
     }
     val sheetShape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
     val backdrop = LocalBackdrop.current
+    val portal = LocalSheetPortal.current
     val frosted = androidx.compose.ui.graphics.rememberGraphicsLayer()
     val ground = colors.background
     var at by remember { mutableStateOf(Offset.Zero) }
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        // The sheet itself is clear: the card with its shadow is drawn inside, in the margin left above it.
-        shape = androidx.compose.ui.graphics.RectangleShape,
-        dragHandle = null,
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        containerColor = Color.Transparent,
-        // The wheel runs on under the navigation bar, down to the edge of the screen.
-        contentWindowInsets = { androidx.compose.foundation.layout.WindowInsets(0, 0, 0, 0) },
-    ) {
+    // The wheel runs on under the navigation bar, down to the edge of the screen; the card's shadow sits in the margin above it.
+    run {
         val short = isShort()
         val tabs: @Composable () -> Unit = {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -939,7 +1033,8 @@ private fun DialSheet(
                             androidx.compose.ui.graphics.BlurEffect(48f, 48f, androidx.compose.ui.graphics.TileMode.Clamp)
                         } else null
                         frosted.record(androidx.compose.ui.unit.IntSize(size.width.toInt(), size.height.toInt())) {
-                            translate(-at.x, -at.y) { drawLayer(behind) }
+                            val shift = at - (portal?.backdropAt ?: Offset.Zero)
+                            translate(-shift.x, -shift.y) { drawLayer(behind) }
                         }
                         drawLayer(frosted)
                     }
@@ -949,7 +1044,20 @@ private fun DialSheet(
                     drawRect(Color.White.copy(alpha = 0.10f), size = androidx.compose.ui.geometry.Size(size.width, 1.dp.toPx()))
                 },
         ) {
-        Box(Modifier.align(Alignment.CenterHorizontally).padding(vertical = 22.dp).size(32.dp, 4.dp).clip(CircleShape).background(colors.onSurfaceVariant.copy(alpha = 0.4f)))
+        // The handle: a strip to take hold of, to drag the sheet back down.
+        Box(
+            Modifier.fillMaxWidth().height(48.dp).pointerInput(Unit) {
+                detectVerticalDragGestures(
+                    onDragStart = { portal?.begin(portal.start) },
+                    onVerticalDrag = { change, dy -> change.consume(); portal?.drag(dy) },
+                    onDragEnd = { portal?.release(0.75f) },
+                    onDragCancel = { portal?.release(0.75f) },
+                )
+            },
+            Alignment.Center,
+        ) {
+            Box(Modifier.size(32.dp, 4.dp).clip(CircleShape).background(colors.onSurfaceVariant.copy(alpha = 0.4f)))
+        }
         Box(
             Modifier.fillMaxWidth(),
         ) {
