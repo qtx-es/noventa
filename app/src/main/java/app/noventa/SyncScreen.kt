@@ -1,5 +1,8 @@
 package app.noventa
 
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.layout.Row
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.Alignment
 import androidx.compose.material3.Icon
@@ -77,31 +80,36 @@ fun SyncScreen(model: TrackViewModel, onBack: () -> Unit) {
     Panes(spacing = 10, first = {
         TextButton(onClick = onBack) { Text(stringResource(R.string.back)) }
         Text(stringResource(R.string.server_title), style = MaterialTheme.typography.headlineSmall)
+        // What is going on with the server, at a glance: a tile, a state, and the details under it.
         NCard(Modifier.fillMaxWidth()) {
-            Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Box(
-                    Modifier.size(56.dp).background(
-                        if (active) GOOD.copy(alpha = 0.18f) else MaterialTheme.colorScheme.surfaceVariant,
-                        CircleShape,
-                    ),
-                    Alignment.Center,
-                ) {
-                    Icon(
-                        painterResource(R.drawable.ic_cloud),
-                        contentDescription = null,
-                        modifier = Modifier.size(30.dp),
-                        tint = if (active) GOOD else MaterialTheme.colorScheme.primary,
-                    )
+            Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Box(
+                        Modifier.size(52.dp).clip(RoundedCornerShape(16.dp))
+                            .background(if (active) GOOD.copy(alpha = 0.2f) else Red.copy(alpha = 0.16f)),
+                        Alignment.Center,
+                    ) {
+                        Icon(
+                            painterResource(R.drawable.ic_cloud),
+                            contentDescription = null,
+                            modifier = Modifier.size(28.dp),
+                            tint = if (active) GOOD else Ember,
+                        )
+                    }
+                    Column(Modifier.weight(1f)) {
+                        Text(
+                            stringResource(if (active) R.string.server_on else R.string.server_off),
+                            style = MaterialTheme.typography.titleLarge,
+                            color = if (active) GOOD else MaterialTheme.colorScheme.onSurface,
+                        )
+                        if (active) Text(settings.url, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelMedium, maxLines = 1)
+                    }
                 }
                 if (!connected) {
-                    Text(stringResource(R.string.server_intro))
+                    Text(stringResource(R.string.server_intro), color = MaterialTheme.colorScheme.onSurfaceVariant)
                 } else if (!active) {
-                    Text(
-                        stringResource(if (model.otherAccount) R.string.other_account else R.string.server_has_data),
-                        style = MaterialTheme.typography.titleMedium,
-                    )
+                    Text(stringResource(if (model.otherAccount) R.string.other_account else R.string.server_has_data))
                 } else {
-                    Text(stringResource(R.string.connected_to, settings.url), style = MaterialTheme.typography.titleMedium)
                     if (settings.username.isNotEmpty()) Text(stringResource(R.string.signed_in_as, settings.username))
                     Text(
                         if (lastSync == 0L) stringResource(R.string.never_uploaded)
@@ -151,25 +159,25 @@ fun SyncScreen(model: TrackViewModel, onBack: () -> Unit) {
             NButton(onClick = { confirmDownload = true }, big, enabled = !busy) {
                 Text(stringResource(R.string.bring_server))
             }
-            OutlinedButton(onClick = { model.useLocalData() }, big, enabled = !busy) {
+            NOutlinedButton(onClick = { model.useLocalData() }, big, enabled = !busy) {
                 Text(stringResource(R.string.upload_phone))
             }
-            TextButton(onClick = { model.disconnect() }, enabled = !busy) { Text(stringResource(R.string.disconnect)) }
+            NOutlinedButton(onClick = { model.disconnect() }, big, enabled = !busy, danger = true) { Text(stringResource(R.string.disconnect)) }
         } else {
             NButton(onClick = { confirmUpload = true }, big, enabled = !busy) {
                 Text(stringResource(R.string.force_upload))
             }
-            OutlinedButton(onClick = { confirmDownload = true }, big, enabled = !busy) {
+            NOutlinedButton(onClick = { confirmDownload = true }, big, enabled = !busy) {
                 Text(stringResource(R.string.force_download))
             }
-            TextButton(onClick = { browser.openUri(settings.url) }) { Text(stringResource(R.string.manage_account)) }
-            TextButton(onClick = { model.disconnect() }, enabled = !busy) { Text(stringResource(R.string.disconnect)) }
+            NOutlinedButton(onClick = { browser.openUri(settings.url) }, big) { Text(stringResource(R.string.manage_account)) }
+            NOutlinedButton(onClick = { model.disconnect() }, big, enabled = !busy, danger = true) { Text(stringResource(R.string.disconnect)) }
         }
-        OutlinedButton(
+        NOutlinedButton(
             onClick = { confirmReset = true },
-            modifier = Modifier.padding(top = 24.dp).then(big),
+            modifier = Modifier.padding(top = 16.dp).then(big),
             enabled = !busy,
-            colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error),
+            danger = true,
         ) { Text(stringResource(R.string.reset_data)) }
         if (busy) CircularProgressIndicator()
         model.syncDone?.let { Text(it, color = GOOD) }

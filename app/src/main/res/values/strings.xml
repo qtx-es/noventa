@@ -252,4 +252,6 @@
     <string name="week_rest">Rest</string>
     <string name="week_month">Month</string>
     <string name="nav_more">More</string>
+    <string name="server_on">Connected</string>
+    <string name="server_off">Not connected</string>
 </resources>

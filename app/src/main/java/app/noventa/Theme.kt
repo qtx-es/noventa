@@ -1,5 +1,6 @@
 package app.noventa
 
+import androidx.compose.foundation.border
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -234,6 +235,35 @@ fun NButton(
         androidx.compose.runtime.CompositionLocalProvider(
             androidx.compose.material3.LocalContentColor provides if (enabled) Color.White else colors.onSurfaceVariant.copy(alpha = 0.6f),
         ) {
+            androidx.compose.material3.ProvideTextStyle(MaterialTheme.typography.titleMedium) { content() }
+        }
+    }
+}
+
+/** The second button: a pill with an outline, red when it destroys something. */
+@Composable
+fun NOutlinedButton(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    danger: Boolean = false,
+    content: @Composable RowScope.() -> Unit,
+) {
+    val colors = MaterialTheme.colorScheme
+    val tint = when {
+        !enabled -> colors.onSurfaceVariant.copy(alpha = 0.5f)
+        danger -> colors.error
+        else -> colors.onSurface
+    }
+    Row(
+        modifier.heightIn(min = 52.dp).clip(CircleShape)
+            .border(1.dp, if (danger && enabled) colors.error.copy(alpha = 0.6f) else colors.outline.copy(alpha = if (enabled) 1f else 0.5f), CircleShape)
+            .clickable(enabled = enabled, onClick = onClick)
+            .padding(horizontal = 24.dp),
+        Arrangement.Center,
+        Alignment.CenterVertically,
+    ) {
+        androidx.compose.runtime.CompositionLocalProvider(androidx.compose.material3.LocalContentColor provides tint) {
             androidx.compose.material3.ProvideTextStyle(MaterialTheme.typography.titleMedium) { content() }
         }
     }

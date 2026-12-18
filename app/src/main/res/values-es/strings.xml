@@ -250,4 +250,6 @@
     <string name="week_rest">Descanso</string>
     <string name="week_month">Mes</string>
     <string name="nav_more">Más</string>
+    <string name="server_on">Conectado</string>
+    <string name="server_off">Sin conexión</string>
 </resources>
