@@ -12,6 +12,10 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -61,6 +65,10 @@ fun CalendarScreen(
     val today = LocalDate.now()
     var monthText by rememberSaveable { mutableStateOf(YearMonth.from(today).toString()) }
     val month = YearMonth.parse(monthText)
+    // Only the week is shown at first; the month opens from the heading.
+    var expanded by rememberSaveable { mutableStateOf(false) }
+    var weekText by rememberSaveable { mutableStateOf(today.with(DayOfWeek.MONDAY).toString()) }
+    val weekStart = LocalDate.parse(weekText)
 
     val blanks = month.atDay(1).dayOfWeek.value - 1
     val cells = List(blanks) { null } + (1..month.lengthOfMonth()).map { month.atDay(it) }
@@ -95,33 +103,78 @@ fun CalendarScreen(
                 Column(Modifier.padding(8.dp)) {
                     // The arrows set the height of this line: lower on a phone.
                     val line = if (isPhone()) Modifier.height(36.dp) else Modifier
-                    Row(line.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        TextButton(onClick = { monthText = month.minusMonths(1).toString() }) { Text("‹", fontSize = if (isPhone()) 24.sp else 30.sp) }
-                        Text(
-                            month.atDay(1).show("yLLLL").uppercase(textLocale),
-                            Modifier.weight(1f),
-                            textAlign = TextAlign.Center,
-                            style = MaterialTheme.typography.titleLarge,
-                        )
-                        TextButton(onClick = { monthText = month.plusMonths(1).toString() }) { Text("›", fontSize = if (isPhone()) 24.sp else 30.sp) }
+                    val toggle = { 
+                        if (expanded) {
+                            // Back to a week: this one if it is in the month, else the first.
+                            val inMonth = today.takeIf { YearMonth.from(it) == month } ?: month.atDay(1)
+                            weekText = inMonth.with(DayOfWeek.MONDAY).toString()
+                        } else {
+                            monthText = YearMonth.from(weekStart.plusDays(3)).toString()
+                        }
+                        expanded = !expanded
                     }
-                    Row(Modifier.fillMaxWidth()) {
-                        DayOfWeek.entries.forEach {
+                    Row(line.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        TextButton(onClick = {
+                            if (expanded) monthText = month.minusMonths(1).toString() else weekText = weekStart.minusWeeks(1).toString()
+                        }) { Text("‹", fontSize = if (isPhone()) 24.sp else 30.sp) }
+                        Row(
+                            Modifier.weight(1f).clip(CircleShape).clickable(onClick = toggle),
+                            Arrangement.Center, Alignment.CenterVertically,
+                        ) {
                             Text(
-                                it.getDisplayName(TextStyle.NARROW_STANDALONE, textLocale),
-                                Modifier.weight(1f),
+                                (if (expanded) month.atDay(1).show("yLLLL") else weekStart.show("dMMM") + " – " + weekStart.plusDays(6).show("dMMM"))
+                                    .uppercase(textLocale),
                                 textAlign = TextAlign.Center,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                style = MaterialTheme.typography.labelMedium,
+                                style = MaterialTheme.typography.titleLarge,
+                            )
+                            Text(
+                                if (expanded) "  ▴" else "  ▾", color = MaterialTheme.colorScheme.primary,
+                                style = MaterialTheme.typography.titleLarge,
                             )
                         }
+                        TextButton(onClick = {
+                            if (expanded) monthText = month.plusMonths(1).toString() else weekText = weekStart.plusWeeks(1).toString()
+                        }) { Text("›", fontSize = if (isPhone()) 24.sp else 30.sp) }
                     }
-                    cells.chunked(7).forEach { week ->
+                    if (expanded) {
                         Row(Modifier.fillMaxWidth()) {
-                            (week + List(7 - week.size) { null }).forEach { date ->
-                                Box(Modifier.weight(1f).padding(2.dp)) {
-                                    if (date != null) DayCell(data, date, date == today, tall) { onOpen(date) }
+                            DayOfWeek.entries.forEach {
+                                Text(
+                                    it.getDisplayName(TextStyle.NARROW_STANDALONE, textLocale),
+                                    Modifier.weight(1f),
+                                    textAlign = TextAlign.Center,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    style = MaterialTheme.typography.labelMedium,
+                                )
+                            }
+                        }
+                        cells.chunked(7).forEach { week ->
+                            Row(Modifier.fillMaxWidth()) {
+                                (week + List(7 - week.size) { null }).forEach { date ->
+                                    Box(Modifier.weight(1f).padding(2.dp)) {
+                                        if (date != null) DayCell(data, date, date == today, tall) { onOpen(date) }
+                                    }
                                 }
+                            }
+                        }
+                    } else {
+                        // A swipe along the week moves to the next or the last one.
+                        Column(
+                            Modifier.padding(top = 4.dp).pointerInput(weekText) {
+                                var drag = 0f
+                                detectHorizontalDragGestures(
+                                    onDragStart = { drag = 0f },
+                                    onHorizontalDrag = { _, amount -> drag += amount },
+                                    onDragEnd = {
+                                        if (drag < -100.dp.toPx()) weekText = weekStart.plusWeeks(1).toString()
+                                        else if (drag > 100.dp.toPx()) weekText = weekStart.minusWeeks(1).toString()
+                                    },
+                                )
+                            },
+                            verticalArrangement = Arrangement.spacedBy(4.dp),
+                        ) {
+                            (0..6).map { weekStart.plusDays(it.toLong()) }.forEach { date ->
+                                WeekRow(data, date, date == today) { onOpen(date) }
                             }
                         }
                     }
@@ -286,6 +339,51 @@ private fun DayCell(data: AppData, date: LocalDate, isToday: Boolean, tall: Dp, 
                 HabitDot(day.alcoholFree, 6)
             }
         }
+    }
+}
+
+/** One day of the week, with room to say what is in it. */
+@Composable
+private fun WeekRow(data: AppData, date: LocalDate, isToday: Boolean, onClick: () -> Unit) {
+    val ids = data.workoutsOn(date)
+    val day = data.day(date)
+    val context = LocalContext.current
+    val colors = MaterialTheme.colorScheme
+    val color = mainWorkout(ids)?.let(::workoutColor) ?: Color.Transparent
+    val complete = ids.isNotEmpty() && day.done.containsAll(ids)
+    val partial = !complete && ids.any { it in day.done }
+    val shape = RoundedCornerShape(18.dp)
+    val deep = Color(color.red * 0.7f, color.green * 0.65f, color.blue * 0.75f)
+    val fill = if (ids.isEmpty()) Brush.verticalGradient(listOf(Color.Transparent, Color.Transparent))
+    else if (complete) Brush.verticalGradient(listOf(color, deep))
+    else Brush.verticalGradient(listOf(color.copy(alpha = 0.26f), color.copy(alpha = 0.12f)))
+    val ink = if (complete) Color.White else colors.onSurface
+    val quiet = if (complete) Color.White.copy(alpha = 0.8f) else colors.onSurfaceVariant
+
+    var modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp).clip(shape).background(fill).clickable(onClick = onClick)
+    if (partial) modifier = modifier.border(2.dp, color, shape)
+    if (isToday) modifier = modifier.border(2.dp, colors.onSurface, shape)
+    Row(modifier.padding(horizontal = 14.dp, vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.width(48.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            Text(date.dayOfWeek.getDisplayName(TextStyle.SHORT, textLocale).uppercase(textLocale), color = quiet, style = MaterialTheme.typography.labelMedium)
+            Text(date.dayOfMonth.toString(), color = ink, style = MaterialTheme.typography.headlineSmall)
+        }
+        Column(Modifier.weight(1f).padding(start = 10.dp)) {
+            if (ids.isEmpty()) {
+                Text(stringResource(R.string.week_rest), color = quiet, style = MaterialTheme.typography.bodyMedium)
+            } else {
+                ids.forEach {
+                    Text(context.workoutName(it), color = ink, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+            }
+        }
+        if (day.food != null || day.alcoholFree != null) {
+            Row(Modifier.padding(end = 8.dp), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                HabitDot(day.food, 10)
+                HabitDot(day.alcoholFree, 10)
+            }
+        }
+        if (complete) Text("✓", color = Color.White, style = MaterialTheme.typography.headlineSmall)
     }
 }
 

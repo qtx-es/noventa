@@ -249,4 +249,5 @@
     <string name="focus_animation">Animation</string>
     <string name="mark_done">Mark as done</string>
     <string name="mark_undone">Mark as not done</string>
+    <string name="week_rest">Rest</string>
 </resources>
