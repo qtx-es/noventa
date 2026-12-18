@@ -252,4 +252,5 @@
     <string name="server_off">Not connected</string>
     <string name="habit_food">Eat well</string>
     <string name="completed">Completed</string>
+    <string name="reset_set">Reset</string>
 </resources>

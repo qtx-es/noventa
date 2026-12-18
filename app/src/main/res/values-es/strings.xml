@@ -248,4 +248,5 @@
     <string name="server_off">Sin conexión</string>
     <string name="habit_food">Comer bien</string>
     <string name="completed">Completado</string>
+    <string name="reset_set">Reiniciar</string>
 </resources>

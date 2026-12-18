@@ -248,4 +248,5 @@
     <string name="server_on">जुड़ा हुआ</string>
     <string name="server_off">जुड़ा नहीं</string>
     <string name="habit_food">अच्छा खाना</string>
+    <string name="reset_set">रीसेट</string>
 </resources>

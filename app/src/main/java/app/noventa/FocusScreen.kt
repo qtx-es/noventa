@@ -169,6 +169,18 @@ fun FocusScreen(model: TrackViewModel, date: LocalDate, workout: Workout, onClos
         Unit
     }
 
+    // A set already written down can be cleared again: the bar says so, and held, it empties the set.
+    val currentDone = filled(index)
+    val reset = {
+        val step = steps[index]
+        model.update { all ->
+            all.withEntry(date, setKey(workout, step.exercise, step.round), SetEntry())
+                .withDay(date) { it.copy(done = it.done - workout.id) }
+        }
+        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+        Unit
+    }
+
     Box(Modifier.fillMaxSize()) {
     Column(Modifier.fillMaxSize()) {
         Row(Modifier.padding(horizontal = 20.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -195,6 +207,8 @@ fun FocusScreen(model: TrackViewModel, date: LocalDate, workout: Workout, onClos
                     scaleX = scale
                     scaleY = scale
                     alpha = 0.3f + 0.7f * near
+                    // Each drawing is dimmed on its own, so nothing is cut to the size of the page: the halo spills over.
+                    compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.ModulateAlpha
                     rotationY = (offset * -30f).coerceIn(-45f, 45f)
                     cameraDistance = 14f * density.density
                 },
@@ -212,9 +226,9 @@ fun FocusScreen(model: TrackViewModel, date: LocalDate, workout: Workout, onClos
         // One long bar at the foot: held for a second, it logs the set.
         val high = if (isShort()) 50.dp else 62.dp
         HoldButton(
-            stringResource(R.string.done),
+            stringResource(if (currentDone) R.string.reset_set else R.string.done),
             Modifier.padding(start = 20.dp, end = 20.dp, top = if (isShort()) 8.dp else 12.dp, bottom = if (isShort()) 6.dp else 14.dp).fillMaxWidth().height(high),
-            onHold = logged,
+            onHold = if (currentDone) reset else logged,
         )
     }
     ConfettiBurst(burst, Modifier.fillMaxSize())
@@ -347,16 +361,16 @@ private fun StepPage(
     val weights = weights(weight)
 
     // What is shown is a draft: nothing is written until it is held.
-    var reps by remember(key) { mutableStateOf(entry.reps.ifBlank { before?.reps?.ifBlank { null } ?: plain(counts.usual) }) }
-    var left by remember(key) { mutableStateOf(entry.left.ifBlank { before?.left?.ifBlank { null } ?: reps }) }
-    var load by remember(key) {
+    var reps by remember(key, entry.isDone) { mutableStateOf(entry.reps.ifBlank { before?.reps?.ifBlank { null } ?: plain(counts.usual) }) }
+    var left by remember(key, entry.isDone) { mutableStateOf(entry.left.ifBlank { before?.left?.ifBlank { null } ?: reps }) }
+    var load by remember(key, entry.isDone) {
         mutableStateOf(
             weight.shown(entry.weight).ifBlank { before?.weight?.ifBlank { null }?.let(weight::shown) ?: plain(weights.usual) },
         )
     }
     // What to ask of the next time: more or less, on the reps (both sides) and on the weight.
-    var repsNote by remember(key) { mutableStateOf(entry.repsNext) }
-    var weightNote by remember(key) { mutableStateOf(entry.weightNext) }
+    var repsNote by remember(key, entry.isDone) { mutableStateOf(entry.repsNext) }
+    var weightNote by remember(key, entry.isDone) { mutableStateOf(entry.weightNext) }
     var sheet by remember(key) { mutableStateOf<Field?>(null) }
     val haptic = LocalHapticFeedback.current
 
