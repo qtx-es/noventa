@@ -617,10 +617,10 @@ private fun LoadRing(
                     // The burst when it is written down is the strongest; once done it settles to a quieter halo.
                     val burst = glow()
                     val lit = max(burst, settled)
-                    val halo = max(burst, 0.4f * settled)
+                    val halo = max(burst, 0.6f * settled)
                     if (lit > 0.01f) {
                         val green = Color(0xFF39FF6A)
-                        for (k in 1..6) drawArc(green, -90f, 360f, false, Offset(c.x - r, c.y - r), box, alpha = 0.22f * halo * (1f - k / 7f), style = Stroke(stroke * (1f + 0.55f * k)))
+                        for (k in 1..5) drawArc(green, -90f, 360f, false, Offset(c.x - r, c.y - r), box, alpha = 0.42f * halo * (1f - (k - 1) / 5f) * (1f - (k - 1) / 5f), style = Stroke(stroke * (1f + 0.36f * k)))
                         drawArc(green, -90f, 360f, false, Offset(c.x - r, c.y - r), box, alpha = 0.95f * lit, style = Stroke(stroke))
                     }
                     if (at != null) {
