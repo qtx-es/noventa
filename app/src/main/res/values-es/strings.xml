@@ -248,4 +248,5 @@
     <string name="mark_done">Marcar como hecha</string>
     <string name="mark_undone">Marcar como no hecha</string>
     <string name="week_rest">Descanso</string>
+    <string name="week_month">Mes</string>
 </resources>

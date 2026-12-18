@@ -12,6 +12,10 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.res.painterResource
+import androidx.compose.material3.Icon
+import androidx.compose.ui.draw.shadow
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.ui.input.pointer.pointerInput
@@ -159,8 +163,8 @@ fun CalendarScreen(
                         }
                     } else {
                         // A swipe along the week moves to the next or the last one.
-                        Column(
-                            Modifier.padding(top = 4.dp).pointerInput(weekText) {
+                        BoxWithConstraints(
+                            Modifier.padding(top = 6.dp).pointerInput(weekText) {
                                 var drag = 0f
                                 detectHorizontalDragGestures(
                                     onDragStart = { drag = 0f },
@@ -171,10 +175,21 @@ fun CalendarScreen(
                                     },
                                 )
                             },
-                            verticalArrangement = Arrangement.spacedBy(4.dp),
                         ) {
-                            (0..6).map { weekStart.plusDays(it.toLong()) }.forEach { date ->
-                                WeekRow(data, date, date == today) { onOpen(date) }
+                            // Pages like a tear-off calendar; the last place opens the month.
+                            val columns = if (maxWidth >= 440.dp) 4 else 3
+                            val gap = 8.dp
+                            val side = (maxWidth - gap * (columns - 1)) / columns
+                            val days = (0..6).map { weekStart.plusDays(it.toLong()) }
+                            Column(verticalArrangement = Arrangement.spacedBy(gap)) {
+                                (days.map<LocalDate, LocalDate?> { it } + listOf(null)).chunked(columns).forEach { line ->
+                                    Row(horizontalArrangement = Arrangement.spacedBy(gap)) {
+                                        line.forEach { date ->
+                                            if (date != null) WeekPage(data, date, date == today, side) { onOpen(date) }
+                                            else MonthTile(side, toggle)
+                                        }
+                                    }
+                                }
                             }
                         }
                     }
@@ -342,48 +357,80 @@ private fun DayCell(data: AppData, date: LocalDate, isToday: Boolean, tall: Dp, 
     }
 }
 
-/** One day of the week, with room to say what is in it. */
+/** One day as a leaf of a tear-off calendar: a coloured head with the weekday, the date big, the sessions below. */
 @Composable
-private fun WeekRow(data: AppData, date: LocalDate, isToday: Boolean, onClick: () -> Unit) {
+private fun WeekPage(data: AppData, date: LocalDate, isToday: Boolean, side: Dp, onClick: () -> Unit) {
     val ids = data.workoutsOn(date)
     val day = data.day(date)
     val context = LocalContext.current
     val colors = MaterialTheme.colorScheme
-    val color = mainWorkout(ids)?.let(::workoutColor) ?: Color.Transparent
+    val color = mainWorkout(ids)?.let(::workoutColor) ?: colors.outline
     val complete = ids.isNotEmpty() && day.done.containsAll(ids)
     val partial = !complete && ids.any { it in day.done }
     val shape = RoundedCornerShape(18.dp)
     val deep = Color(color.red * 0.7f, color.green * 0.65f, color.blue * 0.75f)
-    val fill = if (ids.isEmpty()) Brush.verticalGradient(listOf(Color.Transparent, Color.Transparent))
-    else if (complete) Brush.verticalGradient(listOf(color, deep))
-    else Brush.verticalGradient(listOf(color.copy(alpha = 0.26f), color.copy(alpha = 0.12f)))
     val ink = if (complete) Color.White else colors.onSurface
-    val quiet = if (complete) Color.White.copy(alpha = 0.8f) else colors.onSurfaceVariant
+    val quiet = if (complete) Color.White.copy(alpha = 0.85f) else colors.onSurfaceVariant
+    val roomy = side >= 130.dp
 
-    var modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp).clip(shape).background(fill).clickable(onClick = onClick)
+    var modifier = Modifier.size(side).shadow(3.dp, shape).clip(shape)
+        .background(colors.surface)
+        .background(
+            if (complete) Brush.verticalGradient(listOf(color, deep))
+            else Brush.verticalGradient(listOf(color.copy(alpha = if (ids.isEmpty()) 0f else 0.20f), color.copy(alpha = if (ids.isEmpty()) 0f else 0.08f))),
+        )
+        .clickable(onClick = onClick)
     if (partial) modifier = modifier.border(2.dp, color, shape)
-    if (isToday) modifier = modifier.border(2.dp, colors.onSurface, shape)
-    Row(modifier.padding(horizontal = 14.dp, vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
-        Column(Modifier.width(48.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(date.dayOfWeek.getDisplayName(TextStyle.SHORT, textLocale).uppercase(textLocale), color = quiet, style = MaterialTheme.typography.labelMedium)
-            Text(date.dayOfMonth.toString(), color = ink, style = MaterialTheme.typography.headlineSmall)
-        }
-        Column(Modifier.weight(1f).padding(start = 10.dp)) {
-            if (ids.isEmpty()) {
-                Text(stringResource(R.string.week_rest), color = quiet, style = MaterialTheme.typography.bodyMedium)
-            } else {
-                ids.forEach {
-                    Text(context.workoutName(it), color = ink, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                }
+    if (isToday) modifier = modifier.border(2.5.dp, colors.onSurface, shape)
+    Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
+        // The head of the leaf, with two binding holes.
+        Box(
+            Modifier.fillMaxWidth().height(if (roomy) 30.dp else 24.dp)
+                .background(if (complete) Color.Black.copy(alpha = 0.22f) else if (ids.isEmpty()) colors.surfaceVariant else color),
+            Alignment.Center,
+        ) {
+            Text(
+                date.dayOfWeek.getDisplayName(TextStyle.SHORT, textLocale).uppercase(textLocale) + if (complete) "  ✓" else "",
+                color = if (ids.isEmpty() && !complete) colors.onSurfaceVariant else Color.White,
+                style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold, letterSpacing = 1.sp),
+            )
+            Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp), Arrangement.SpaceBetween) {
+                repeat(2) { Box(Modifier.size(5.dp).background(Color.Black.copy(alpha = 0.35f), CircleShape)) }
             }
         }
+        Text(
+            date.dayOfMonth.toString(),
+            color = ink,
+            style = MaterialTheme.typography.displayLarge.copy(fontSize = if (roomy) 46.sp else 38.sp, lineHeight = if (roomy) 50.sp else 40.sp),
+        )
+        val names = if (ids.isEmpty()) listOf(stringResource(R.string.week_rest)) else if (roomy) ids.map { context.workoutName(it) } else ids.map { context.workoutShort(it) }
+        Text(
+            names.joinToString("\n"),
+            Modifier.padding(horizontal = 6.dp),
+            color = quiet, textAlign = TextAlign.Center,
+            fontSize = if (roomy) 12.sp else 10.5.sp, lineHeight = if (roomy) 14.sp else 12.sp,
+            maxLines = 3, overflow = TextOverflow.Ellipsis,
+        )
         if (day.food != null || day.alcoholFree != null) {
-            Row(Modifier.padding(end = 8.dp), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                HabitDot(day.food, 10)
-                HabitDot(day.alcoholFree, 10)
+            Row(Modifier.padding(top = 3.dp), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                HabitDot(day.food, 8)
+                HabitDot(day.alcoholFree, 8)
             }
         }
-        if (complete) Text("✓", color = Color.White, style = MaterialTheme.typography.headlineSmall)
+    }
+}
+
+/** The last place of the week: opens the month. */
+@Composable
+private fun MonthTile(side: Dp, onClick: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    val shape = RoundedCornerShape(18.dp)
+    Column(
+        Modifier.size(side).clip(shape).border(1.5.dp, colors.outlineVariant, shape).clickable(onClick = onClick),
+        Arrangement.Center, Alignment.CenterHorizontally,
+    ) {
+        Icon(painterResource(R.drawable.ic_calendar), contentDescription = null, tint = colors.primary, modifier = Modifier.size(30.dp))
+        Text(stringResource(R.string.week_month), Modifier.padding(top = 4.dp), color = colors.onSurfaceVariant, style = MaterialTheme.typography.titleSmall)
     }
 }
 
