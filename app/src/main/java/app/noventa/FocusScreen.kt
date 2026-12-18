@@ -649,7 +649,7 @@ private fun DialSheet(
     val now = parseNumber(value(field))
     val before = last(field)?.let(::parseNumber)
     val delta = if (now != null && before != null) now - before else null
-    val container = Color(0xFF17171C)
+    val container = colors.surfaceContainerHigh
     val context = LocalContext.current
     fun tab(f: Field) = when (f) {
         Field.RIGHT -> if (Field.LEFT in fields) context.getString(R.string.side_right) else label(f)
@@ -766,7 +766,7 @@ private fun DialSheet(
             Modifier.fillMaxWidth().drawBehind {
                 drawRect(
                     Brush.radialGradient(
-                        listOf(Red.copy(alpha = 0.5f), Ember.copy(alpha = 0.16f), Color.Transparent),
+                        listOf(Red.copy(alpha = 0.13f), Ember.copy(alpha = 0.04f), Color.Transparent),
                         Offset(size.width * if (short) 0.72f else 0.5f, size.height), minOf(size.width * 0.8f, size.height * 0.95f),
                     ),
                 )
@@ -840,27 +840,18 @@ private fun Dial(values: List<Double>, start: Double?, last: Double?, hole: Colo
             val step = stepPx / labelR
             val hub = radius - bandWidth
 
-            // A thin slab of metal: lit from above, darker below, with a bright rim and a dark inner edge.
+            // A grey wheel, lighter than the sheet as if lit from above, with a bright rim.
             drawCircle(
-                Brush.verticalGradient(listOf(Color(0xFF3B3C48), Color(0xFF24252E), Color(0xFF191A20)), top, top + radius * 1.3f),
+                Brush.verticalGradient(listOf(Color(0xFF454751), Color(0xFF32343D), Color(0xFF2A2C34)), top, top + radius * 1.3f),
                 radius, c,
             )
-            drawCircle(Brush.radialGradient(listOf(Color.Transparent, Red.copy(alpha = 0.16f)), c, radius), radius, c)
             drawCircle(
-                Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.34f), Color.White.copy(alpha = 0.04f)), top, top + radius),
+                Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.30f), Color.White.copy(alpha = 0.03f)), top, top + radius),
                 radius - 0.75.dp.toPx(), c, style = Stroke(1.5.dp.toPx()),
             )
-            // A soft shadow the hub throws on the band.
-            val soft = hub + 24.dp.toPx()
-            drawCircle(
-                Brush.radialGradient(
-                    colorStops = arrayOf(0f to Color.Transparent, (hub / soft) to Color.Black.copy(alpha = 0.55f), 1f to Color.Transparent),
-                    center = c, radius = soft,
-                ),
-                soft, c,
-            )
-            drawCircle(Brush.verticalGradient(listOf(Color(0xFF0C0C10), Color(0xFF101015)), top, top + radius), hub, c)
-            drawCircle(Color.White.copy(alpha = 0.10f), hub, c, style = Stroke(1.dp.toPx()))
+            // The hub is flat: the colour of the sheet, as if it were a hole.
+            drawCircle(hole, hub, c)
+            drawCircle(Color.Black.copy(alpha = 0.35f), hub, c, style = Stroke(1.dp.toPx()))
 
             // The place that is read.
             val boxW = 76.dp.toPx()
@@ -886,7 +877,7 @@ private fun Dial(values: List<Double>, start: Double?, last: Double?, hole: Colo
                 val deg = a * 180f / PI.toFloat()
                 // Tick on the rim.
                 drawLine(
-                    (if (abs(d) < 0.5f) Red else dim.copy(alpha = 0.55f)),
+                    (if (abs(d) < 0.5f) Red else dim.copy(alpha = (0.6f - 0.14f * abs(d)).coerceIn(0.05f, 0.6f))),
                     c + dir * (radius - 6.dp.toPx()), c + dir * (radius - (if (abs(d) < 0.5f) 20 else 14).dp.toPx()),
                     (if (abs(d) < 0.5f) 3 else 2).dp.toPx(), StrokeCap.Round,
                 )
@@ -898,7 +889,7 @@ private fun Dial(values: List<Double>, start: Double?, last: Double?, hole: Colo
                     TextStyle(
                         fontFamily = Display, fontWeight = FontWeight.ExtraBold,
                         fontSize = (19f + 9f * near).sp,
-                        color = (if (near > 0.5f) ink else dim).copy(alpha = (1f - 0.17f * abs(d)).coerceIn(0.1f, 1f)),
+                        color = (if (near > 0.5f) ink else dim).copy(alpha = (1f - 0.26f * abs(d)).coerceIn(0.06f, 1f)),
                     ),
                 )
                 val at = c + dir * labelR
