@@ -88,7 +88,7 @@
     <string name="last_copy">पिछली प्रति: %1$s</string>
     <string name="last_time">पिछली बार (%1$s): %2$s · दोहराने के लिए टैप करें</string>
     <string name="lets_go">चलो शुरू करें!</string>
-    <string name="live_start">एक-एक करके</string>
+    <string name="live_start">चलो</string>
     <string name="only_track">सिर्फ़ दर्ज करें</string>
     <string name="locale_tag">hi</string>
     <string name="manage_account">वेब पर खाता संभालें</string>

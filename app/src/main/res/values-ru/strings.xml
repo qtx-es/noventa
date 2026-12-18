@@ -88,7 +88,7 @@
     <string name="last_copy">Последняя копия: %1$s</string>
     <string name="last_time">Прошлый раз (%1$s): %2$s · нажмите, чтобы повторить</string>
     <string name="lets_go">ВПЕРЁД!</string>
-    <string name="live_start">По шагам</string>
+    <string name="live_start">Поехали</string>
     <string name="only_track">Только записать</string>
     <string name="locale_tag">ru</string>
     <string name="manage_account">Управлять аккаунтом в вебе</string>

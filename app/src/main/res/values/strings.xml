@@ -90,7 +90,7 @@
     <string name="lets_go">LET’S GO!</string>
     <string name="live_cheer" translatable="false">Do your best and forget the rest</string>
     <string name="live_skip" translatable="false">Skip</string>
-    <string name="live_start">Step by step</string>
+    <string name="live_start">Go</string>
     <string name="only_track">Only track</string>
     <string name="locale_tag">en</string>
     <string name="manage_account">Manage my account on the web</string>

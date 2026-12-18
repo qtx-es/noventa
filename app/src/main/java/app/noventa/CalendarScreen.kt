@@ -10,6 +10,7 @@ import java.time.format.TextStyle
 import java.time.DayOfWeek
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -28,7 +29,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
+import androidx.compose.material3.Surface
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -41,6 +42,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -86,7 +88,11 @@ fun CalendarScreen(
                 HabitsCard(model, today)
             }
         }, second = {
-            Card {
+            Surface(
+                shape = RoundedCornerShape(26.dp),
+                color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)),
+            ) {
                 Column(Modifier.padding(8.dp)) {
                     // The arrows set the height of this line: lower on a phone.
                     val line = if (isPhone()) Modifier.height(36.dp) else Modifier
@@ -131,45 +137,85 @@ private fun TodayBanner(data: AppData, today: LocalDate, onOpen: () -> Unit, onN
     val cycle = data.cycleOn(today)
     val ids = data.workoutsOn(today)
     val color = mainWorkout(ids)?.let(::workoutColor) ?: MaterialTheme.colorScheme.primary
-
+    val colors = MaterialTheme.colorScheme
     val context = LocalContext.current
-
+    val log = data.day(today)
+    val progress = ids.mapNotNull { WORKOUTS[it] }.map { setProgress(data, today, it) }
+    val sets = progress.sumOf { it.second }
+    val bySets = sets > 0
+    val shown = if (bySets) progress.sumOf { it.first } else ids.count { it in log.done }
+    val of = if (bySets) sets else ids.size
+    val complete = ids.isNotEmpty() && ids.all { it in log.done }
     // On a phone the month needs the height more than the banner does.
     val low = isPhone()
-    Hero(color, low) {
-        if (cycle != null) {
-            val day = cycle.dayIndex(today)!!
-            Text(stringResource(R.string.block_week, cycle.name, day / 7 + 1, cycle.weeks), style = MaterialTheme.typography.labelLarge)
-            LinearProgressIndicator(
-                progress = { (day + 1f) / cycle.program.days.size },
-                modifier = Modifier.fillMaxWidth().padding(vertical = if (low) 4.dp else 8.dp).height(6.dp),
-                color = Color.White,
-                trackColor = Color.White.copy(alpha = 0.3f),
-                drawStopIndicator = {},
-            )
-        }
-        Text(
-            when {
-                ids.isNotEmpty() -> ids.joinToString(" + ") { context.workoutName(it) }
-                cycle != null -> stringResource(R.string.rest_today)
-                data.cycles.isEmpty() -> stringResource(R.string.first_block)
-                else -> stringResource(R.string.nothing_today)
-            },
-            style = MaterialTheme.typography.run { if (low) titleLarge else if (isLandscape()) headlineSmall else headlineMedium },
-        )
-        Button(
-            onClick = if (data.cycles.isEmpty()) onNewCycle else onOpen,
-            modifier = Modifier.padding(top = if (low) 4.dp else 12.dp).fillMaxWidth().height(if (low) 40.dp else 52.dp),
-            colors = ButtonDefaults.buttonColors(containerColor = Color.White, contentColor = Color(0xFF17181C)),
+
+    Surface(
+        Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(26.dp),
+        color = colors.surfaceContainerHigh,
+        border = BorderStroke(1.dp, (if (complete) Mint else color).copy(alpha = 0.45f)),
+    ) {
+        Column(
+            Modifier.background(Brush.verticalGradient(listOf(color.copy(alpha = 0.22f), Color.Transparent)))
+                .padding(horizontal = 12.dp, vertical = if (low) 10.dp else 14.dp),
         ) {
-            Text(
-                when {
-                    data.cycles.isEmpty() -> stringResource(R.string.create_block)
-                    ids.isEmpty() -> stringResource(R.string.see_today)
-                    else -> stringResource(R.string.lets_go)
-                },
-                style = MaterialTheme.typography.titleMedium,
-            )
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                DayRing(if (of == 0) 0f else shown.toFloat() / of, color, complete, Modifier.size(if (low) 76.dp else 96.dp)) {
+                    if (ids.isEmpty()) {
+                        Text("—", style = MaterialTheme.typography.headlineSmall)
+                    } else {
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text(
+                                "$shown", style = MaterialTheme.typography.displayLarge.copy(fontSize = 26.sp, lineHeight = 26.sp),
+                                color = if (complete) Mint else colors.onSurface,
+                            )
+                            Text("/ $of", style = MaterialTheme.typography.bodySmall.copy(fontSize = 10.sp), color = colors.onSurfaceVariant)
+                        }
+                    }
+                }
+                Column(Modifier.weight(1f)) {
+                    if (cycle != null) {
+                        val day = cycle.dayIndex(today)!!
+                        Text(
+                            stringResource(R.string.block_week, cycle.name, day / 7 + 1, cycle.weeks),
+                            style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant,
+                        )
+                        // How far into the block.
+                        Box(Modifier.fillMaxWidth().padding(vertical = 5.dp).height(5.dp).clip(CircleShape).background(colors.surface)) {
+                            Box(
+                                Modifier.fillMaxWidth((day + 1f) / cycle.program.days.size).height(5.dp)
+                                    .background(Brush.horizontalGradient(listOf(Red, Ember)), CircleShape),
+                            )
+                        }
+                    }
+                    Text(
+                        when {
+                            ids.isNotEmpty() -> ids.joinToString(" + ") { context.workoutName(it) }
+                            cycle != null -> stringResource(R.string.rest_today)
+                            data.cycles.isEmpty() -> stringResource(R.string.first_block)
+                            else -> stringResource(R.string.nothing_today)
+                        },
+                        style = MaterialTheme.typography.run { if (low) titleLarge else headlineSmall },
+                        maxLines = 2, overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
+            Box(
+                Modifier.padding(top = if (low) 8.dp else 12.dp).fillMaxWidth().height(if (low) 46.dp else 54.dp)
+                    .clip(CircleShape)
+                    .background(Brush.horizontalGradient(listOf(Red, Ember)))
+                    .clickable(onClick = if (data.cycles.isEmpty()) onNewCycle else onOpen),
+                Alignment.Center,
+            ) {
+                Text(
+                    when {
+                        data.cycles.isEmpty() -> stringResource(R.string.create_block)
+                        ids.isEmpty() -> stringResource(R.string.see_today)
+                        else -> stringResource(R.string.lets_go)
+                    },
+                    style = MaterialTheme.typography.titleMedium, color = Color.White,
+                )
+            }
         }
     }
 }
@@ -185,10 +231,11 @@ private fun DayCell(data: AppData, date: LocalDate, isToday: Boolean, tall: Dp, 
     val color = mainWorkout(ids)?.let(::workoutColor) ?: Color.Transparent
     val complete = ids.isNotEmpty() && done.containsAll(ids)
     val partial = !complete && ids.any { it in done }
-    val shape = RoundedCornerShape(10.dp)
+    val shape = RoundedCornerShape(14.dp)
+    val deep = Color(color.red * 0.7f, color.green * 0.65f, color.blue * 0.75f)
 
     var modifier = Modifier.fillMaxWidth().height(tall).clip(shape)
-        .background(if (complete) color else color.copy(alpha = if (ids.isEmpty()) 0f else 0.22f))
+        .background(if (complete) Brush.verticalGradient(listOf(color, deep)) else Brush.verticalGradient(listOf(color.copy(alpha = if (ids.isEmpty()) 0f else 0.26f), color.copy(alpha = if (ids.isEmpty()) 0f else 0.12f))))
         .clickable(onClick = onClick)
     if (partial) modifier = modifier.border(2.dp, color, shape)
     if (isToday) modifier = modifier.border(2.5.dp, colors.onSurface, shape)

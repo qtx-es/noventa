@@ -88,7 +88,7 @@
     <string name="last_copy">上次备份：%1$s</string>
     <string name="last_time">上次（%1$s）：%2$s · 点按沿用</string>
     <string name="lets_go">开练！</string>
-    <string name="live_start">逐步训练</string>
+    <string name="live_start">开始</string>
     <string name="only_track">仅记录</string>
     <string name="locale_tag">zh</string>
     <string name="manage_account">在网页上管理账户</string>

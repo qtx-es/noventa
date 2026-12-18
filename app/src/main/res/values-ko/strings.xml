@@ -88,7 +88,7 @@
     <string name="last_copy">마지막 백업: %1$s</string>
     <string name="last_time">지난번 (%1$s): %2$s · 눌러서 반복</string>
     <string name="lets_go">시작!</string>
-    <string name="live_start">한 단계씩</string>
+    <string name="live_start">시작</string>
     <string name="only_track">기록만 하기</string>
     <string name="locale_tag">ko</string>
     <string name="manage_account">웹에서 계정 관리</string>

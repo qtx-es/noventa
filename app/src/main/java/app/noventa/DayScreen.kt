@@ -122,15 +122,16 @@ private fun isFilled(data: AppData, date: LocalDate, workout: Workout, step: Ste
     data.entry(date, setKey(workout, step.exercise, step.round)).isDone
 
 /** Sets written down and sets to write, the extras only counting once they are done. */
-private fun setProgress(data: AppData, date: LocalDate, workout: Workout): Pair<Int, Int> {
-    val filled = workout.steps.count { isFilled(data, date, workout, it) }
+internal fun setProgress(data: AppData, date: LocalDate, workout: Workout): Pair<Int, Int> {
     val total = workout.steps.count { !it.exercise.optional || isFilled(data, date, workout, it) }
+    // A session marked as done counts every one of its sets, written down or not.
+    val filled = if (workout.id in data.day(date).done) total else workout.steps.count { isFilled(data, date, workout, it) }
     return filled to total
 }
 
 /** A ring that fills as [fraction] goes up; it turns green when [complete]. */
 @Composable
-private fun DayRing(
+internal fun DayRing(
     fraction: Float,
     color: Color,
     complete: Boolean,
@@ -289,7 +290,7 @@ private fun WorkoutCard(model: TrackViewModel, date: LocalDate, workout: Workout
             }
             if (total > 0) {
                 Box(Modifier.padding(end = 8.dp, top = 8.dp)) {
-                    Segments(workout.steps.size, -1, { isFilled(data, date, workout, workout.steps[it]) }, color, colors.surface)
+                    Segments(workout.steps.size, -1, { done || isFilled(data, date, workout, workout.steps[it]) }, color, colors.surface)
                 }
             }
             if (workout.exercises.isNotEmpty()) {

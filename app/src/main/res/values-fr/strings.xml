@@ -88,7 +88,7 @@
     <string name="last_copy">Dernière copie : %1$s</string>
     <string name="last_time">Dernière (%1$s) : %2$s · toucher pour répéter</string>
     <string name="lets_go">C’EST PARTI !</string>
-    <string name="live_start">Pas à pas</string>
+    <string name="live_start">C’est parti</string>
     <string name="only_track">Noter seulement</string>
     <string name="locale_tag">fr</string>
     <string name="manage_account">Gérer mon compte sur le web</string>

@@ -88,7 +88,7 @@
     <string name="last_copy">Letzte Sicherung: %1$s</string>
     <string name="last_time">Zuletzt (%1$s): %2$s · zum Übernehmen tippen</string>
     <string name="lets_go">LOS GEHT’S!</string>
-    <string name="live_start">Schritt für Schritt</string>
+    <string name="live_start">Los geht’s</string>
     <string name="only_track">Nur eintragen</string>
     <string name="locale_tag">de</string>
     <string name="manage_account">Konto im Web verwalten</string>
