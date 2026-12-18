@@ -518,6 +518,7 @@ private fun StepPage(
                 ValueCard(
                     fieldLabel(field), text(field), unitOf(field), lastText(field), noteOf(field),
                     Modifier.weight(1f),
+                    enabled = !entry.isDone,
                     onOpen = { sheet = field },
                 )
             }
@@ -665,15 +666,19 @@ private fun ValueCard(
     last: String?,
     note: String,
     modifier: Modifier,
+    enabled: Boolean = true,
     onOpen: () -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
+    // A set that is written down is left as it is: the card dims and does not open.
+    val shade by animateFloatAsState(if (enabled) 1f else 0.4f, tween(300), label = "card")
     val now = parseNumber(value)
     val before = last?.let(::parseNumber)
     val delta = if (now != null && before != null) now - before else null
     Surface(
         onClick = onOpen,
-        modifier = modifier,
+        enabled = enabled,
+        modifier = modifier.graphicsLayer { alpha = shade },
         shape = RoundedCornerShape(26.dp),
         color = colors.surfaceContainerHigh,
         border = BorderStroke(1.dp, colors.outlineVariant.copy(alpha = 0.6f)),
