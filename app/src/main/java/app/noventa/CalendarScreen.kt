@@ -1208,7 +1208,7 @@ private fun DrawScope.drawFire(t: Float) {
     val tau = 2f * PI.toFloat()
     val rates = floatArrayOf(1.5f, 2f, 2.5f, 3f, 4f)
     // The heat above it.
-    drawRect(Brush.verticalGradient(listOf(Color.Transparent, Color(0xFFFF5A1A).copy(alpha = 0.16f), Color(0xFFFF3A10).copy(alpha = 0.26f)), h * 0.62f, h))
+    drawRect(Brush.verticalGradient(listOf(Color.Transparent, Color(0xFFFF5A1A).copy(alpha = 0.08f), Color(0xFFFF3A10).copy(alpha = 0.2f)), h * 0.9f, h))
     val n = 12
     // Back to front: wide dark-red tongues first, the bright cores on top.
     for (layer in 0 until 3) {
@@ -1217,7 +1217,7 @@ private fun DrawScope.drawFire(t: Float) {
             val b = rates[(i * 2 + 1) % 5]
             val ph = noise(i, 21) * tau
             val leap = 1f + 0.26f * sin(tau * t * a + ph) + 0.12f * sin(tau * t * b + ph * 2f)
-            val base = (0.08f + 0.05f * noise(i, 22)) * h * leap
+            val base = (0.022f + 0.016f * noise(i, 22)) * h * leap
             val cx = w * (i + 0.5f + 0.5f * (noise(i, 23) - 0.5f)) / n
             val half = w / n * (0.78f + 0.3f * noise(i, 24))
             val lean = sin(tau * t * 1.5f + ph) * half * 0.7f
