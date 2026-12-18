@@ -844,11 +844,17 @@ private fun WeekPage(data: AppData, date: LocalDate, isToday: Boolean, side: Dp,
                 val (filled, total) = setProgress(data, date, workout)
                 val finished = workout.id in day.done
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    // Not started: the title stands alone, centred and larger.
+                    val bare = total == 0 && !finished
                     Row(verticalAlignment = Alignment.Bottom) {
                         Text(
                             context.workoutName(workout.id), Modifier.weight(1f),
                             color = ink.copy(alpha = 0.92f), maxLines = 2, overflow = TextOverflow.Ellipsis,
-                            style = MaterialTheme.typography.titleLarge.copy(fontSize = 17.sp, lineHeight = 19.sp),
+                            textAlign = if (bare) TextAlign.Center else TextAlign.Start,
+                            style = MaterialTheme.typography.titleLarge.copy(
+                                fontSize = if (bare) (if (big) 26.sp else 22.sp) else 17.sp,
+                                lineHeight = if (bare) (if (big) 29.sp else 25.sp) else 19.sp,
+                            ),
                         )
                         if (finished) Text("✓", Modifier.padding(start = 8.dp), color = GOOD, style = MaterialTheme.typography.labelLarge)
                         else if (total > 0) Text("$filled/$total", Modifier.padding(start = 8.dp), color = quiet, style = MaterialTheme.typography.labelMedium)
