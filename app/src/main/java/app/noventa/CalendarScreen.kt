@@ -380,12 +380,12 @@ fun CalendarScreen(
                                             Modifier.align(Alignment.CenterStart)
                                                 .offset(x = (maxWidth - side) / 2 - side * pageOffset)
                                                 .padding(top = 28.dp, bottom = 28.dp)
-                                                .zIndex(-k.toFloat())
+                                                .zIndex(3f - k)
                                                 .graphicsLayer {
                                                     val r = reach.value.coerceIn(0f, 1f)
                                                     scaleX = 0.74f
                                                     scaleY = 0.74f
-                                                    alpha = 0.5f * r * (if (k == 1) 1f else 0.6f)
+                                                    alpha = (r * 3f).coerceAtMost(1f) * (if (k == 1) 1f else 0.9f)
                                                     rotationY = (pageOffset * -34f).coerceIn(-50f, 50f)
                                                     // They come in from beyond the edge as the pull grows.
                                                     translationX = pageOffset * side.toPx() * 0.40f - towards * (1f - r) * side.toPx() * 0.6f
