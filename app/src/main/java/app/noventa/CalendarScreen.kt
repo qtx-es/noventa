@@ -224,7 +224,10 @@ fun CalendarScreen(
     // What is over the month when upright.
     var above by remember { mutableStateOf(0.dp) }
 
+    // Which way the cube turns between week and month: true when the content goes down (a drag down opens the month).
+    var cubeDown by remember { mutableStateOf(true) }
     val toggle = {
+        cubeDown = !expanded
         if (expanded) {
             // Back to a week: this one if it is in the month, else the first.
             val inMonth = today.takeIf { YearMonth.from(it) == month } ?: month.atDay(1)
@@ -329,18 +332,25 @@ fun CalendarScreen(
                         transitionSpec = { (EnterTransition.None togetherWith ExitTransition.None) using SizeTransform(clip = false) },
                         label = "week-month",
                     ) { isMonth ->
-                    // 0 while it is the one in view, 1 once it has gone: the month waits at the right, the week at the left.
-                    val away by transition.animateFloat(transitionSpec = { tween(460, easing = FastOutSlowInEasing) }, label = "away") { st -> if (st == EnterExitState.Visible) 0f else 1f }
-                    val dirn = if (isMonth) 1f else -1f
+                    // 0 while it is the one in view, 1 once it has gone.
+                    val away by transition.animateFloat(transitionSpec = { tween(520, easing = FastOutSlowInEasing) }, label = "away") { st -> if (st == EnterExitState.Visible) 0f else 1f }
+                    // Week and month are two faces of a cube that turns about a horizontal axis, up or down with the drag.
+                    // The face going away leaves one way and the one coming in arrives from the other.
+                    val leaving = isMonth != expanded
+                    val way = if (cubeDown) 1f else -1f
                     Box(
                         Modifier.graphicsLayer {
-                            // The same turn as a new month coming into the calendar: it slides in, turned, smaller and dim.
-                            scaleX = 1f - 0.14f * away
-                            scaleY = 1f - 0.14f * away
-                            alpha = 1f - 0.6f * away
-                            rotationY = dirn * away * 40f
-                            translationX = dirn * away * size.width * 0.55f
-                            cameraDistance = 14f * density.density
+                            val angle = away * (PI.toFloat() / 2f)
+                            val r = size.height / 2f
+                            val sign = if (leaving) 1f else -1f
+                            // Each face's centre runs round a circle about the cube's axis, so the edges stay joined.
+                            translationY = way * sign * r * sin(angle)
+                            rotationX = way * sign * away * 90f
+                            val depth = cos(angle)
+                            scaleX = 0.82f + 0.18f * depth
+                            scaleY = scaleX
+                            alpha = 1f - 0.55f * away
+                            cameraDistance = 16f * density.density
                         },
                     ) {
                     if (isMonth) {
@@ -352,7 +362,7 @@ fun CalendarScreen(
                                 onDragStart = { pulled = 0f },
                                 onVerticalDrag = { _, dy ->
                                     pulled += dy
-                                    if (pulled.absoluteValue > 56.dp.toPx()) { pulled = Float.NaN; toggle() }
+                                    if (pulled.absoluteValue > 56.dp.toPx()) { val down = pulled > 0f; pulled = Float.NaN; toggle(); cubeDown = down }
                                 },
                             )
                         },
@@ -430,7 +440,7 @@ fun CalendarScreen(
                                             onDragStart = { pulled = 0f },
                                             onVerticalDrag = { _, dy ->
                                                 pulled += dy
-                                                if (pulled.absoluteValue > 56.dp.toPx()) { pulled = Float.NaN; toggle() }
+                                                if (pulled.absoluteValue > 56.dp.toPx()) { val down = pulled > 0f; pulled = Float.NaN; toggle(); cubeDown = down }
                                             },
                                         )
                                     },
@@ -612,7 +622,7 @@ private fun DayCell(data: AppData, date: LocalDate, isToday: Boolean, tall: Dp, 
             when {
                 ids.isEmpty() -> if (planned) drawSky(t) else drawNight(t)
                 complete -> drawConfetti(t)
-                past -> drawFineRain(t)
+                past -> drawSleep(t)
                 isToday -> drawFire(t)
                 else -> drawEmbers(t)
             }
@@ -759,7 +769,7 @@ private fun WeekPage(data: AppData, date: LocalDate, isToday: Boolean, side: Dp,
                 when {
                     ids.isEmpty() -> if (planned) drawSky(t) else drawNight(t)
                     complete -> drawConfetti(t)
-                    past -> drawFineRain(t)
+                    past -> drawSleep(t)
                     isToday -> drawFire(t)
                     else -> drawEmbers(t)
                 }
@@ -1192,18 +1202,36 @@ private fun DrawScope.drawConfetti(t: Float) {
     }
 }
 
-/** A day that was missed: a fine rain, hardly there. */
-private fun DrawScope.drawFineRain(t: Float) {
+/** A day without training: a few sleeping Zs drifting up and fading, and dust settling slowly over a cold, grey light. */
+private fun DrawScope.drawSleep(t: Float) {
     val w = size.width
     val h = size.height
+    val tau = 2f * PI.toFloat()
     drawRect(Brush.verticalGradient(listOf(Color(0xFF3B4A66).copy(alpha = 0.42f), Color.Transparent), 0f, h * 0.6f))
-    for (i in 0 until crowd(34)) {
-        val speed = listOf(0.8f, 1f, 1.2f)[i % 3]
-        val fall = (t * speed + noise(i, 5)) % 1f
-        val y = fall * (h + 20.dp.toPx()) - 10.dp.toPx()
-        val x = noise(i, 7) * (w + 20.dp.toPx()) - fall * 12.dp.toPx()
-        val len = (7 + 7 * noise(i, 2)).dp.toPx()
-        drawLine(Color(0xFFB4C6E6).copy(alpha = 0.34f), Offset(x, y), Offset(x - len * 0.2f, y + len), 1.dp.toPx(), StrokeCap.Round)
+    // Dust, falling so slowly it seems to hang.
+    for (i in 0 until crowd(18)) {
+        val fall = (t / 20f + noise(i, 5)) % 1f
+        val y = fall * (h + 10.dp.toPx()) - 5.dp.toPx()
+        val x = noise(i, 7) * w + sin(tau * (t / 10f + noise(i, 3))) * 6.dp.toPx()
+        drawCircle(Color(0xFFB4C6E6).copy(alpha = 0.32f), (0.8f + 1.2f * noise(i, 2)).dp.toPx() * fine(), Offset(x, y))
+    }
+    // Zs: each one rises from low on the leaf, sways, grows a little and goes out before it reaches the top.
+    val count = crowd(5).coerceIn(3, 6)
+    for (i in 0 until count) {
+        val p = (t / 10f + i / count.toFloat() + 0.07f * noise(i, 9)) % 1f
+        val grow = 0.7f + 0.6f * p
+        val half = w * (0.05f + 0.05f * noise(i, 4)) * grow
+        val cx = w * (0.22f + 0.56f * noise(i, 6)) + sin(tau * (p * 1.5f + noise(i, 8))) * 8.dp.toPx()
+        val cy = h * (0.9f - 0.8f * p)
+        val a = (sin(PI.toFloat() * p)).coerceAtLeast(0f) * 0.7f
+        val ink = Color(0xFFD6E4FF).copy(alpha = a)
+        rotate(-12f + 24f * noise(i, 11), Offset(cx, cy)) {
+            val z = Path().apply {
+                moveTo(cx - half, cy - half); lineTo(cx + half, cy - half)
+                lineTo(cx - half, cy + half); lineTo(cx + half, cy + half)
+            }
+            drawPath(z, ink, style = Stroke((1f + 1.2f * fine()).dp.toPx() * grow, cap = StrokeCap.Round, join = androidx.compose.ui.graphics.StrokeJoin.Round))
+        }
     }
 }
 
@@ -1346,14 +1374,14 @@ private fun DrawScope.crowd(count: Int): Int =
     (count * (size.width * size.height / (300.dp.toPx() * 560.dp.toPx())).coerceIn(0.12f, 2.5f)).roundToInt().coerceAtLeast(4)
 
 /** The weather of a day, as drawn behind its leaf and, very faintly, behind the whole of Home. */
-private enum class Weather { SKY, NIGHT, CONFETTI, RAIN, FIRE, EMBERS }
+private enum class Weather { SKY, NIGHT, CONFETTI, SLEEP, FIRE, EMBERS }
 
 private fun weatherOf(data: AppData, date: LocalDate, today: LocalDate): Weather {
     val ids = data.workoutsOn(date)
     return when {
         ids.isEmpty() -> if (data.cycleOn(date) != null) Weather.SKY else Weather.NIGHT
         data.day(date).done.containsAll(ids) -> Weather.CONFETTI
-        date.isBefore(today) -> Weather.RAIN
+        date.isBefore(today) -> Weather.SLEEP
         date == today -> Weather.FIRE
         else -> Weather.EMBERS
     }
@@ -1363,7 +1391,7 @@ private fun DrawScope.drawWeather(weather: Weather, t: Float, wide: Boolean = fa
     Weather.SKY -> drawSky(t)
     Weather.NIGHT -> drawNight(t)
     Weather.CONFETTI -> drawConfetti(t)
-    Weather.RAIN -> drawFineRain(t)
+    Weather.SLEEP -> drawSleep(t)
     Weather.FIRE -> if (wide) drawFireFall(t) else drawFire(t)
     Weather.EMBERS -> drawEmbers(t)
 }
