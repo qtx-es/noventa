@@ -72,6 +72,9 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.pager.PageSize
 import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.animation.core.exponentialDecay
+import androidx.compose.foundation.pager.PagerSnapDistance
+import androidx.compose.foundation.pager.PagerDefaults
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.StrokeCap
@@ -334,6 +337,14 @@ fun CalendarScreen(
                                     contentPadding = PaddingValues(horizontal = (maxWidth - side) / 2),
                                     pageSize = PageSize.Fixed(side),
                                     verticalAlignment = Alignment.CenterVertically,
+                                    // A flick glides in proportion to the finger's speed and settles on a leaf; it is
+                                    // held at the first and last day, so momentum never carries into another week.
+                                    flingBehavior = PagerDefaults.flingBehavior(
+                                        pager,
+                                        pagerSnapDistance = PagerSnapDistance.atMost(6),
+                                        decayAnimationSpec = exponentialDecay(frictionMultiplier = 0.45f),
+                                        snapAnimationSpec = spring(dampingRatio = 0.85f, stiffness = 260f),
+                                    ),
                                 ) { page ->
                                     val offset = (pager.currentPage - page) + pager.currentPageOffsetFraction
                                     val near = 1f - offset.absoluteValue.coerceIn(0f, 1f)
@@ -610,7 +621,8 @@ private fun WeekPage(data: AppData, date: LocalDate, isToday: Boolean, side: Dp,
                     ids.isEmpty() -> if (planned) drawSky(t) else drawNight(t)
                     complete -> drawConfetti(t)
                     past -> drawFineRain(t)
-                    else -> drawEmbers(t, fire = isToday)
+                    isToday -> drawFire(t)
+                    else -> drawEmbers(t)
                 }
             },
         )
@@ -1130,12 +1142,12 @@ private fun DrawScope.drawFineRain(t: Float) {
     }
 }
 
-/** A day to come: embers lighting up and dying down in the dark. With [fire], today's, low flames lick the foot of the leaf. */
-private fun DrawScope.drawEmbers(t: Float, fire: Boolean) {
+/** A day to come: embers lighting up and dying down in the dark, with no flame. */
+private fun DrawScope.drawEmbers(t: Float) {
     val w = size.width
     val h = size.height
     val tau = 2f * PI.toFloat()
-    drawRect(Brush.verticalGradient(listOf(Color.Transparent, Color(0xFFFF4A1C).copy(alpha = if (fire) 0.2f else 0.09f)), h * 0.45f, h))
+    drawRect(Brush.verticalGradient(listOf(Color.Transparent, Color(0xFFFF4A1C).copy(alpha = 0.09f)), h * 0.45f, h))
     for (i in 0 until 30) {
         val cycles = if (i % 2 == 0) 2f else 3f
         val p = (t / 20f * cycles + noise(i, 3)) % 1f
@@ -1148,23 +1160,48 @@ private fun DrawScope.drawEmbers(t: Float, fire: Boolean) {
         drawCircle(Brush.radialGradient(listOf(glow.copy(alpha = 0.4f * lit), Color.Transparent), Offset(x, y), r * 5f), r * 5f, Offset(x, y))
         drawCircle(glow.copy(alpha = 0.25f + 0.65f * lit), r, Offset(x, y))
     }
-    if (fire) {
-        val n = 9
+}
+
+/** Today: a low fire along the foot of the leaf, each tongue three flames deep that lean and leap at their own pace. */
+private fun DrawScope.drawFire(t: Float) {
+    val w = size.width
+    val h = size.height
+    val tau = 2f * PI.toFloat()
+    val rates = floatArrayOf(1.5f, 2f, 2.5f, 3f, 4f)
+    // The heat above it.
+    drawRect(Brush.verticalGradient(listOf(Color.Transparent, Color(0xFFFF5A1A).copy(alpha = 0.16f), Color(0xFFFF3A10).copy(alpha = 0.26f)), h * 0.62f, h))
+    val n = 12
+    // Back to front: wide dark-red tongues first, the bright cores on top.
+    for (layer in 0 until 3) {
         for (i in 0 until n) {
-            val f = listOf(1f, 1.5f, 2f)[i % 3]
-            val flick = 0.78f + 0.22f * sin(tau * t * f + i * 1.9f)
-            val cx = w * (i + 0.5f) / n + sin(tau * t * 0.5f + i) * 3.dp.toPx()
-            val fh = h * (0.07f + 0.05f * noise(i, 14)) * flick
-            val bw = w / n * 0.62f
+            val a = rates[i % 5]
+            val b = rates[(i * 2 + 1) % 5]
+            val ph = noise(i, 21) * tau
+            val leap = 1f + 0.26f * sin(tau * t * a + ph) + 0.12f * sin(tau * t * b + ph * 2f)
+            val base = (0.08f + 0.05f * noise(i, 22)) * h * leap
+            val cx = w * (i + 0.5f + 0.5f * (noise(i, 23) - 0.5f)) / n
+            val half = w / n * (0.78f + 0.3f * noise(i, 24))
+            val lean = sin(tau * t * 1.5f + ph) * half * 0.7f
+            val scaleH = floatArrayOf(1f, 0.68f, 0.38f)[layer]
+            val scaleW = floatArrayOf(1f, 0.66f, 0.38f)[layer]
+            val fh = base * scaleH
+            val bw = half * scaleW
+            val tip = lean * (0.5f + 0.5f * scaleH)
             val flame = Path().apply {
                 moveTo(cx - bw, h)
-                quadraticBezierTo(cx - bw * 0.35f, h - fh * 0.55f, cx + sin(tau * t + i) * 4.dp.toPx(), h - fh)
-                quadraticBezierTo(cx + bw * 0.35f, h - fh * 0.55f, cx + bw, h)
+                cubicTo(cx - bw * 1.05f, h - fh * 0.42f, cx - bw * 0.25f + tip * 0.4f, h - fh * 0.72f, cx + tip, h - fh)
+                cubicTo(cx + bw * 0.3f + tip * 0.4f, h - fh * 0.66f, cx + bw * 1.05f, h - fh * 0.38f, cx + bw, h)
                 close()
             }
-            drawPath(flame, Brush.verticalGradient(
-                listOf(Color(0xFFFFB347).copy(alpha = 0.0f), Color(0xFFFF6A1F).copy(alpha = 0.34f * flick)), h - fh, h,
-            ))
+            val (low, high) = when (layer) {
+                0 -> Color(0xFFD42A0C).copy(alpha = 0.4f) to Color(0xFF8A1204).copy(alpha = 0.0f)
+                1 -> Color(0xFFFF8A1F).copy(alpha = 0.5f) to Color(0xFFFF4A10).copy(alpha = 0.0f)
+                else -> Color(0xFFFFE08A).copy(alpha = 0.55f) to Color(0xFFFFB030).copy(alpha = 0.0f)
+            }
+            drawPath(
+                flame, Brush.verticalGradient(listOf(high, low), h - fh, h),
+                blendMode = if (layer == 0) androidx.compose.ui.graphics.BlendMode.SrcOver else androidx.compose.ui.graphics.BlendMode.Plus,
+            )
         }
     }
 }
