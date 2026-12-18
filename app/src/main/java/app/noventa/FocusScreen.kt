@@ -106,8 +106,12 @@ import kotlin.math.max
 
 import kotlin.math.roundToInt
 import kotlin.math.sin
-import kotlinx.coroutines.delay
+import androidx.compose.foundation.layout.PaddingValues
+import kotlin.math.absoluteValue
 import kotlinx.coroutines.launch
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
+import kotlinx.coroutines.delay
 import kotlin.random.Random
 
 internal val Red = Color(0xFFFF4B2B)
@@ -132,47 +136,163 @@ fun FocusScreen(model: TrackViewModel, date: LocalDate, workout: Workout, onClos
     // The figure moving inside the ring, on or off for every set.
     val prefs = remember { context.getSharedPreferences("ui", android.content.Context.MODE_PRIVATE) }
     var animated by remember { mutableStateOf(prefs.getBoolean("focus_anim", true)) }
-    var index by rememberSaveable(date.toString(), workout.id) {
+    var start by rememberSaveable(date.toString(), workout.id) {
         mutableIntStateOf(steps.indices.firstOrNull { !filled(it) } ?: 0)
     }
+    // The sets are leaves of a cover flow: a finger moves between them as it would between the days of a week.
+    val pager = rememberPagerState(initialPage = start.coerceIn(0, steps.size - 1)) { steps.size }
+    val index = pager.currentPage
+    LaunchedEffect(index) { start = index }
     BackHandler(onBack = onClose)
+    val scope = rememberCoroutineScope()
+    val haptic = LocalHapticFeedback.current
+    // What logs the set on show: the page in the middle hands over its way of writing itself down.
+    val saver = remember { object { var run: (() -> Unit)? = null } }
+    // On logging a set: a burst of confetti from the foot, and the ring lit bright green.
+    var burst by remember { mutableIntStateOf(0) }
+    val glow = remember { Animatable(0f) }
+    val logged = {
+        saver.run?.invoke()
+        burst++
+        scope.launch { glow.snapTo(1f); glow.animateTo(0f, tween(1500)) }
+        scope.launch {
+            if (index < steps.size - 1) {
+                delay(1000)
+                pager.animateScrollToPage(index + 1)
+            } else {
+                // The last set done: the session is done too, once the confetti has had its moment.
+                model.update { all -> all.withDay(date) { it.copy(done = it.done + workout.id) } }
+                delay(1500)
+                onClose()
+            }
+        }
+        Unit
+    }
 
     Box(Modifier.fillMaxSize()) {
-    Column(Modifier.fillMaxSize().padding(horizontal = 20.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
+    Column(Modifier.fillMaxSize()) {
+        Row(Modifier.padding(horizontal = 20.dp), verticalAlignment = Alignment.CenterVertically) {
             TextButton(onClick = onClose) {
                 Text("‹ " + context.workoutName(workout.id), style = MaterialTheme.typography.titleMedium)
             }
             Box(Modifier.weight(1f))
             Text("${index + 1} / ${steps.size}", style = MaterialTheme.typography.headlineSmall)
         }
-        Segments(steps.size, index, ::filled, color)
-        AnimatedContent(
-            targetState = index,
-            modifier = Modifier.weight(1f).fillMaxWidth(),
-            transitionSpec = {
-                val forward = targetState > initialState
-                (slideInHorizontally(tween(260)) { if (forward) it / 3 else -it / 3 } + fadeIn(tween(260))) togetherWith
-                    (slideOutHorizontally(tween(260)) { if (forward) -it / 3 else it / 3 } + fadeOut(tween(160)))
-            },
-            label = "step",
-        ) { at ->
-            StepPage(
-                model, date, workout, steps[at], at, steps.size,
-                animated = animated,
-                onAnimated = { animated = it; prefs.edit().putBoolean("focus_anim", it).apply() },
-                onBack = { if (at > 0) index = at - 1 else onClose() },
-                onNext = {
-                    if (at < steps.size - 1) {
-                        index = at + 1
-                    } else {
-                        model.update { all -> all.withDay(date) { it.copy(done = it.done + workout.id) } }
-                        onClose()
-                    }
+        Box(Modifier.padding(horizontal = 20.dp)) { Segments(steps.size, index, ::filled, color) }
+        val density = androidx.compose.ui.platform.LocalDensity.current
+        HorizontalPager(
+            pager,
+            Modifier.weight(1f).fillMaxWidth(),
+            contentPadding = PaddingValues(horizontal = 28.dp),
+            beyondViewportPageCount = 1,
+        ) { page ->
+            val offset = (pager.currentPage - page) + pager.currentPageOffsetFraction
+            val near = 1f - offset.absoluteValue.coerceIn(0f, 1f)
+            Box(
+                Modifier.fillMaxSize().graphicsLayer {
+                    // The same turn as the leaves of the week: those away from the middle are smaller, dimmer and turned.
+                    val scale = 0.86f + 0.14f * near
+                    scaleX = scale
+                    scaleY = scale
+                    alpha = 0.3f + 0.7f * near
+                    rotationY = (offset * -30f).coerceIn(-45f, 45f)
+                    cameraDistance = 14f * density.density
                 },
-            )
+            ) {
+                StepPage(
+                    model, date, workout, steps[page], page, steps.size,
+                    current = page == pager.currentPage,
+                    glow = { glow.value },
+                    register = { saver.run = it },
+                    animated = animated,
+                    onAnimated = { animated = it; prefs.edit().putBoolean("focus_anim", it).apply() },
+                )
+            }
         }
+        // One long bar at the foot: held for a second and a half, it logs the set.
+        val high = if (isShort()) 50.dp else 62.dp
+        HoldButton(
+            stringResource(R.string.done),
+            Modifier.padding(start = 20.dp, end = 20.dp, top = if (isShort()) 8.dp else 12.dp, bottom = if (isShort()) 6.dp else 14.dp).fillMaxWidth().height(high),
+            onHold = logged,
+        )
     }
+    ConfettiBurst(burst, Modifier.fillMaxSize())
+    }
+}
+
+/** A button that has to be held for [seconds] to count: it fills as it is held, and lets go if it is let go. */
+@Composable
+private fun HoldButton(label: String, modifier: Modifier, seconds: Float = 1.5f, onHold: () -> Unit) {
+    val progress = remember { Animatable(0f) }
+    val scope = rememberCoroutineScope()
+    val haptic = LocalHapticFeedback.current
+    val current by androidx.compose.runtime.rememberUpdatedState(onHold)
+    Box(
+        modifier.clip(CircleShape)
+            .background(Brush.horizontalGradient(listOf(Red.copy(alpha = 0.32f), Ember.copy(alpha = 0.32f))))
+            .pointerInput(Unit) {
+                detectTapGestures(onPress = {
+                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    val run = scope.launch {
+                        progress.animateTo(1f, tween((seconds * 1000).toInt(), easing = LinearEasing))
+                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                        current()
+                        progress.animateTo(0f, tween(500))
+                    }
+                    tryAwaitRelease()
+                    // Let go too soon and it empties again.
+                    if (progress.value < 1f && run.isActive) {
+                        run.cancel()
+                        scope.launch { progress.animateTo(0f, tween(250)) }
+                    }
+                })
+            },
+        Alignment.Center,
+    ) {
+        Box(
+            Modifier.fillMaxHeight().fillMaxWidth(progress.value).align(Alignment.CenterStart)
+                .background(Brush.horizontalGradient(listOf(Red, Ember))),
+        )
+        FitText(label, Modifier.padding(horizontal = 8.dp), color = Color.White)
+    }
+}
+
+/** Confetti thrown up from the foot of the screen each time [trigger] goes up, falling back under its own weight. */
+@Composable
+private fun ConfettiBurst(trigger: Int, modifier: Modifier) {
+    val t = remember { Animatable(1f) }
+    LaunchedEffect(trigger) {
+        if (trigger > 0) { t.snapTo(0f); t.animateTo(1f, tween(2200, easing = LinearEasing)) }
+    }
+    Canvas(modifier) {
+        if (t.value >= 1f) return@Canvas
+        val palette = listOf(Color(0xFF39FF6A), Color(0xFFE2AE2B), Color(0xFFFF7A45), Color(0xFF5B9BFF), Color(0xFFE5539F), Color(0xFFFFF0B3), Color(0xFF3DDC84))
+        val seconds = t.value * 2.2f
+        val gravity = 1500.dp.toPx()
+        val origin = Offset(size.width / 2f, size.height - 60.dp.toPx())
+        for (i in 0 until 110) {
+            fun n(salt: Int): Float {
+                var x = i * 374761393 + salt * 668265263
+                x = (x xor (x ushr 13)) * 1274126177
+                x = x xor (x ushr 16)
+                return (x and 0xFFFFFF) / 16777216f
+            }
+            // Thrown up in a fan, fast ones and slow ones.
+            val angle = (-90f + (n(1) - 0.5f) * 150f) * PI.toFloat() / 180f
+            val speed = (500f + 1000f * n(2)).dp.toPx()
+            val x = origin.x + cos(angle) * speed * seconds * 0.8f
+            val y = origin.y + sin(angle) * speed * seconds + 0.5f * gravity * seconds * seconds
+            val alpha = (1f - ((t.value - 0.55f) / 0.45f).coerceIn(0f, 1f))
+            if (alpha <= 0f || y > size.height + 20.dp.toPx()) continue
+            rotate(360f * (seconds * (1f + 2f * n(3))) + n(4) * 360f, Offset(x, y)) {
+                drawRect(
+                    palette[i % palette.size].copy(alpha = alpha),
+                    Offset(x - 3.dp.toPx(), y - 5.dp.toPx()),
+                    Size((4f + 3f * n(5)).dp.toPx(), (7f + 5f * n(6)).dp.toPx()),
+                )
+            }
+        }
     }
 }
 
@@ -210,10 +330,11 @@ private fun StepPage(
     step: Step,
     index: Int,
     count: Int,
+    current: Boolean,
+    glow: () -> Float,
+    register: (() -> Unit) -> Unit,
     animated: Boolean,
     onAnimated: (Boolean) -> Unit,
-    onBack: () -> Unit,
-    onNext: () -> Unit,
 ) {
     val context = LocalContext.current
     val (exercise, round) = step
@@ -266,8 +387,11 @@ private fun StepPage(
         model.update { it.withEntry(date, key, stored) }
         haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
     }
-    fun forward() { save(); onNext() }
-    fun backward() { if (dirty) save(); onBack() }
+    // The page in the middle is the one the bar at the foot writes down; leaving one with changes keeps them.
+    androidx.compose.runtime.SideEffect { if (current) register(::save) }
+    val dirtyNow by androidx.compose.runtime.rememberUpdatedState(dirty)
+    val saveNow by androidx.compose.runtime.rememberUpdatedState(::save)
+    LaunchedEffect(current) { if (!current && dirtyNow) saveNow() }
 
     val countLabel = stringResource(if (exercise.seconds) R.string.seconds else R.string.reps)
     fun fieldLabel(field: Field) = when (field) {
@@ -315,6 +439,7 @@ private fun StepPage(
                 inner = Arc(repsNow, repsBefore),
                 outer = if (exercise.weighted) Arc(loadNow, loadBefore) else null,
                 figure = figure,
+                glow = if (current) glow else ({ 0f }),
                 overlay = {
                     if (hasFigure(exercise.name)) {
                         AnimationToggle(animated, stringResource(R.string.focus_animation), Modifier.align(Alignment.TopEnd), onAnimated)
@@ -384,61 +509,18 @@ private fun StepPage(
         }
     }
 
-    val buttons: @Composable () -> Unit = {
-        val high = if (short) 50.dp else 62.dp
-        Row(Modifier.fillMaxWidth().padding(top = if (short) 8.dp else 18.dp, bottom = if (short) 6.dp else 14.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Surface(
-                onClick = onBack,
-                modifier = Modifier.weight(0.7f).height(high),
-                shape = CircleShape,
-                color = Color.Transparent,
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-            ) {
-                Box(contentAlignment = Alignment.Center) {
-                    FitText(stringResource(R.string.back).removePrefix("‹ "), Modifier.padding(horizontal = 8.dp))
-                }
-            }
-            Box(
-                Modifier.weight(1.7f).height(high).clip(CircleShape)
-                    .background(Brush.horizontalGradient(listOf(Red, Ember)))
-                    .clickable(onClick = ::forward),
-                Alignment.Center,
-            ) {
-                FitText(
-                    stringResource(if (index == count - 1) R.string.finish else R.string.next) + if (index == count - 1) "" else "  ›",
-                    Modifier.padding(horizontal = 8.dp), color = Color.White,
-                )
-            }
-        }
-    }
-
-    // A swipe moves between sets: left logs this one and goes on (the last one asks for Finish), right goes back.
-    Box(
-        Modifier.fillMaxSize().pointerInput(index) {
-            var drag = 0f
-            detectHorizontalDragGestures(
-                onDragStart = { drag = 0f },
-                onHorizontalDrag = { _, amount -> drag += amount },
-                onDragEnd = {
-                    if (drag < -120.dp.toPx() && index < count - 1) forward()
-                    else if (drag > 120.dp.toPx() && index > 0) backward()
-                },
-            )
-        },
-    ) {
+    Box(Modifier.fillMaxSize()) {
         if (isLandscape()) {
             Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(20.dp)) {
                 Box(Modifier.weight(1f).fillMaxHeight().padding(vertical = 8.dp), Alignment.Center) { ring(Modifier.fillMaxSize()) }
                 Column(Modifier.weight(1.2f).fillMaxHeight()) {
                     Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()), Arrangement.Center) { info() }
-                    buttons()
                 }
             }
         } else {
             Column(Modifier.fillMaxSize()) {
                 Box(Modifier.weight(1f).fillMaxWidth().padding(top = 12.dp, bottom = 8.dp), Alignment.Center) { ring(Modifier.fillMaxSize()) }
                 info()
-                buttons()
             }
         }
     }
@@ -473,6 +555,7 @@ private fun LoadRing(
     inner: Arc,
     outer: Arc?,
     figure: (@Composable (Modifier) -> Unit)?,
+    glow: () -> Float,
     overlay: @Composable BoxScope.() -> Unit,
     content: @Composable (compact: Boolean) -> Unit,
 ) {
@@ -511,6 +594,13 @@ private fun LoadRing(
                         val brush = Brush.linearGradient(listOf(a, b), Offset(size.width, 0f), Offset(0f, size.height))
                         drawArc(brush, -90f, 360f * fill, false, corner, box, alpha = 0.16f, style = Stroke(stroke * 1.32f, cap = StrokeCap.Round))
                         drawArc(brush, -90f, 360f * fill, false, corner, box, style = Stroke(stroke, cap = StrokeCap.Round))
+                    }
+                    // A set just written down lights the ring bright green.
+                    val lit = glow()
+                    if (lit > 0.01f) {
+                        val green = Color(0xFF39FF6A)
+                        for (k in 1..6) drawArc(green, -90f, 360f, false, Offset(c.x - r, c.y - r), box, alpha = 0.22f * lit * (1f - k / 7f), style = Stroke(stroke * (1f + 0.55f * k)))
+                        drawArc(green, -90f, 360f, false, Offset(c.x - r, c.y - r), box, alpha = 0.95f * lit, style = Stroke(stroke))
                     }
                     if (at != null) {
                         val angle = (-90f + 360f * at) * PI.toFloat() / 180f
