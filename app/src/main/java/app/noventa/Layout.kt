@@ -47,20 +47,22 @@ fun Panes(
     second: @Composable ColumnScope.() -> Unit,
     firstWeight: Float = 1f,
     spacing: Int = 12,
+    /** Whether the page may scroll; a page made to fit the screen holds still. */
+    scrollable: Boolean = true,
 ) {
     val apart = Arrangement.spacedBy(spacing.dp)
     if (isLandscape()) {
         Row(Modifier.fillMaxSize().imePadding().padding(horizontal = GAP), horizontalArrangement = Arrangement.spacedBy(GAP)) {
             listOf(firstWeight to first, 1f to second).forEach { (weight, content) ->
                 Column(
-                    Modifier.weight(weight).fillMaxHeight().verticalScroll(rememberScrollState()).padding(vertical = GAP),
+                    Modifier.weight(weight).fillMaxHeight().then(if (scrollable) Modifier.verticalScroll(rememberScrollState()) else Modifier).padding(vertical = GAP),
                     verticalArrangement = apart,
                     content = content,
                 )
             }
         }
     } else {
-        Box(Modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState()), Alignment.TopCenter) {
+        Box(Modifier.fillMaxSize().imePadding().then(if (scrollable) Modifier.verticalScroll(rememberScrollState()) else Modifier), Alignment.TopCenter) {
             Column(Modifier.widthIn(max = READING).fillMaxWidth().padding(GAP), verticalArrangement = apart) {
                 first()
                 second()
