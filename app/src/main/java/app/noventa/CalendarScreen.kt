@@ -130,6 +130,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.foundation.Canvas
+import androidx.compose.animation.Crossfade
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -175,8 +178,10 @@ fun CalendarScreen(
     val haptic = LocalHapticFeedback.current
     // The turn itself: 0 while the leaves are held by the finger, 1 once the new week's leaves have settled in.
     val turn = remember { Animatable(0f) }
-    val monthClock = rememberClock(expanded)
+    val monthClock = rememberClock(true)
     var toToday by remember { mutableIntStateOf(0) }
+    // The day in the middle of the cover flow, whose weather also shows, faintly, behind Home.
+    var centre by remember { mutableStateOf(today) }
     var turnDir by remember { mutableIntStateOf(0) }
     // When the turn is a run back to today rather than a step to the next week, the day it is heading for.
     var goal by remember { mutableStateOf<LocalDate?>(null) }
@@ -222,6 +227,23 @@ fun CalendarScreen(
 
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val fullHeight = maxHeight
+        // The weather of the day in the middle, a haze behind everything else, changing as the leaves turn.
+        val haze = if (expanded) today else centre
+        Crossfade(haze, Modifier.fillMaxSize(), animationSpec = tween(700), label = "haze") { day ->
+            val kind = weatherOf(data, day, today)
+            Canvas(
+                Modifier.fillMaxSize()
+                    .graphicsLayer { alpha = 0.15f; compositingStrategy = CompositingStrategy.Offscreen }
+                    // Faded out at the top and the foot, so it has no edge where the page's own area ends.
+                    .drawWithContent {
+                        drawContent()
+                        drawRect(
+                            Brush.verticalGradient(0f to Color.Transparent, 0.1f to Color.Black, 0.9f to Color.Black, 1f to Color.Transparent),
+                            blendMode = androidx.compose.ui.graphics.BlendMode.DstIn,
+                        )
+                    },
+            ) { drawWeather(kind, monthClock.value) }
+        }
         // The month reaches the foot of the screen: its weeks share what is left, after
         // margins and the two heading rows. Too little, and it scrolls.
         val room = maxHeight - (if (isPhone()) 60.dp else 72.dp) - if (landscape) 0.dp else above + 12.dp + 110.dp
@@ -361,6 +383,7 @@ fun CalendarScreen(
                         key(weekText) {
                             val pager = rememberPagerState(initialPage = start) { 7 }
                             val scope = rememberCoroutineScope()
+                            LaunchedEffect(pager) { snapshotFlow { pager.currentPage }.collect { centre = days[it] } }
                             LaunchedEffect(toToday) { if (toToday > 0) pager.animateScrollToPage(start) }
                             BoxWithConstraints(
                                 Modifier.fillMaxWidth().padding(top = 4.dp)
@@ -1350,4 +1373,27 @@ private fun DrawScope.fine(): Float =
 
 /** Fewer particles on a small leaf. */
 private fun DrawScope.crowd(count: Int): Int =
-    (count * (size.width * size.height / (200.dp.toPx() * 380.dp.toPx())).coerceIn(0.12f, 1f)).roundToInt().coerceAtLeast(4)
+    (count * (size.width * size.height / (300.dp.toPx() * 560.dp.toPx())).coerceIn(0.12f, 2.5f)).roundToInt().coerceAtLeast(4)
+
+/** The weather of a day, as drawn behind its leaf and, very faintly, behind the whole of Home. */
+private enum class Weather { SKY, NIGHT, CONFETTI, RAIN, FIRE, EMBERS }
+
+private fun weatherOf(data: AppData, date: LocalDate, today: LocalDate): Weather {
+    val ids = data.workoutsOn(date)
+    return when {
+        ids.isEmpty() -> if (data.cycleOn(date) != null) Weather.SKY else Weather.NIGHT
+        data.day(date).done.containsAll(ids) -> Weather.CONFETTI
+        date.isBefore(today) -> Weather.RAIN
+        date == today -> Weather.FIRE
+        else -> Weather.EMBERS
+    }
+}
+
+private fun DrawScope.drawWeather(weather: Weather, t: Float) = when (weather) {
+    Weather.SKY -> drawSky(t)
+    Weather.NIGHT -> drawNight(t)
+    Weather.CONFETTI -> drawConfetti(t)
+    Weather.RAIN -> drawFineRain(t)
+    Weather.FIRE -> drawFire(t)
+    Weather.EMBERS -> drawEmbers(t)
+}
