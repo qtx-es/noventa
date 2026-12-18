@@ -270,7 +270,7 @@ fun CalendarScreen(
                         val placeable = measurable.measure(androidx.compose.ui.unit.Constraints.fixed(constraints.maxWidth, constraints.maxHeight + foot))
                         layout(constraints.maxWidth, constraints.maxHeight) { placeable.place(0, 0) }
                     }
-                    .graphicsLayer { alpha = flames },
+                    .graphicsLayer { alpha = flames; compositingStrategy = CompositingStrategy.ModulateAlpha },
             ) { drawFlameBed(monthClock.value, (200.dp + 0.dp).toPx()) }
         }
         // The month reaches the foot of the screen: its weeks share what is left, after
@@ -931,10 +931,18 @@ private fun DrawScope.drawFlameBed(t: Float, reach: Float) {
             )
         }
     }
-    for (i in 0 until 18) {
-        val u = (t / (3f + 2f * noise(i, 60)) + noise(i, 61)) % 1f
-        val x = w * noise(i, 62) + reach * 0.15f * sin(tau * (u * 1.5f + noise(i, 63)))
-        drawCircle(Color(0xFFFFC040).copy(alpha = (1f - u) * 0.9f), (1f + 1.4f * noise(i, 64)) * (1f - 0.6f * u) * density, Offset(x, base - u * reach * 1.1f))
+    // Embers: many, of every size, rising at their own pace from the tips of the flames, swaying and going out as they climb.
+    for (i in 0 until 130) {
+        val life = 3f + 4f * noise(i, 60)
+        val u = (t / life + noise(i, 61)) % 1f
+        val x = w * noise(i, 62) + reach * (0.1f + 0.25f * noise(i, 65)) * sin(tau * (u * (1f + noise(i, 66)) + noise(i, 63)))
+        val y = base - reach * 0.25f - u * reach * (1.4f + 1.0f * noise(i, 67))
+        val size = (1.4f + 2.6f * noise(i, 64) * noise(i, 64)) * (1f - 0.7f * u) * density
+        val tw = 0.7f + 0.3f * sin(tau * (t * (2f + noise(i, 68)) + noise(i, 69)))
+        val tint = if (noise(i, 70) < 0.35f) Color(0xFFFFE08A) else Color(0xFFFF9A2E)
+        val a = (1f - u * u) * 1.2f * tw
+        drawCircle(tint.copy(alpha = (a * 0.25f).coerceIn(0f, 1f)), size * 2.8f, Offset(x, y))
+        drawCircle(tint.copy(alpha = a.coerceIn(0f, 1f)), size, Offset(x, y))
     }
 }
 
