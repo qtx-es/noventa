@@ -142,8 +142,9 @@ fun MeasuresScreen(model: TrackViewModel) {
         ExtendedFloatingActionButton(
             onClick = { editing = "new" },
             modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp),
-            containerColor = MaterialTheme.colorScheme.primary,
-            contentColor = MaterialTheme.colorScheme.onPrimary,
+            shape = androidx.compose.foundation.shape.CircleShape,
+            containerColor = Ember,
+            contentColor = Color.White,
         ) { Text(stringResource(R.string.add), style = MaterialTheme.typography.titleMedium) }
     }
 }
@@ -158,7 +159,7 @@ private fun MetricTile(
     onClick: () -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
-    Card(modifier.clickable(onClick = onClick)) {
+    NCard(modifier.clickable(onClick = onClick)) {
         Column(Modifier.fillMaxWidth().padding(12.dp)) {
             Text(
                 (if (selected) "● " else "") + stringResource(metric.label),
@@ -184,7 +185,7 @@ private fun MetricTile(
 @Composable
 private fun EntryRow(date: LocalDate, measure: Measure, unit: Measured, onClick: () -> Unit) {
     val context = LocalContext.current
-    Card(Modifier.fillMaxWidth().clickable(onClick = onClick)) {
+    NCard(Modifier.fillMaxWidth().clickable(onClick = onClick)) {
         Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text(date.long(), style = MaterialTheme.typography.titleMedium)
@@ -326,7 +327,7 @@ private fun MeasureEditor(model: TrackViewModel, original: LocalDate?, onClose: 
             Figure(stringResource(R.string.water), water, "%", last { it.water }, WATER_COLOR, Modifier.weight(1f)) { water = it }
         }
         if (!side) Picture()
-        Button(
+        NButton(
             onClick = {
                 model.saveMeasure(date, entry, original)
                 onClose()
@@ -400,7 +401,7 @@ private fun Figure(
         ) { Text(sign, style = MaterialTheme.typography.headlineSmall) }
     }
 
-    Card(modifier, border = if (wrong) BorderStroke(2.dp, colors.error) else null) {
+    NCard(modifier, border = if (wrong) BorderStroke(2.dp, colors.error) else null) {
         Column(Modifier.fillMaxWidth().padding(vertical = 10.dp, horizontal = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Text(label, color = color, style = MaterialTheme.typography.titleMedium, maxLines = 1)
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {

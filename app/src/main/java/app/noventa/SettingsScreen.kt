@@ -52,7 +52,7 @@ fun SettingsScreen(model: TrackViewModel, onServer: () -> Unit) {
 /** A card that opens something else. */
 @Composable
 private fun Entry(icon: Int, label: String, onClick: () -> Unit) {
-    Card(Modifier.fillMaxWidth().clickable(onClick = onClick)) {
+    NCard(Modifier.fillMaxWidth().clickable(onClick = onClick)) {
         Row(Modifier.padding(18.dp), Arrangement.spacedBy(16.dp), Alignment.CenterVertically) {
             Icon(painterResource(icon), contentDescription = null, tint = MaterialTheme.colorScheme.primary)
             Text(label, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
@@ -64,7 +64,7 @@ private fun Entry(icon: Int, label: String, onClick: () -> Unit) {
 /** One of a few, all in sight. */
 @Composable
 private fun <T> Choices(title: String, options: List<T>, current: T, label: (T) -> String, onPick: (T) -> Unit) {
-    Card(Modifier.fillMaxWidth()) {
+    NCard(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(vertical = 10.dp)) {
             Text(
                 title,

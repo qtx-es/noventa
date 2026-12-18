@@ -86,14 +86,14 @@ fun TrackScreen(model: TrackViewModel, date: LocalDate, workout: Workout, onClos
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 if (cardio) item {
-                    Card(Modifier.fillMaxWidth()) {
+                    NCard(Modifier.fillMaxWidth()) {
                         Column(Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) { CardioRows(model, date, workout) }
                     }
                 }
                 steps.forEachIndexed { index, step ->
                     val (exercise, round) = step
                     item(key = setKey(workout, exercise, round), span = { GridItemSpan(1) }) {
-                        Card(Modifier.fillMaxWidth()) {
+                        NCard(Modifier.fillMaxWidth()) {
                             Column(Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     Text("${index + 1}", color = color, style = MaterialTheme.typography.headlineSmall)
@@ -113,7 +113,7 @@ fun TrackScreen(model: TrackViewModel, date: LocalDate, workout: Workout, onClos
                 }
             }
         }
-        Button(
+        NButton(
             onClick = {
                 model.update { all -> all.withDay(date) { it.copy(done = it.done + workout.id) } }
                 onClose()

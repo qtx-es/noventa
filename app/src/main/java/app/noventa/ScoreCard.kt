@@ -41,7 +41,7 @@ fun ScoreCard(model: TrackViewModel) {
     val (readings, mark) = score(data)
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
 
-    Card(Modifier.fillMaxWidth()) {
+    NCard(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(start = 14.dp, end = 14.dp, top = 12.dp, bottom = 4.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(stringResource(R.string.score_title), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)

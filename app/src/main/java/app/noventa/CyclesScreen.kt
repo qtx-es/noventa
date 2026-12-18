@@ -87,7 +87,7 @@ fun CyclesScreen(model: TrackViewModel) {
         // Each plan is a card, with the colours of its first week.
         data.programs.forEach {
             val on = it.id == program.id
-            Card(
+            NCard(
                 Modifier.fillMaxWidth().selectable(selected = on) { programId = it.id },
                 border = if (on) BorderStroke(2.dp, MaterialTheme.colorScheme.primary) else null,
             ) {
@@ -104,7 +104,7 @@ fun CyclesScreen(model: TrackViewModel) {
         if (clash != null) {
             Text(stringResource(R.string.overlaps, clash.name), color = MaterialTheme.colorScheme.error)
         }
-        Button(
+        NButton(
             onClick = {
                 model.update { all ->
                     all.addCycle(name, program.id, start) { context.getString(R.string.default_block, it) }
@@ -120,7 +120,7 @@ fun CyclesScreen(model: TrackViewModel) {
         val today = LocalDate.now()
         data.cycles.asReversed().forEach { cycle ->
             val elapsed = cycle.dayIndex(today)?.plus(1) ?: if (today < cycle.first) 0 else cycle.program.days.size
-            Card(Modifier.fillMaxWidth()) {
+            NCard(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(14.dp)) {
                     Text(cycle.name, style = MaterialTheme.typography.titleLarge)
                     Text(context.programName(cycle.program))

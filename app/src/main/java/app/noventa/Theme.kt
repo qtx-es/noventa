@@ -3,7 +3,14 @@ package app.noventa
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.Alignment
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -119,7 +126,7 @@ private fun headlines(): Typography {
         bodyLarge = base.bodyLarge.body(),
         bodyMedium = base.bodyMedium.body(),
         bodySmall = base.bodySmall.body(),
-        labelLarge = base.labelLarge.body(),
+        labelLarge = base.labelLarge.sporty(FontWeight.Bold).copy(fontSize = 17.sp, lineHeight = 20.sp, letterSpacing = 0.2.sp),
         labelMedium = base.labelMedium.body(),
         labelSmall = base.labelSmall.body(),
     )
@@ -131,7 +138,12 @@ fun NoventaTheme(dark: Boolean, content: @Composable () -> Unit) {
         MaterialTheme(
             colorScheme = if (dark) DarkColors else LightColors,
             typography = headlines(),
-            shapes = Shapes(medium = RoundedCornerShape(18.dp), large = RoundedCornerShape(24.dp)),
+            shapes = Shapes(
+                extraSmall = RoundedCornerShape(12.dp),
+                small = RoundedCornerShape(18.dp),
+                medium = RoundedCornerShape(26.dp),
+                large = RoundedCornerShape(28.dp),
+            ),
         ) { Surface(content = content) }
     }
 }
@@ -183,4 +195,46 @@ fun Hero(color: Color, low: Boolean = isShort(), content: @Composable ColumnScop
 @Composable
 fun SectionTitle(text: String) {
     Text(text.uppercase(textLocale), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
+}
+
+/** The card of every screen: dark, rounded and with a fine edge, like the ones of the focus screen. */
+@Composable
+fun NCard(
+    modifier: Modifier = Modifier,
+    border: androidx.compose.foundation.BorderStroke? = null,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    val colors = MaterialTheme.colorScheme
+    androidx.compose.material3.Card(
+        modifier,
+        shape = RoundedCornerShape(26.dp),
+        colors = androidx.compose.material3.CardDefaults.cardColors(containerColor = colors.surfaceContainerHigh),
+        border = border ?: androidx.compose.foundation.BorderStroke(1.dp, colors.outlineVariant.copy(alpha = 0.6f)),
+        content = content,
+    )
+}
+
+/** The main button: a pill with the orange gradient, grey while it cannot be pressed. */
+@Composable
+fun NButton(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    content: @Composable RowScope.() -> Unit,
+) {
+    val colors = MaterialTheme.colorScheme
+    Row(
+        modifier.heightIn(min = 52.dp).clip(CircleShape)
+            .background(if (enabled) Brush.horizontalGradient(listOf(Red, Ember)) else Brush.horizontalGradient(listOf(colors.surfaceVariant, colors.surfaceVariant)))
+            .clickable(enabled = enabled, onClick = onClick)
+            .padding(horizontal = 24.dp),
+        Arrangement.Center,
+        Alignment.CenterVertically,
+    ) {
+        androidx.compose.runtime.CompositionLocalProvider(
+            androidx.compose.material3.LocalContentColor provides if (enabled) Color.White else colors.onSurfaceVariant.copy(alpha = 0.6f),
+        ) {
+            androidx.compose.material3.ProvideTextStyle(MaterialTheme.typography.titleMedium) { content() }
+        }
+    }
 }

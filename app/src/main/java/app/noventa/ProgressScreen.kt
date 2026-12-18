@@ -189,7 +189,7 @@ private fun Summary(data: AppData, values: List<Stat>, today: LocalDate, unit: M
 
 @Composable
 private fun Tile(label: String, value: String, modifier: Modifier) {
-    Card(modifier) {
+    NCard(modifier) {
         Column(Modifier.fillMaxWidth().padding(8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Text(value, style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.primary)
             Text(label, style = MaterialTheme.typography.labelMedium, textAlign = TextAlign.Center)

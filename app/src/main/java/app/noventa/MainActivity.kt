@@ -27,6 +27,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
@@ -38,6 +39,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.res.painterResource
 import androidx.lifecycle.viewmodel.compose.viewModel
 import java.time.LocalDate
@@ -64,6 +67,15 @@ class MainActivity : ComponentActivity() {
     }
 }
 
+@Composable
+private fun navColors() = androidx.compose.material3.NavigationBarItemDefaults.colors(
+    selectedIconColor = Ember,
+    selectedTextColor = Ember,
+    indicatorColor = Red.copy(alpha = 0.18f),
+    unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+    unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
+)
+
 private enum class Tab(@StringRes val label: Int, val icon: Int) {
     CALENDAR(R.string.nav_calendar, R.drawable.ic_calendar),
     MEASURES(R.string.nav_body, R.drawable.ic_scale),
@@ -84,14 +96,18 @@ private fun NoventaApp(model: TrackViewModel) {
     val side = isLandscape()
     Row(Modifier.fillMaxSize()) {
         if (tabs && side) {
-            NavigationRail(windowInsets = WindowInsets.safeDrawing.only(WindowInsetsSides.Start + WindowInsetsSides.Vertical)) {
+            NavigationRail(containerColor = MaterialTheme.colorScheme.surfaceContainerLow, windowInsets = WindowInsets.safeDrawing.only(WindowInsetsSides.Start + WindowInsetsSides.Vertical)) {
                 Spacer(Modifier.weight(1f))
                 Tab.entries.forEach {
                     NavigationRailItem(
                         selected = tab == it,
                         onClick = { tab = it },
                         icon = { Icon(painterResource(it.icon), contentDescription = null) },
-                        label = { Text(stringResource(it.label), maxLines = 1) },
+                        label = { Text(stringResource(it.label), maxLines = 1, style = MaterialTheme.typography.titleSmall.copy(fontFamily = Display, fontWeight = FontWeight.Bold, fontSize = 14.sp)) },
+                        colors = androidx.compose.material3.NavigationRailItemDefaults.colors(
+                            selectedIconColor = Ember, selectedTextColor = Ember, indicatorColor = Red.copy(alpha = 0.18f),
+                            unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant, unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                        ),
                     )
                 }
                 Spacer(Modifier.weight(1f))
@@ -103,13 +119,14 @@ private fun NoventaApp(model: TrackViewModel) {
             contentWindowInsets = WindowInsets.safeDrawing,
             bottomBar = {
                 if (tabs && !side) {
-                    NavigationBar {
+                    NavigationBar(containerColor = MaterialTheme.colorScheme.surfaceContainerLow) {
                         Tab.entries.forEach {
                             NavigationBarItem(
                                 selected = tab == it,
                                 onClick = { tab = it },
                                 icon = { Icon(painterResource(it.icon), contentDescription = null) },
-                                label = { Text(stringResource(it.label), maxLines = 1) },
+                                label = { Text(stringResource(it.label), maxLines = 1, style = MaterialTheme.typography.titleSmall.copy(fontFamily = Display, fontWeight = FontWeight.Bold, fontSize = 14.sp)) },
+                                colors = navColors(),
                             )
                         }
                     }

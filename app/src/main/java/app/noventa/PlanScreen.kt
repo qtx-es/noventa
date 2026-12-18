@@ -91,7 +91,7 @@ fun MyPlans(model: TrackViewModel, onEdit: (Program) -> Unit) {
 
     SectionTitle(stringResource(R.string.my_plans))
     plans.forEach { plan ->
-        Card(Modifier.fillMaxWidth()) {
+        NCard(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(14.dp)) {
                 Text(context.programName(plan), style = MaterialTheme.typography.titleLarge)
                 Text(stringResource(R.string.plan_size, plan.order.size), color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -156,7 +156,7 @@ fun PlanEditor(model: TrackViewModel, plan: Program, onChange: (Program) -> Unit
             }
         }
         plan.weeks[week].forEachIndexed { day, ids ->
-            Card(Modifier.fillMaxWidth().clickable { editingDay = day }) {
+            NCard(Modifier.fillMaxWidth().clickable { editingDay = day }) {
                 Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text(dayName(day), Modifier.weight(0.3f), style = MaterialTheme.typography.titleMedium)
                     Text(
@@ -210,7 +210,7 @@ fun PlanEditor(model: TrackViewModel, plan: Program, onChange: (Program) -> Unit
         if (clash != null) {
             Text(stringResource(R.string.overlaps, clash.name), color = MaterialTheme.colorScheme.error)
         }
-        Button(
+        NButton(
             onClick = {
                 model.update { it.savePlan(plan.copy(name = plan.name.trim()), LocalDate.now()) }
                 onClose()

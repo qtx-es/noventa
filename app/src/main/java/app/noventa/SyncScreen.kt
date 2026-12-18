@@ -77,7 +77,7 @@ fun SyncScreen(model: TrackViewModel, onBack: () -> Unit) {
     Panes(spacing = 10, first = {
         TextButton(onClick = onBack) { Text(stringResource(R.string.back)) }
         Text(stringResource(R.string.server_title), style = MaterialTheme.typography.headlineSmall)
-        Card(Modifier.fillMaxWidth()) {
+        NCard(Modifier.fillMaxWidth()) {
             Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Box(
                     Modifier.size(56.dp).background(
@@ -139,7 +139,7 @@ fun SyncScreen(model: TrackViewModel, onBack: () -> Unit) {
                     options = KeyboardOptions(keyboardType = KeyboardType.Ascii, autoCorrectEnabled = false),
                 )
             }
-            Button(
+            NButton(
                 onClick = {
                     model.connect(url, username, password, code)
                     code = ""
@@ -148,7 +148,7 @@ fun SyncScreen(model: TrackViewModel, onBack: () -> Unit) {
                 modifier = big,
             ) { Text(stringResource(R.string.connect), style = MaterialTheme.typography.titleMedium) }
         } else if (!active) {
-            Button(onClick = { confirmDownload = true }, big, enabled = !busy) {
+            NButton(onClick = { confirmDownload = true }, big, enabled = !busy) {
                 Text(stringResource(R.string.bring_server))
             }
             OutlinedButton(onClick = { model.useLocalData() }, big, enabled = !busy) {
@@ -156,7 +156,7 @@ fun SyncScreen(model: TrackViewModel, onBack: () -> Unit) {
             }
             TextButton(onClick = { model.disconnect() }, enabled = !busy) { Text(stringResource(R.string.disconnect)) }
         } else {
-            Button(onClick = { confirmUpload = true }, big, enabled = !busy) {
+            NButton(onClick = { confirmUpload = true }, big, enabled = !busy) {
                 Text(stringResource(R.string.force_upload))
             }
             OutlinedButton(onClick = { confirmDownload = true }, big, enabled = !busy) {
