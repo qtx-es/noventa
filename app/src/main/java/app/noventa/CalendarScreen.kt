@@ -560,8 +560,10 @@ private fun WeekPage(data: AppData, date: LocalDate, isToday: Boolean, side: Dp,
     val glint = rememberSpin(complete)
     // A day off inside a round gets a bright sky; a day outside any round, a street lamp in the rain.
     val planned = data.cycleOn(date) != null
-    val weather = ids.isEmpty()
-    val clock = rememberClock(weather)
+    // Every leaf has its own quiet weather: confetti for a finished day, rain for a missed one, embers for the days
+    // to come and embers with a low fire for today.
+    val past = date.isBefore(LocalDate.now())
+    val clock = rememberClock(true)
 
     var modifier = Modifier.width(side).height(height)
         .then(
@@ -602,7 +604,15 @@ private fun WeekPage(data: AppData, date: LocalDate, isToday: Boolean, side: Dp,
             else Brush.verticalGradient(listOf(color.copy(alpha = if (ids.isEmpty()) 0f else 0.20f), color.copy(alpha = if (ids.isEmpty()) 0f else 0.08f))),
         )
         .then(
-            if (weather) Modifier.drawBehind { if (planned) drawSky(clock.value) else drawNight(clock.value) } else Modifier,
+            Modifier.drawBehind {
+                val t = clock.value
+                when {
+                    ids.isEmpty() -> if (planned) drawSky(t) else drawNight(t)
+                    complete -> drawConfetti(t)
+                    past -> drawFineRain(t)
+                    else -> drawEmbers(t, fire = isToday)
+                }
+            },
         )
         .clickable(onClick = onClick)
         .drawWithContent {
@@ -1083,5 +1093,78 @@ private fun DrawScope.drawNight(t: Float) {
             Color(0xFFD6E4FF).copy(alpha = 0.35f * (1f - k)),
             Offset(head.x + (i - 1) * w * 0.12f - rw, ground + 4.dp.toPx() - rw * 0.22f), Size(rw * 2f, rw * 0.44f), style = Stroke(1.dp.toPx()),
         )
+    }
+}
+
+/** A finished day: a few scraps of confetti, falling very slowly and turning as they go. */
+private fun DrawScope.drawConfetti(t: Float) {
+    val w = size.width
+    val h = size.height
+    val tau = 2f * PI.toFloat()
+    val palette = listOf(Color(0xFFE2AE2B), Color(0xFFFF7A45), Color(0xFF3DDC84), Color(0xFF5B9BFF), Color(0xFFE5539F), Color(0xFFFFF0B3))
+    for (i in 0 until 26) {
+        val fall = (t / 20f + noise(i, 4)) % 1f
+        val y = fall * (h + 20.dp.toPx()) - 10.dp.toPx()
+        val x = noise(i, 6) * w + sin(tau * t / 10f + i * 2.1f) * 9.dp.toPx()
+        // Each piece fades in at the top and out at the bottom.
+        val edge = minOf(fall, 1f - fall).coerceAtMost(0.12f) / 0.12f
+        val c = palette[i % palette.size].copy(alpha = 0.34f * edge)
+        rotate(360f * (t / 20f) * (1 + i % 3) + noise(i, 8) * 360f, Offset(x, y)) {
+            drawRoundRect(c, Offset(x - 2.5.dp.toPx(), y - 4.dp.toPx()), Size(5.dp.toPx(), 8.dp.toPx()), CornerRadius(1.dp.toPx()))
+        }
+    }
+}
+
+/** A day that was missed: a fine rain, hardly there. */
+private fun DrawScope.drawFineRain(t: Float) {
+    val w = size.width
+    val h = size.height
+    drawRect(Brush.verticalGradient(listOf(Color(0xFF3B4A66).copy(alpha = 0.22f), Color.Transparent), 0f, h * 0.6f))
+    for (i in 0 until 34) {
+        val speed = listOf(0.8f, 1f, 1.2f)[i % 3]
+        val fall = (t * speed + noise(i, 5)) % 1f
+        val y = fall * (h + 20.dp.toPx()) - 10.dp.toPx()
+        val x = noise(i, 7) * (w + 20.dp.toPx()) - fall * 12.dp.toPx()
+        val len = (7 + 7 * noise(i, 2)).dp.toPx()
+        drawLine(Color(0xFFB4C6E6).copy(alpha = 0.15f), Offset(x, y), Offset(x - len * 0.2f, y + len), 1.dp.toPx(), StrokeCap.Round)
+    }
+}
+
+/** A day to come: embers lighting up and dying down in the dark. With [fire], today's, low flames lick the foot of the leaf. */
+private fun DrawScope.drawEmbers(t: Float, fire: Boolean) {
+    val w = size.width
+    val h = size.height
+    val tau = 2f * PI.toFloat()
+    drawRect(Brush.verticalGradient(listOf(Color.Transparent, Color(0xFFFF4A1C).copy(alpha = if (fire) 0.2f else 0.09f)), h * 0.45f, h))
+    for (i in 0 until 30) {
+        val cycles = if (i % 2 == 0) 2f else 3f
+        val p = (t / 20f * cycles + noise(i, 3)) % 1f
+        val lit = sin(PI.toFloat() * p).let { it * it }
+        val x = noise(i, 11) * w
+        val y = h * (0.4f + 0.58f * noise(i, 12)) - p * h * 0.06f
+        val r = (1.2f + 1.6f * noise(i, 13)).dp.toPx()
+        // Dull red when it starts, orange at its brightest.
+        val glow = Color(1f, 0.28f + 0.4f * lit, 0.08f + 0.1f * lit)
+        drawCircle(Brush.radialGradient(listOf(glow.copy(alpha = 0.4f * lit), Color.Transparent), Offset(x, y), r * 5f), r * 5f, Offset(x, y))
+        drawCircle(glow.copy(alpha = 0.25f + 0.65f * lit), r, Offset(x, y))
+    }
+    if (fire) {
+        val n = 9
+        for (i in 0 until n) {
+            val f = listOf(1f, 1.5f, 2f)[i % 3]
+            val flick = 0.78f + 0.22f * sin(tau * t * f + i * 1.9f)
+            val cx = w * (i + 0.5f) / n + sin(tau * t * 0.5f + i) * 3.dp.toPx()
+            val fh = h * (0.07f + 0.05f * noise(i, 14)) * flick
+            val bw = w / n * 0.62f
+            val flame = Path().apply {
+                moveTo(cx - bw, h)
+                quadraticBezierTo(cx - bw * 0.35f, h - fh * 0.55f, cx + sin(tau * t + i) * 4.dp.toPx(), h - fh)
+                quadraticBezierTo(cx + bw * 0.35f, h - fh * 0.55f, cx + bw, h)
+                close()
+            }
+            drawPath(flame, Brush.verticalGradient(
+                listOf(Color(0xFFFFB347).copy(alpha = 0.0f), Color(0xFFFF6A1F).copy(alpha = 0.34f * flick)), h - fh, h,
+            ))
+        }
     }
 }
