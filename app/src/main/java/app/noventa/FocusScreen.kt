@@ -817,7 +817,7 @@ private fun Dial(values: List<Double>, start: Double?, last: Double?, hole: Colo
         },
     ) {
         // The whole wheel is as wide as the sheet allows; the foot of the screen cuts it low, not at its middle.
-        val radiusDp = minOf(maxWidth / 2 - 16.dp, if (short) 128.dp else 400.dp)
+        val radiusDp = minOf(maxWidth / 2 - 1.dp, if (short) 128.dp else 400.dp)
         val topDp = 44.dp
         Canvas(
             Modifier.fillMaxWidth().height(topDp + radiusDp * 1.28f).clipToBounds()
@@ -842,40 +842,45 @@ private fun Dial(values: List<Double>, start: Double?, last: Double?, hole: Colo
             val hub = radius - bandWidth
 
             // A close halo of warm light around the rim, with little spread.
-            val halo = radius + 28.dp.toPx()
+            val halo = radius + 20.dp.toPx()
             val edge = radius * 0.985f / halo
             fun along(x: Float) = edge + (1f - edge) * x
             drawCircle(
                 Brush.radialGradient(
                     colorStops = arrayOf(
-                        0f to Color.Transparent, edge to Red.copy(alpha = 0.24f), along(0.25f) to Red.copy(alpha = 0.11f),
-                        along(0.55f) to Red.copy(alpha = 0.04f), 1f to Color.Transparent,
+                        0f to Color.Transparent, edge to Red.copy(alpha = 0.12f), along(0.3f) to Red.copy(alpha = 0.05f),
+                        along(0.6f) to Red.copy(alpha = 0.015f), 1f to Color.Transparent,
                     ),
                     center = c, radius = halo,
                 ),
                 halo, c,
             )
-            // A grey wheel, lighter than the sheet as if lit from above, with a bright rim.
+            // A dark slate wheel, a shade above the sheet, darker towards the sides and the foot.
             drawCircle(
-                Brush.verticalGradient(listOf(Color(0xFF454751), Color(0xFF32343D), Color(0xFF2A2C34)), top, top + radius * 1.3f),
+                Brush.verticalGradient(listOf(Color(0xFF30333D), Color(0xFF262830), Color(0xFF1B1D23)), top, top + radius * 1.3f),
                 radius, c,
             )
             drawCircle(
-                Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.30f), Color.White.copy(alpha = 0.03f)), top, top + radius),
-                radius - 0.75.dp.toPx(), c, style = Stroke(1.5.dp.toPx()),
+                Brush.horizontalGradient(
+                    colorStops = arrayOf(0f to Color.Black.copy(alpha = 0.55f), 0.3f to Color.Transparent, 0.7f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.55f)),
+                    startX = c.x - radius, endX = c.x + radius,
+                ),
+                radius, c,
             )
-            // The hub is flat: the colour of the sheet, as if it were a hole.
-            drawCircle(hole, hub, c)
-            drawCircle(Color.Black.copy(alpha = 0.35f), hub, c, style = Stroke(1.dp.toPx()))
+            drawCircle(
+                Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.16f), Color.White.copy(alpha = 0.02f)), top, top + radius * 0.8f),
+                radius - 0.5.dp.toPx(), c, style = Stroke(1.dp.toPx()),
+            )
+            // The hub: nearly black and flat.
+            drawCircle(Color(0xFF0C0D11), hub, c)
 
             // The place that is read.
-            val boxW = 88.dp.toPx()
-            val boxH = 64.dp.toPx()
+            val boxW = 80.dp.toPx()
+            val boxH = 58.dp.toPx()
             val boxAt = Offset(c.x - boxW / 2, c.y - labelR - boxH / 2)
             val corner = CornerRadius(14.dp.toPx())
-            drawRoundRect(Red.copy(alpha = 0.18f), boxAt - Offset(5.dp.toPx(), 5.dp.toPx()), Size(boxW + 10.dp.toPx(), boxH + 10.dp.toPx()), CornerRadius(18.dp.toPx()))
-            drawRoundRect(Color.Black.copy(alpha = 0.55f), boxAt, Size(boxW, boxH), corner)
-            drawRoundRect(Red, boxAt, Size(boxW, boxH), corner, style = Stroke(1.5.dp.toPx()))
+                        drawRoundRect(Color(0xFF181A20), boxAt, Size(boxW, boxH), corner)
+            drawRoundRect(Red.copy(alpha = 0.85f), boxAt, Size(boxW, boxH), corner, style = Stroke(1.dp.toPx()))
             val pointer = Path().apply {
                 moveTo(c.x - 11.dp.toPx(), top - 34.dp.toPx())
                 lineTo(c.x + 11.dp.toPx(), top - 34.dp.toPx())
@@ -892,9 +897,9 @@ private fun Dial(values: List<Double>, start: Double?, last: Double?, hole: Colo
                 val deg = a * 180f / PI.toFloat()
                 // Tick on the rim.
                 drawLine(
-                    (if (abs(d) < 0.5f) Red else dim.copy(alpha = (0.6f - 0.07f * abs(d)).coerceIn(0.15f, 0.6f))),
+                    (if (abs(d) < 0.5f) Red else dim.copy(alpha = (0.55f - 0.1f * abs(d)).coerceIn(0.06f, 0.55f))),
                     c + dir * (radius - 6.dp.toPx()), c + dir * (radius - (if (abs(d) < 0.5f) 20 else 14).dp.toPx()),
-                    (if (abs(d) < 0.5f) 3 else 2).dp.toPx(), StrokeCap.Round,
+                    (if (abs(d) < 0.5f) 2.5f else 1.5f).dp.toPx(), StrokeCap.Round,
                 )
                 if (i == lastIndex) drawCircle(Amber, 4.dp.toPx(), c + dir * (radius - 26.dp.toPx()))
                 val near = (1f - abs(d)).coerceIn(0f, 1f)
@@ -902,9 +907,9 @@ private fun Dial(values: List<Double>, start: Double?, last: Double?, hole: Colo
                 val layout = measurer.measure(
                     text,
                     TextStyle(
-                        fontFamily = Display, fontWeight = FontWeight.ExtraBold,
-                        fontSize = (19f + 19f * near).sp,
-                        color = (if (near > 0.5f) ink else dim).copy(alpha = (1f - 0.16f * abs(d)).coerceIn(0.2f, 1f)),
+                        fontFamily = Display, fontWeight = if (near > 0.5f) FontWeight.ExtraBold else FontWeight.Bold,
+                        fontSize = (20f + 16f * near).sp,
+                        color = (if (near > 0.5f) ink else dim).copy(alpha = (1f - 0.19f * abs(d)).coerceIn(0.07f, 1f)),
                     ),
                 )
                 val at = c + dir * labelR
