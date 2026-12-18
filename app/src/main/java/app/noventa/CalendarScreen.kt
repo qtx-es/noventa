@@ -48,6 +48,8 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.runtime.mutableIntStateOf
 import kotlinx.coroutines.CoroutineScope
 import androidx.compose.foundation.layout.offset
+import androidx.compose.ui.unit.IntOffset
+import kotlin.math.roundToInt
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -168,14 +170,20 @@ fun CalendarScreen(
     val reach = remember { Animatable(0f) }
     var arrive by remember { mutableIntStateOf(0) }
     val haptic = LocalHapticFeedback.current
-    val turnWeek: (Int, Float) -> Unit = { dir, width ->
+    // The turn itself: 0 while the leaves are held by the finger, 1 once the new week's leaves have settled in.
+    val turn = remember { Animatable(0f) }
+    var turnDir by remember { mutableIntStateOf(0) }
+    val turnWeek: (Int, Float) -> Unit = { dir, _ ->
         monthScope.launch {
-            slide.animateTo(-dir * width * 0.4f, tween(130))
+            turnDir = dir
+            launch { slide.animateTo(0f, tween(480, easing = FastOutSlowInEasing)) }
+            turn.animateTo(1f, tween(480, easing = FastOutSlowInEasing))
+            // The leaves that came in are exactly where the new week's pager starts, so the swap cannot be seen.
             arrive = if (dir < 0) 6 else 0
             weekText = LocalDate.parse(weekText).plusWeeks(dir.toLong()).toString()
+            turn.snapTo(0f)
             reach.snapTo(0f)
-            slide.snapTo(dir * width * 0.4f)
-            slide.animateTo(0f, spring(dampingRatio = 0.8f, stiffness = 380f))
+            turnDir = 0
         }
     }
     LaunchedEffect(monthPager.settledPage) {
@@ -333,7 +341,12 @@ fun CalendarScreen(
                                 val leafHeight = (if (landscape) fullHeight - 88.dp else fullHeight - above - 204.dp).coerceAtLeast(side * 1.3f)
                                 HorizontalPager(
                                     pager,
-                                    Modifier.fillMaxWidth(),
+                                    Modifier.fillMaxWidth().graphicsLayer {
+                                        // The week being left slides off the way the pull came from, and fades.
+                                        val t = turn.value
+                                        translationX = -turnDir * t * side.toPx() * 0.9f
+                                        alpha = (1f - 1.4f * t).coerceAtLeast(0f)
+                                    },
                                     contentPadding = PaddingValues(horizontal = (maxWidth - side) / 2),
                                     pageSize = PageSize.Fixed(side),
                                     verticalAlignment = Alignment.CenterVertically,
@@ -368,27 +381,31 @@ fun CalendarScreen(
                                     }
                                 }
 
-                                // Stretching past the end shows the leaves of the week it would go to.
-                                val going by remember { derivedStateOf { reach.value > 0.01f } }
-                                val towards by remember { derivedStateOf { if (slide.value >= 0f) 1 else -1 } }
+                                // Stretching past the end shows the leaves of the week it would go to; on letting go
+                                // they carry on into place as the old week's leaves slide away.
+                                val going by remember { derivedStateOf { reach.value > 0.01f || turnDir != 0 } }
+                                val towards by remember { derivedStateOf { if (turnDir != 0) -turnDir else if (slide.value >= 0f) 1 else -1 } }
                                 if (going) {
                                     (1..2).forEach { k ->
                                         // Pulling right goes back: the last days of the week before sit on the left.
                                         val date = if (towards > 0) weekStart.minusDays(k.toLong()) else weekStart.plusDays(6L + k)
-                                        val pageOffset = (towards * k).toFloat()
                                         Box(
                                             Modifier.align(Alignment.CenterStart)
-                                                .offset(x = (maxWidth - side) / 2 - side * pageOffset)
+                                                .offset { IntOffset((((maxWidth - side) / 2).toPx() - side.toPx() * towards * (k - turn.value)).roundToInt(), 0) }
                                                 .padding(top = 28.dp, bottom = 28.dp)
                                                 .zIndex(3f - k)
                                                 .graphicsLayer {
                                                     val r = reach.value.coerceIn(0f, 1f)
-                                                    scaleX = 0.74f
-                                                    scaleY = 0.74f
-                                                    alpha = (r * 3f).coerceAtMost(1f) * (if (k == 1) 1f else 0.9f)
-                                                    rotationY = (pageOffset * -34f).coerceIn(-50f, 50f)
+                                                    val e = towards * (k - turn.value)
+                                                    val near = 1f - e.absoluteValue.coerceIn(0f, 1f)
+                                                    val sc = 0.74f + 0.26f * near
+                                                    scaleX = sc
+                                                    scaleY = sc
+                                                    val coming = (r * 3f).coerceAtMost(1f) * (if (k == 1) 1f else 0.9f)
+                                                    alpha = coming + (0.5f + 0.5f * near - coming) * turn.value
+                                                    rotationY = (e * -34f).coerceIn(-50f, 50f)
                                                     // They come in from beyond the edge as the pull grows.
-                                                    translationX = pageOffset * side.toPx() * 0.40f - towards * (1f - r) * side.toPx() * 0.6f
+                                                    translationX = e * side.toPx() * 0.40f - towards * (1f - r) * side.toPx() * 0.6f
                                                     cameraDistance = 14f * density.density
                                                 },
                                         ) { WeekPage(data, date, date == today, side, leafHeight, onGo = {}) {} }
