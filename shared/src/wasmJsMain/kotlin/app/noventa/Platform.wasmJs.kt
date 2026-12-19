@@ -33,3 +33,4 @@ actual fun DayOfWeek.localizedName(style: DayStyle): String {
 }
 
 actual fun String.capitalized(): String = replaceFirstChar { it.uppercase() }
+actual fun String.upper(): String = uppercase()

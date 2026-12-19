@@ -19,3 +19,6 @@ expect fun DayOfWeek.localizedName(style: DayStyle): String
 
 /** Its first letter in capitals, as the language of the texts writes them. */
 expect fun String.capitalized(): String
+
+/** Upper case in the language of the texts. */
+expect fun String.upper(): String

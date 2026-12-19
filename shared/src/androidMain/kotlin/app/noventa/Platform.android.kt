@@ -26,3 +26,4 @@ actual fun DayOfWeek.localizedName(style: DayStyle): String =
 fun LocalDate.toJava(): java.time.LocalDate = java.time.LocalDate.of(year, month.number, day)
 
 actual fun String.capitalized(): String = replaceFirstChar { it.titlecase(textLocale) }
+actual fun String.upper(): String = uppercase(textLocale)

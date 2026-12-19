@@ -124,7 +124,7 @@ fun MeasuresScreen(model: TrackViewModel) {
         // Contour lines behind the figures, opening out as the weight comes down.
         ContourBackdrop(opening, Modifier.fillMaxSize())
         LazyPanes(bottom = 90, first = {
-            item { Text(stringResource(Res.string.nav_body).uppercase(textLocale), style = MaterialTheme.typography.headlineSmall) }
+            item { Text(stringResource(Res.string.nav_body).upper(), style = MaterialTheme.typography.headlineSmall) }
             if (entries.isEmpty()) {
                 item { Text(stringResource(Res.string.body_empty)) }
                 item { ScoreCard(model) }
@@ -165,7 +165,7 @@ fun MeasuresScreen(model: TrackViewModel) {
                 entries.asReversed().groupBy { it.first.withDayOfMonth(1) }.forEach { (month, rows) ->
                     item(key = "month-$month") {
                         Text(
-                            month.show("yMMMM").capitalized().uppercase(textLocale),
+                            month.show("yMMMM").capitalized().upper(),
                             style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.padding(top = 6.dp),
                         )

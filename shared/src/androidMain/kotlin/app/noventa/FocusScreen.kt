@@ -126,8 +126,6 @@ import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.layer.drawLayer
 
-internal val Red = Color(0xFFFF4B2B)
-internal val Ember = Color(0xFFFF8F3D)
 internal val Amber = Color(0xFFFFA23A)
 internal val Lime = Color(0xFF9BF05A)
 internal val Mint = Color(0xFF2EDC6E)

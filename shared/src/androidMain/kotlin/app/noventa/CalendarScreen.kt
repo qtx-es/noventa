@@ -331,7 +331,7 @@ fun CalendarScreen(
                     ) {
                         FitText(
                             (if (expanded) month.atDay(1).show("yLLLL") else weekStart.show("dMMM") + " – " + weekStart.plusDays(6).show("dMMM"))
-                                .uppercase(textLocale),
+                                .upper(),
                         )
                         Text(if (expanded) "  ▴" else "  ▾", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.titleLarge)
                     }
@@ -876,7 +876,7 @@ private fun WeekPage(data: AppData, date: LocalDate, isToday: Boolean, side: Dp,
             Alignment.Center,
         ) {
             Text(
-                date.dayOfWeek.localizedName(DayStyle.SHORT_FORMAT).uppercase(textLocale),
+                date.dayOfWeek.localizedName(DayStyle.SHORT_FORMAT).upper(),
                 color = if (ids.isEmpty() && !complete) colors.onSurfaceVariant else Color.White,
                 style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold, letterSpacing = 1.sp),
             )
@@ -962,7 +962,7 @@ private fun WeekPage(data: AppData, date: LocalDate, isToday: Boolean, side: Dp,
             }
         }
         // A finished day says so at the foot, where today's way in would be.
-        if (complete) GoldBanner(stringResource(Res.string.completed).uppercase(textLocale), golden, Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 16.dp))
+        if (complete) GoldBanner(stringResource(Res.string.completed).upper(), golden, Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 16.dp))
         // Today: the exercises of all its sessions, mixed, drifting past between what is to do and the way in.
         if (isToday && ids.isNotEmpty()) ExerciseDrift(ids, context)
         // Today's way in, on the leaf itself: just silver lettering, no button.

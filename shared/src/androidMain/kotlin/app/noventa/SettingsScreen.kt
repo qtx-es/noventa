@@ -51,7 +51,7 @@ fun SettingsScreen(model: TrackViewModel, onServer: () -> Unit) {
     Box(Modifier.fillMaxSize()) {
     GearsBackdrop(Modifier.fillMaxSize())
     Panes(first = {
-        Text(stringResource(Res.string.nav_settings).uppercase(textLocale), style = MaterialTheme.typography.headlineSmall)
+        Text(stringResource(Res.string.nav_settings).upper(), style = MaterialTheme.typography.headlineSmall)
         Entry(Res.drawable.ic_bell, stringResource(Res.string.reminders)) { reminders = true }
         Entry(Res.drawable.ic_cloud, stringResource(Res.string.server), onServer)
     }, second = {

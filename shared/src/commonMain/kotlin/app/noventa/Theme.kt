@@ -2,7 +2,6 @@ package app.noventa
 
 import androidx.compose.foundation.border
 import app.noventa.res.*
-import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -38,6 +37,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 /** The app is dark only; charts read this to pick their colours. */
+internal val Red = Color(0xFFFF4B2B)
+internal val Ember = Color(0xFFFF8F3D)
+
 val LocalDark = staticCompositionLocalOf { true }
 
 private val Orange = Color(0xFFFF5A36)
@@ -167,7 +169,7 @@ fun Hero(color: Color, low: Boolean = isShort(), content: @Composable ColumnScop
 
 @Composable
 fun SectionTitle(text: String) {
-    Text(text.uppercase(textLocale), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
+    Text(text.upper(), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
 }
 
 /** The card of every screen: dark, rounded and with a fine edge, like the ones of the focus screen. */
