@@ -63,6 +63,10 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.foundation.background
+import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -113,9 +117,9 @@ fun MeasuresScreen(model: TrackViewModel) {
         ContourBackdrop(opening, Modifier.fillMaxSize())
         LazyPanes(bottom = 90, first = {
             item { Text(stringResource(R.string.body_title), style = MaterialTheme.typography.headlineSmall) }
-            item { ScoreCard(model) }
             if (entries.isEmpty()) {
                 item { Text(stringResource(R.string.body_empty)) }
+                item { ScoreCard(model) }
             } else {
                 // Each tile shows the latest value and picks what the chart draws.
                 items(Metric.entries.chunked(2), key = { it.first().name }) { pair ->
@@ -133,23 +137,33 @@ fun MeasuresScreen(model: TrackViewModel) {
                         selected?.let(LocalDate::parse),
                     ) { selected = it.toString() }
                 }
+                // The weighing up of it all comes after the figures it is made from.
+                item { ScoreCard(model) }
                 item { BeforeAfter(entries.filter { it.second.photo != null }, units.weight) }
             }
         }, second = {
             if (entries.isNotEmpty()) {
                 item { SectionTitle(stringResource(R.string.entries)) }
+                val weighed = points(Metric.WEIGHT).toMap()
                 items(entries.asReversed(), key = { it.first.toString() }) { (date, measure) ->
-                    EntryRow(date, measure, units.weight) { editing = date.toString() }
+                    // How far the weight moved since the weighing before.
+                    val before = weighed.entries.lastOrNull { it.key < date }?.value
+                    val now = weighed[date]
+                    EntryRow(date, measure, units.weight, if (before != null && now != null) now - before else null) { editing = date.toString() }
                 }
             }
         })
-        ExtendedFloatingActionButton(
-            onClick = { editing = "new" },
-            modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp),
-            shape = androidx.compose.foundation.shape.CircleShape,
-            containerColor = Ember,
-            contentColor = Color.White,
-        ) { Text(stringResource(R.string.add), style = MaterialTheme.typography.titleMedium) }
+        // A round button in the colours of every main button, small enough to cover little of the list.
+        val add = stringResource(R.string.add).replace(Regex("^[+\\s]+"), "")
+        Box(
+            Modifier.align(Alignment.BottomEnd).padding(16.dp).size(58.dp)
+                .shadow(10.dp, CircleShape)
+                .clip(CircleShape)
+                .background(Brush.linearGradient(listOf(Red, Ember)))
+                .clickable(onClickLabel = add) { editing = "new" }
+                .semantics { contentDescription = add },
+            Alignment.Center,
+        ) { Text("+", color = Color.White, style = MaterialTheme.typography.headlineMedium) }
     }
 }
 
@@ -163,10 +177,14 @@ private fun MetricTile(
     onClick: () -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
-    NCard(modifier.clickable(onClick = onClick)) {
+    NCard(
+        modifier.clickable(onClick = onClick),
+        border = if (selected) BorderStroke(2.dp, Ember) else null,
+        container = if (selected) colors.surfaceContainerHigh.compositeOver(Red.copy(alpha = 0.10f)) else null,
+    ) {
         Column(Modifier.fillMaxWidth().padding(12.dp)) {
             Text(
-                (if (selected) "● " else "") + stringResource(metric.label),
+                stringResource(metric.label),
                 style = MaterialTheme.typography.labelLarge,
                 color = if (selected) colors.primary else colors.onSurfaceVariant,
             )
@@ -187,7 +205,7 @@ private fun MetricTile(
 }
 
 @Composable
-private fun EntryRow(date: LocalDate, measure: Measure, unit: Measured, onClick: () -> Unit) {
+private fun EntryRow(date: LocalDate, measure: Measure, unit: Measured, change: Double?, onClick: () -> Unit) {
     val context = LocalContext.current
     NCard(Modifier.fillMaxWidth().clickable(onClick = onClick)) {
         Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -204,11 +222,17 @@ private fun EntryRow(date: LocalDate, measure: Measure, unit: Measured, onClick:
                 )
             }
             if (measure.weight.isNotBlank()) {
-                Text(
-                    "${shown(measure.weight)} ${unit.symbol}",
-                    style = MaterialTheme.typography.headlineSmall,
-                    color = MaterialTheme.colorScheme.primary,
-                )
+                // The figure in white, and what it moved underneath: the orange is kept for what is chosen or can be pressed.
+                Column(horizontalAlignment = Alignment.End) {
+                    Text("${shown(measure.weight)} ${unit.symbol}", style = MaterialTheme.typography.headlineSmall)
+                    val step = change?.let { Math.round(it * 10) / 10.0 }?.takeIf { it != 0.0 }
+                    if (step != null) {
+                        Text(
+                            (if (step > 0) "▲ +" else "▼ ") + formatNumber(step),
+                            style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
             }
             measure.photo?.let { Photo(it, Modifier.padding(start = 10.dp).size(52.dp)) }
         }

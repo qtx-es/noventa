@@ -90,7 +90,8 @@ fun ScoreCard(model: TrackViewModel) {
                 mark == null -> Text(stringResource(R.string.score_no_data), color = muted)
                 else -> Text(stringResource(R.string.score_note), style = MaterialTheme.typography.bodySmall, color = muted)
             }
-            TextButton(onClick = { editing = true }) { Text(stringResource(R.string.profile)) }
+            // Without padding of its own, so it lines up with the text above it.
+            TextButton(onClick = { editing = true }, contentPadding = androidx.compose.foundation.layout.PaddingValues(vertical = 8.dp)) { Text(stringResource(R.string.profile)) }
         }
     }
 }
