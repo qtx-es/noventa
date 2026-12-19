@@ -95,6 +95,11 @@ fun ProgressScreen(model: TrackViewModel) {
         ) { picked = it }
     }
 
+    val planned = values.sumOf { it.scheduled }
+    val level = if (planless || planned == 0) 0f else values.sumOf { it.scheduledDone }.toFloat() / planned
+    Box(Modifier.fillMaxSize()) {
+    // The glow at the foot climbs with the share of the plan done.
+    RisingEmbersBackdrop(level, Modifier.fillMaxSize())
     Panes(spacing = 14, first = {
         Text(stringResource(R.string.progress_title), style = MaterialTheme.typography.headlineSmall)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -162,6 +167,7 @@ fun ProgressScreen(model: TrackViewModel) {
             if (!side) Figures()
         }
     })
+    }
 }
 
 private fun percent(part: Int, whole: Int) = if (whole == 0) "—" else "${part * 100 / whole} %"

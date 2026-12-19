@@ -23,6 +23,12 @@ import androidx.activity.SystemBarStyle
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.padding
@@ -76,32 +82,46 @@ class MainActivity : ComponentActivity() {
 private fun NoventaApp(model: TrackViewModel) {
     var page by rememberSaveable { mutableStateOf(Page.HOME) }
     var open by rememberSaveable { mutableStateOf<String?>(null) }
-    val date = open?.let(LocalDate::parse)
     var server by rememberSaveable { mutableStateOf(false) }
 
     Scaffold(
         modifier = Modifier.fillMaxSize(),
         contentWindowInsets = WindowInsets.safeDrawing,
     ) { padding ->
-        Box(Modifier.padding(padding).consumeWindowInsets(padding)) {
-            if (server) {
-                BackHandler { server = false }
-                SyncScreen(model) { server = false }
-            } else if (date != null) {
-                BackHandler { open = null }
-                DayScreen(model, date, onBack = { open = null })
-            } else {
-                BackHandler(enabled = page != Page.HOME) { page = Page.HOME }
-                when (page) {
-                    Page.HOME -> CalendarScreen(model, { open = it.toString() }, { page = Page.PLANS }, { page = it })
-                    else -> Column(Modifier.fillMaxSize()) {
-                        BackToHome { page = Page.HOME }
-                        Box(Modifier.weight(1f)) {
-                            when (page) {
-                                Page.BODY -> MeasuresScreen(model)
-                                Page.PROGRESS -> ProgressScreen(model)
-                                Page.PLANS -> CyclesScreen(model)
-                                else -> SettingsScreen(model) { server = true }
+        // Going into a day (or out of it) is a soft crossfade with a slight zoom, not a hard cut.
+        AnimatedContent(
+            targetState = Triple(server, open, page),
+            modifier = Modifier.padding(padding).consumeWindowInsets(padding),
+            transitionSpec = {
+                val into = targetState.second != null && initialState.second == null
+                val out = targetState.second == null && initialState.second != null
+                if (into) (fadeIn(tween(320, delayMillis = 60)) + scaleIn(tween(380), initialScale = 0.94f)) togetherWith fadeOut(tween(220))
+                else if (out) (fadeIn(tween(320, delayMillis = 60)) + scaleIn(tween(380), initialScale = 1.05f)) togetherWith fadeOut(tween(220))
+                else fadeIn(tween(220)) togetherWith fadeOut(tween(160))
+            },
+            label = "screen",
+        ) { (serverNow, openNow, pageNow) ->
+            val dateNow = openNow?.let(LocalDate::parse)
+            Box(Modifier.fillMaxSize()) {
+                if (serverNow) {
+                    BackHandler { server = false }
+                    SyncScreen(model) { server = false }
+                } else if (dateNow != null) {
+                    BackHandler { open = null }
+                    DayScreen(model, dateNow, onBack = { open = null })
+                } else {
+                    BackHandler(enabled = pageNow != Page.HOME) { page = Page.HOME }
+                    when (pageNow) {
+                        Page.HOME -> CalendarScreen(model, { open = it.toString() }, { page = Page.PLANS }, { page = it })
+                        else -> Column(Modifier.fillMaxSize()) {
+                            BackToHome { page = Page.HOME }
+                            Box(Modifier.weight(1f)) {
+                                when (pageNow) {
+                                    Page.BODY -> MeasuresScreen(model)
+                                    Page.PROGRESS -> ProgressScreen(model)
+                                    Page.PLANS -> CyclesScreen(model)
+                                    else -> SettingsScreen(model) { server = true }
+                                }
                             }
                         }
                     }

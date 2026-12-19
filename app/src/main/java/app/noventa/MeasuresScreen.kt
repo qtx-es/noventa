@@ -106,7 +106,11 @@ fun MeasuresScreen(model: TrackViewModel) {
 
     fun points(of: Metric) = entries.mapNotNull { (date, measure) -> of.of(measure)?.let { date to it } }
 
+    val weights = points(Metric.WEIGHT).map { it.second.toFloat() }
+    val opening = if (weights.size < 2 || weights.first() <= 0f) 0f else (weights.first() - weights.last()) / weights.first() * 10f
     Box(Modifier.fillMaxSize()) {
+        // Contour lines behind the figures, opening out as the weight comes down.
+        ContourBackdrop(opening, Modifier.fillMaxSize())
         LazyPanes(bottom = 90, first = {
             item { Text(stringResource(R.string.body_title), style = MaterialTheme.typography.headlineSmall) }
             item { ScoreCard(model) }

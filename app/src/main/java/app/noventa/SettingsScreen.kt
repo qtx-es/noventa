@@ -12,6 +12,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.border
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -45,6 +46,8 @@ fun SettingsScreen(model: TrackViewModel, onServer: () -> Unit) {
     var reminders by rememberSaveable { mutableStateOf(false) }
     if (reminders) ReminderDialog { reminders = false }
 
+    Box(Modifier.fillMaxSize()) {
+    GearsBackdrop(Modifier.fillMaxSize())
     Panes(first = {
         Text(stringResource(R.string.nav_settings).uppercase(textLocale), style = MaterialTheme.typography.headlineSmall)
         Entry(R.drawable.ic_bell, stringResource(R.string.reminders)) { reminders = true }
@@ -57,6 +60,7 @@ fun SettingsScreen(model: TrackViewModel, onServer: () -> Unit) {
             { units -> listOf(units.weight, units.long, units.short).joinToString(" · ") { it.symbol } },
         ) { units -> model.update { it.copy(units = units.name) } }
     })
+    }
 }
 
 /** A card that opens something else: its icon in a tinted tile, its name, and a chevron. */

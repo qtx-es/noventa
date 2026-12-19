@@ -259,7 +259,7 @@ fun CalendarScreen(
             val kind = weatherOf(data, day, today)
             Canvas(
                 // The sea of a day off is meant to stay far behind.
-                Modifier.fillMaxSize().graphicsLayer { alpha = when (kind) { Weather.SKY -> 0.15f; Weather.CONFETTI -> 0.55f; else -> 0.3f } },
+                Modifier.fillMaxSize().graphicsLayer { alpha = when (kind) { Weather.SKY -> 0.15f; Weather.CONFETTI, Weather.CONFETTI_SILVER -> 0.55f; else -> 0.3f } },
             ) { drawWeather(kind, monthClock.value, wide = true) }
         }
         // Today's session still to do: flames rise from the foot of the screen, under the boxes, up to the leaf.
@@ -646,7 +646,7 @@ private fun DayCell(data: AppData, date: LocalDate, isToday: Boolean, tall: Dp, 
             val t = clock.value
             when {
                 ids.isEmpty() -> if (planned) drawSky(t) else drawNight(t)
-                complete -> drawConfetti(t)
+                complete -> drawConfetti(t, silver = !golden)
                 past -> drawSleep(t)
                 isToday -> drawFire(t)
                 else -> drawEmbers(t)
@@ -658,7 +658,7 @@ private fun DayCell(data: AppData, date: LocalDate, isToday: Boolean, tall: Dp, 
         .drawWithContent {
             drawContent()
             if (golden) { drawGoldSheen(clock.value); drawGoldSheen(clock.value) }
-            if (complete || golden) drawGoldEdge(clock.value * 90f, 12.dp.toPx(), (if (golden) 2.5.dp else 1.5.dp).toPx())
+            if (complete || golden) drawGoldEdge(clock.value * 90f, 12.dp.toPx(), (if (golden) 2.5.dp else 1.5.dp).toPx(), silver = !golden)
         }
     if (partial) modifier = modifier.border(2.dp, color, shape)
     if (isToday) modifier = modifier.border(2.5.dp, colors.onSurface, shape)
@@ -790,7 +790,8 @@ private fun WeekPage(data: AppData, date: LocalDate, isToday: Boolean, side: Dp,
         .background(colors.surface)
         .background(
             // Done: the day's colour warmed toward bronze at the head, deepening to a dark gold at the foot.
-            if (complete) Brush.verticalGradient(listOf(Color(0xFFD9A021).copy(alpha = 0.32f), Color(0xFFB07A10).copy(alpha = 0.12f), Color(0xFF6B4A08).copy(alpha = 0.30f)))
+            if (complete && !golden) Brush.verticalGradient(listOf(Color(0xFFB8C0CC).copy(alpha = 0.30f), Color(0xFF8A93A3).copy(alpha = 0.12f), Color(0xFF3F4652).copy(alpha = 0.30f)))
+            else if (complete) Brush.verticalGradient(listOf(Color(0xFFD9A021).copy(alpha = 0.32f), Color(0xFFB07A10).copy(alpha = 0.12f), Color(0xFF6B4A08).copy(alpha = 0.30f)))
             else Brush.verticalGradient(listOf(color.copy(alpha = if (ids.isEmpty()) 0f else 0.20f), color.copy(alpha = if (ids.isEmpty()) 0f else 0.08f))),
         )
         .then(
@@ -801,8 +802,8 @@ private fun WeekPage(data: AppData, date: LocalDate, isToday: Boolean, side: Dp,
                     complete -> {
                         // A warm light behind the date, breathing slowly, then the confetti.
                         val breath = 0.5f + 0.5f * sin(2f * PI.toFloat() * t / 7f)
-                        drawRect(Brush.radialGradient(listOf(Color(0xFFFFC83D).copy(alpha = 0.20f + 0.08f * breath), Color.Transparent), Offset(size.width / 2f, size.height * 0.27f), size.width * 0.8f))
-                        drawConfetti(t)
+                        drawRect(Brush.radialGradient(listOf((if (golden) Color(0xFFFFC83D) else Color(0xFFD5DCE8)).copy(alpha = 0.20f + 0.08f * breath), Color.Transparent), Offset(size.width / 2f, size.height * 0.27f), size.width * 0.8f))
+                        drawConfetti(t, silver = !golden)
                     }
                     past -> drawSleep(t)
                     isToday -> drawFire(t)
@@ -814,7 +815,7 @@ private fun WeekPage(data: AppData, date: LocalDate, isToday: Boolean, side: Dp,
         .drawWithContent {
             drawContent()
             if (golden) drawGoldSheen(clock.value)
-            if (complete || golden) drawGoldEdge(glint.value, 18.dp.toPx(), 2.dp.toPx())
+            if (complete || golden) drawGoldEdge(glint.value, 18.dp.toPx(), 2.dp.toPx(), silver = !golden)
         }
     if (partial) modifier = modifier.border(2.dp, color, shape)
     if (beating) {
@@ -826,7 +827,7 @@ private fun WeekPage(data: AppData, date: LocalDate, isToday: Boolean, side: Dp,
         Box(
             Modifier.fillMaxWidth().height(if (big) 38.dp else if (roomy) 30.dp else 24.dp)
                 .background(
-                    if (complete) (if (golden) Color(0xFFC9962A) else Color(0xFF9A6410))
+                    if (complete) (if (golden) Color(0xFFC9962A) else Color(0xFF7D8696))
                     else if (ids.isEmpty()) colors.surfaceVariant
                     // A day gone by with nothing done is cooled toward the night of its scene.
                     else if (past) lerp(color, Color(0xFF3B4A66), 0.4f)
@@ -851,8 +852,13 @@ private fun WeekPage(data: AppData, date: LocalDate, isToday: Boolean, side: Dp,
                     val w = 4.dp.toPx()
                     val inset = w / 2 + 2.dp.toPx()
                     val box = Size(size.width - 2 * inset, size.height - 2 * inset)
-                    drawArc(color.copy(alpha = 0.22f), -90f, 360f, false, Offset(inset, inset), box, style = Stroke(w))
-                    if (fraction > 0f) drawArc(if (complete) Color(0xFFFFC83D) else color, -90f, 360f * fraction, false, Offset(inset, inset), box, style = Stroke(w, cap = StrokeCap.Round))
+                    if (isToday && !complete) {
+                        // Today's ring is lit like hot metal, with a halo that breathes.
+                        val breath = 0.5f + 0.5f * sin(2f * PI.toFloat() * clock.value / 3f)
+                        for (i in 5 downTo 1) drawArc(Color(0xFFFF8A2E).copy(alpha = (0.05f + 0.03f * breath) * (6 - i) / 2f), -90f, 360f, false, Offset(inset, inset), box, style = Stroke(w + i * 3.dp.toPx()))
+                        drawArc(Color(0xFFFFB347).copy(alpha = 0.75f + 0.2f * breath), -90f, 360f, false, Offset(inset, inset), box, style = Stroke(w))
+                    } else drawArc(color.copy(alpha = 0.22f), -90f, 360f, false, Offset(inset, inset), box, style = Stroke(w))
+                    if (fraction > 0f) drawArc(if (complete) (if (golden) Color(0xFFFFC83D) else Mint) else color, -90f, 360f * fraction, false, Offset(inset, inset), box, style = Stroke(w, cap = StrokeCap.Round))
                 }
             },
             Alignment.Center,
@@ -916,7 +922,7 @@ private fun WeekPage(data: AppData, date: LocalDate, isToday: Boolean, side: Dp,
             }
         }
         // A finished day says so at the foot, where today's way in would be.
-        if (complete) GoldBanner(stringResource(R.string.completed).uppercase(textLocale), Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 16.dp))
+        if (complete) GoldBanner(stringResource(R.string.completed).uppercase(textLocale), golden, Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 16.dp))
         // Today: the exercises of all its sessions, mixed, drifting past between what is to do and the way in.
         if (isToday && ids.isNotEmpty()) ExerciseDrift(ids, context)
         // Today's way in, on the leaf itself: just silver lettering, no button.
@@ -1032,13 +1038,13 @@ private fun SilverText(text: String, fontSize: TextUnit, gold: Boolean = false) 
  */
 /** Gold lettering sized to fill the width it is given, whatever the language. */
 @Composable
-private fun GoldBanner(text: String, modifier: Modifier = Modifier) {
+private fun GoldBanner(text: String, gold: Boolean, modifier: Modifier = Modifier) {
     val measurer = rememberTextMeasurer()
     val base = MaterialTheme.typography.headlineSmall.copy(fontSize = 100.sp, letterSpacing = 0.05.em)
     val wide = remember(text, base) { measurer.measure(text, base, maxLines = 1, softWrap = false).size.width }
     BoxWithConstraints(modifier, Alignment.Center) {
         val fit = with(LocalDensity.current) { maxWidth.toPx() } / wide.coerceAtLeast(1) * 100f * 0.97f
-        SilverText(text, fit.coerceIn(10f, 60f).sp, gold = true)
+        SilverText(text, fit.coerceIn(10f, 60f).sp, gold = gold)
     }
 }
 
@@ -1056,6 +1062,9 @@ private fun rememberSpin(active: Boolean): State<Float> {
 private val GoldDeep = Color(0xFF9A6B0B)
 private val Gold = Color(0xFFE2AE2B)
 private val GoldGlint = Color(0xFFFFF0B3)
+private val SilverDeep = Color(0xFF6E7684)
+private val Silver = Color(0xFFB8C0CC)
+private val SilverGlint = Color(0xFFF2F5FA)
 
 @Composable
 private fun rememberBreath(active: Boolean): State<Float> {
@@ -1173,6 +1182,210 @@ private fun rememberClock(active: Boolean): State<Float> {
     return rememberInfiniteTransition(label = "clock").animateFloat(
         0f, 20f, infiniteRepeatable(tween(20000, easing = LinearEasing)), label = "seconds",
     )
+}
+
+/** Sparks and slivers of burning wood falling slowly behind today's session. */
+@Composable
+internal fun FireFallBackdrop(modifier: Modifier = Modifier) {
+    val clock = rememberClock(true)
+    Canvas(modifier) { drawFireFall(clock.value) }
+}
+
+/** As tall as asked, but drawn on under the navigation bar to the very edge of the screen. */
+@Composable
+private fun Modifier.beneathBars(): Modifier {
+    val foot = WindowInsets.systemBars.getBottom(LocalDensity.current)
+    return layout { measurable, constraints ->
+        val placeable = measurable.measure(androidx.compose.ui.unit.Constraints.fixed(constraints.maxWidth, constraints.maxHeight + foot))
+        layout(constraints.maxWidth, constraints.maxHeight) { placeable.place(0, 0) }
+    }
+}
+
+/** Seven lanes of faint light, one for each day of [week] in the colour of its workout, with a pulse sliding down each. */
+@Composable
+internal fun WeekLanesBackdrop(week: List<List<String>>, modifier: Modifier = Modifier) {
+    val clock = rememberClock(true)
+    val night = MaterialTheme.colorScheme.background
+    val colors = (0 until 7).map { d ->
+        val c = week.getOrNull(d)?.let(::mainWorkout)?.let(::workoutColor)
+        androidx.compose.animation.animateColorAsState(c ?: Color.Transparent, tween(700), label = "lane$d").value
+    }
+    Canvas(modifier.beneathBars()) {
+        val t = clock.value
+        val tau = 2f * PI.toFloat()
+        val lane = size.width / 7f
+        val band = size.height * 0.35f
+        for (d in 0 until 7) {
+            val c = colors[d]
+            if (c.alpha == 0f) continue
+            val x = d * lane
+            drawRect(Brush.verticalGradient(listOf(c.copy(alpha = 0.06f), c.copy(alpha = 0.16f))), Offset(x, 0f), Size(lane, size.height))
+            // A thin line at the edge of each lane.
+            drawRect(c.copy(alpha = 0.18f), Offset(x, 0f), Size(1.dp.toPx(), size.height))
+            val p = (t / 20f * (if (d % 2 == 0) 1f else 2f) + noise(d, 71)) % 1f
+            val y = p * (size.height + band) - band
+            val breath = 0.6f + 0.4f * sin(tau * t / 5f + d)
+            drawRect(Brush.verticalGradient(listOf(Color.Transparent, c.copy(alpha = 0.26f * breath), Color.Transparent), y, y + band), Offset(x, y), Size(lane, band))
+        }
+        val head = 64.dp.toPx()
+        drawRect(Brush.verticalGradient(listOf(night, Color.Transparent), 0f, head), Offset.Zero, Size(size.width, head))
+    }
+}
+
+/**
+ * Fine contour lines drifting like a topographic map, bunched into a soft hill on the right, as if round a body.
+ * [opening], -1 to 1, spreads the lines further apart the more weight has been lost and draws them closer when it has gone up.
+ */
+@Composable
+internal fun ContourBackdrop(opening: Float, modifier: Modifier = Modifier) {
+    val clock = rememberClock(true)
+    val night = MaterialTheme.colorScheme.background
+    val spread by androidx.compose.animation.core.animateFloatAsState(opening.coerceIn(-1f, 1f), tween(900), label = "spread")
+    Canvas(modifier.beneathBars()) {
+        val t = clock.value
+        val tau = 2f * PI.toFloat()
+        val w = size.width
+        val h = size.height
+        val teal = Color(0xFF3DD6C8)
+        val lines = 26
+        val gap = h / lines * (1f + 0.35f * spread)
+        val hillX = w * 0.8f
+        val hillY = h * 0.42f
+        val sigma = w * 0.34f
+        // The slow wave of light climbing through the lines.
+        val lit = (t / 20f * 2f) % 1f
+        for (k in -4 until lines + 4) {
+            val base = k * gap
+            val path = Path()
+            val steps = 36
+            for (s in 0..steps) {
+                val x = w * s / steps
+                val dx = (x - hillX) / sigma
+                val dy = (base - hillY) / (h * 0.3f)
+                // The hill pushes the lines up and out round the middle of it.
+                val push = -h * 0.11f * kotlin.math.exp(-(dx * dx + dy * dy) * 0.9f)
+                val drift = 5.dp.toPx() * sin(tau * (t / 20f * 2f + x / w * 1.3f + k * 0.07f))
+                val y = base + push + drift
+                if (s == 0) path.moveTo(x, y) else path.lineTo(x, y)
+            }
+            val pos = (1f - (base / h)).let { it - lit }
+            val glow = kotlin.math.exp(-(pos * pos) * 60f) + kotlin.math.exp(-((pos + 1f) * (pos + 1f)) * 60f) + kotlin.math.exp(-((pos - 1f) * (pos - 1f)) * 60f)
+            drawPath(path, teal.copy(alpha = 0.13f + 0.27f * glow.coerceAtMost(1f)), style = Stroke(1.2f * density))
+        }
+        val head = 64.dp.toPx()
+        drawRect(Brush.verticalGradient(listOf(night, Color.Transparent), 0f, head), Offset.Zero, Size(w, head))
+    }
+}
+
+/** Large gears turning very slowly in opposite directions at the foot of the screen, one tooth lighting up now and then. */
+@Composable
+internal fun GearsBackdrop(modifier: Modifier = Modifier) {
+    val clock = rememberClock(true)
+    val night = MaterialTheme.colorScheme.background
+    Canvas(modifier.beneathBars()) {
+        val t = clock.value
+        val tau = 2f * PI.toFloat()
+        val w = size.width
+        val h = size.height
+        val slate = Color(0xFF8C9AB8)
+        val warm = Color(0xFFFF9A52)
+        fun gear(c: Offset, r: Float, teeth: Int, angle: Float, tooth: Int) {
+            val depth = r * 0.16f
+            val path = Path()
+            val step = tau / teeth
+            for (i in 0 until teeth) {
+                val a0 = angle + i * step
+                val pts = listOf(a0 to r - depth, a0 + step * 0.18f to r - depth, a0 + step * 0.3f to r, a0 + step * 0.62f to r, a0 + step * 0.74f to r - depth)
+                pts.forEachIndexed { j, (a, rr) ->
+                    val p = Offset(c.x + rr * kotlin.math.cos(a), c.y + rr * sin(a))
+                    if (i == 0 && j == 0) path.moveTo(p.x, p.y) else path.lineTo(p.x, p.y)
+                }
+            }
+            path.close()
+            drawPath(path, slate.copy(alpha = 0.05f))
+            drawPath(path, slate.copy(alpha = 0.16f), style = Stroke(1.4f * density))
+            drawCircle(slate.copy(alpha = 0.14f), r * 0.28f, c, style = Stroke(1.4f * density))
+            drawCircle(slate.copy(alpha = 0.10f), r * 0.55f, c, style = Stroke(1f * density))
+            // The tooth that is lit.
+            val glow = (0.5f + 0.5f * sin(tau * t / 5f)).let { it * it }
+            val a0 = angle + tooth * step
+            val tp = Path()
+            listOf(a0 + step * 0.18f to r - depth, a0 + step * 0.3f to r, a0 + step * 0.62f to r, a0 + step * 0.74f to r - depth).forEachIndexed { j, (a, rr) ->
+                val p = Offset(c.x + rr * kotlin.math.cos(a), c.y + rr * sin(a))
+                if (j == 0) tp.moveTo(p.x, p.y) else tp.lineTo(p.x, p.y)
+            }
+            drawPath(tp, warm.copy(alpha = 0.55f * glow), style = Stroke(2f * density))
+        }
+        val turn = tau * t / 20f
+        val ra = 150.dp.toPx()
+        val rb = 98.dp.toPx()
+        val rc = 126.dp.toPx()
+        val a = Offset(w * 0.22f, h * 0.80f)
+        val b = Offset(a.x + (ra + rb) * 0.93f * kotlin.math.cos(-0.75f), a.y + (ra + rb) * 0.93f * sin(-0.75f))
+        val c = Offset(a.x + (ra + rc) * 0.93f * kotlin.math.cos(0.35f), a.y + (ra + rc) * 0.93f * sin(0.35f))
+        gear(a, ra, 16, turn, 3)
+        gear(b, rb, 10, -turn * 16f / 10f + tau / 20f, 6)
+        gear(c, rc, 13, -turn * 16f / 13f + tau / 26f, 9)
+        // Fading out upward, so it never competes with the cards at the head of the screen.
+        drawRect(Brush.verticalGradient(listOf(night, Color.Transparent), h * 0.15f, h * 0.7f), Offset.Zero, Size(w, h * 0.7f))
+    }
+}
+
+/** A faint grid with softly lit zones, and embers rising from the foot of the screen; [level], 0 to 1, is how high the glow reaches. */
+@Composable
+internal fun RisingEmbersBackdrop(level: Float, modifier: Modifier = Modifier) {
+    val clock = rememberClock(true)
+    val reach by androidx.compose.animation.core.animateFloatAsState(level.coerceIn(0f, 1f), tween(900), label = "reach")
+    val night = MaterialTheme.colorScheme.background
+    Canvas(modifier.beneathBars()) {
+        drawRisingEmbers(clock.value, reach)
+        // The head of the area fades into the plain screen above it instead of ending in a line.
+        val head = 64.dp.toPx()
+        drawRect(Brush.verticalGradient(listOf(night, Color.Transparent), 0f, head), Offset.Zero, Size(size.width, head))
+    }
+}
+
+private fun DrawScope.drawRisingEmbers(t: Float, level: Float) {
+    val w = size.width
+    val h = size.height
+    val tau = 2f * PI.toFloat()
+    val top = h * (1f - (0.18f + 0.42f * level))
+    // A faint grid, and here and there a zone where its lines light up and die down again, very softly.
+    val cell = 36.dp.toPx()
+    val grid = Path().apply {
+        var x = 0f
+        while (x <= w) { moveTo(x, 0f); lineTo(x, h); x += cell }
+        var y = 0f
+        while (y <= h) { moveTo(0f, y); lineTo(w, y); y += cell }
+    }
+    val line = Stroke(1f * density)
+    drawPath(grid, Color(0xFFFFB27A).copy(alpha = 0.035f), style = line)
+    for (z in 0 until 6) {
+        val lit = sin(tau * (t / (6f + 2f * noise(z, 61)) * (if (z % 2 == 0) 3f else 2f) / 3f + noise(z, 62))).let { (it * 0.5f + 0.5f) }.let { it * it }
+        val c = Offset(
+            w * (0.1f + 0.8f * noise(z, 63)) + sin(tau * t / 20f + noise(z, 64) * tau) * 30.dp.toPx(),
+            h * (0.08f + 0.84f * noise(z, 65)) + sin(tau * t / 20f * 2f + noise(z, 66) * tau) * 30.dp.toPx(),
+        )
+        val r = (120f + 80f * noise(z, 67)).dp.toPx()
+        drawPath(grid, Brush.radialGradient(listOf(Color(0xFFFF9A52).copy(alpha = 0.20f * lit), Color.Transparent), c, r), style = line)
+    }
+    val breath = 0.5f + 0.5f * sin(tau * t / 5f)
+    // The glow at the foot, reaching higher the more of the plan is done.
+    drawRect(Brush.verticalGradient(listOf(Color.Transparent, Color(0xFFFF4A1C).copy(alpha = 0.10f + 0.05f * breath), Color(0xFFFF7A2E).copy(alpha = 0.24f + 0.06f * breath)), top, h))
+    val n = crowd(10 + (26 * level).roundToInt())
+    for (i in 0 until n) {
+        val cycles = if (i % 2 == 0) 2f else 1f
+        val p = (t / 20f * cycles + noise(i, 51)) % 1f
+        val x = noise(i, 52) * w + sin(tau * t / 10f * cycles + noise(i, 53) * tau) * 10.dp.toPx()
+        val y = h - p * (h - top) * (0.9f + 0.4f * noise(i, 54))
+        // Lit at the foot, cooling and fading as it climbs.
+        val a = (sin(PI.toFloat() * p)).coerceAtLeast(0f)
+        val heat = 1f - p
+        val glow = Color(1f, 0.25f + 0.5f * heat, 0.06f + 0.2f * heat * heat)
+        val r = (1.2f + 1.6f * noise(i, 55)).dp.toPx() * fine()
+        drawCircle(Brush.radialGradient(listOf(glow.copy(alpha = 0.4f * a), Color.Transparent), Offset(x, y), r * 5f), r * 5f, Offset(x, y))
+        drawCircle(glow.copy(alpha = 0.7f * a), r, Offset(x, y))
+    }
 }
 
 private fun noise(i: Int, salt: Int = 0): Float {
@@ -1321,29 +1534,29 @@ private fun DrawScope.drawNight(t: Float) {
 
 /** A finished day: a few scraps of confetti, falling very slowly and turning as they go. */
 /** The screen behind a finished day: a warm pool of gold that breathes slowly, and a few glints twinkling in it. */
-private fun DrawScope.drawGoldHaze(t: Float) {
+private fun DrawScope.drawGoldHaze(t: Float, silver: Boolean = false) {
     val w = size.width
     val h = size.height
     val tau = 2f * PI.toFloat()
     val breath = 0.5f + 0.5f * sin(tau * t / 7f)
-    drawRect(Brush.radialGradient(listOf(Color(0xFFFFC83D).copy(alpha = 0.85f + 0.15f * breath), Color(0xFFB8801A).copy(alpha = 0.45f), Color.Transparent), Offset(w * 0.5f, h * 0.42f), h * (0.62f + 0.06f * breath)))
-    drawRect(Brush.verticalGradient(listOf(Color.Transparent, Color(0xFFE2AE2B).copy(alpha = 0.35f)), h * 0.6f, h))
+    drawRect(Brush.radialGradient(listOf((if (silver) Color(0xFFC4CCD8) else Color(0xFFFFC83D)).copy(alpha = (if (silver) 0.6f else 0.85f) + 0.15f * breath), (if (silver) Color(0xFF6E7684) else Color(0xFFB8801A)).copy(alpha = 0.45f), Color.Transparent), Offset(w * 0.5f, h * 0.42f), h * (0.62f + 0.06f * breath)))
+    drawRect(Brush.verticalGradient(listOf(Color.Transparent, (if (silver) Color(0xFF9AA3B2) else Color(0xFFE2AE2B)).copy(alpha = 0.35f)), h * 0.6f, h))
     for (i in 0 until 16) {
         val tw = (0.5f + 0.5f * sin(tau * (t / (2.5f + 2f * noise(i, 80)) + noise(i, 81)))).let { it * it }
         val c = Offset(w * (0.1f + 0.8f * noise(i, 82)), h * (0.08f + 0.8f * noise(i, 83)))
         val r = (3f + 5f * noise(i, 84)) * density * tw
-        val gold = Color(0xFFFFF0B3).copy(alpha = 0.9f * tw)
+        val gold = (if (silver) Color(0xFFF2F5FA) else Color(0xFFFFF0B3)).copy(alpha = 0.9f * tw)
         drawLine(gold, Offset(c.x - r, c.y), Offset(c.x + r, c.y), 1.2f * density)
         drawLine(gold, Offset(c.x, c.y - r), Offset(c.x, c.y + r), 1.2f * density)
         drawCircle(gold, r * 0.25f, c)
     }
 }
 
-private fun DrawScope.drawConfetti(t: Float) {
+private fun DrawScope.drawConfetti(t: Float, silver: Boolean = false) {
     val w = size.width
     val h = size.height
     val tau = 2f * PI.toFloat()
-    val palette = listOf(Color(0xFFE2AE2B), Color(0xFFFF7A45), Color(0xFF3DDC84), Color(0xFF5B9BFF), Color(0xFFE5539F), Color(0xFFFFF0B3))
+    val palette = if (silver) listOf(Color(0xFFB8C0CC), Color(0xFFFF7A45), Color(0xFF3DDC84), Color(0xFF5B9BFF), Color(0xFFE5539F), Color(0xFFF2F5FA)) else listOf(Color(0xFFE2AE2B), Color(0xFFFF7A45), Color(0xFF3DDC84), Color(0xFF5B9BFF), Color(0xFFE5539F), Color(0xFFFFF0B3))
     for (i in 0 until crowd(26)) {
         val fall = (t / 20f + noise(i, 4)) % 1f
         val y = fall * (h + 20.dp.toPx()) - 10.dp.toPx()
@@ -1504,7 +1717,7 @@ private fun DrawScope.drawGoldSheen(t: Float) {
 }
 
 /** A thin gold edge with a glint running round it, [angle] degrees along. */
-private fun DrawScope.drawGoldEdge(angle: Float, corner: Float, edge: Float) {
+private fun DrawScope.drawGoldEdge(angle: Float, corner: Float, edge: Float, silver: Boolean = false) {
     val ring = Path().apply {
         fillType = PathFillType.EvenOdd
         addRoundRect(RoundRect(0f, 0f, size.width, size.height, CornerRadius(corner)))
@@ -1514,7 +1727,7 @@ private fun DrawScope.drawGoldEdge(angle: Float, corner: Float, edge: Float) {
         rotate(angle, Offset(size.width / 2f, size.height / 2f)) {
             drawRect(
                 Brush.sweepGradient(
-                    0f to GoldDeep, 0.5f to GoldDeep, 0.75f to Gold, 0.88f to GoldGlint, 0.96f to Gold, 1f to GoldDeep,
+                    0f to (if (silver) SilverDeep else GoldDeep), 0.5f to (if (silver) SilverDeep else GoldDeep), 0.75f to (if (silver) Silver else Gold), 0.88f to (if (silver) SilverGlint else GoldGlint), 0.96f to (if (silver) Silver else Gold), 1f to (if (silver) SilverDeep else GoldDeep),
                     center = Offset(size.width / 2f, size.height / 2f),
                 ),
                 Offset(-size.width, -size.height), Size(size.width * 3f, size.height * 3f),
@@ -1532,13 +1745,13 @@ private fun DrawScope.crowd(count: Int): Int =
     (count * (size.width * size.height / (300.dp.toPx() * 560.dp.toPx())).coerceIn(0.12f, 2.5f)).roundToInt().coerceAtLeast(4)
 
 /** The weather of a day, as drawn behind its leaf and, very faintly, behind the whole of Home. */
-private enum class Weather { SKY, NIGHT, CONFETTI, SLEEP, FIRE, EMBERS }
+private enum class Weather { SKY, NIGHT, CONFETTI, CONFETTI_SILVER, SLEEP, FIRE, EMBERS }
 
 private fun weatherOf(data: AppData, date: LocalDate, today: LocalDate): Weather {
     val ids = data.workoutsOn(date)
     return when {
         ids.isEmpty() -> if (data.cycleOn(date) != null) Weather.SKY else Weather.NIGHT
-        data.day(date).done.containsAll(ids) -> Weather.CONFETTI
+        data.day(date).done.containsAll(ids) -> if (data.day(date).food == true && data.day(date).alcoholFree == true) Weather.CONFETTI else Weather.CONFETTI_SILVER
         date.isBefore(today) -> Weather.SLEEP
         date == today -> Weather.FIRE
         else -> Weather.EMBERS
@@ -1549,6 +1762,7 @@ private fun DrawScope.drawWeather(weather: Weather, t: Float, wide: Boolean = fa
     Weather.SKY -> drawSky(t)
     Weather.NIGHT -> drawNight(t)
     Weather.CONFETTI -> { if (wide) drawGoldHaze(t); drawConfetti(t) }
+    Weather.CONFETTI_SILVER -> { if (wide) drawGoldHaze(t, silver = true); drawConfetti(t, silver = true) }
     Weather.SLEEP -> drawSleep(t)
     Weather.FIRE -> if (wide) drawFireFall(t) else drawFire(t)
     Weather.EMBERS -> drawEmbers(t)

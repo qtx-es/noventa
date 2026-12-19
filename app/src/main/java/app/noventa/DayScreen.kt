@@ -103,6 +103,10 @@ fun DayScreen(model: TrackViewModel, date: LocalDate, onBack: () -> Unit) {
             model.update { it.addWorkout(date, workout.id) }
         }
     }
+    val burning = date == LocalDate.now() && ids.isNotEmpty() && !ids.all { it in data.day(date).done }
+    Box(Modifier.fillMaxSize()) {
+    // Today's session still to do: the sparks of the fire fall behind it.
+    if (burning) FireFallBackdrop(Modifier.fillMaxSize())
     LazyPanes(firstWeight = if (isShort()) 0.72f else 0.5f, first = {
         item {
             TextButton(onClick = onBack, if (isPhone()) Modifier.height(36.dp) else Modifier) { Text("‹ " + stringResource(R.string.nav_calendar)) }
@@ -118,6 +122,7 @@ fun DayScreen(model: TrackViewModel, date: LocalDate, onBack: () -> Unit) {
         }
         if (!side) add()
     })
+    }
 }
 
 private fun isFilled(data: AppData, date: LocalDate, workout: Workout, step: Step) =
@@ -174,14 +179,16 @@ private fun DayHeader(model: TrackViewModel, date: LocalDate, ids: List<String>)
     val done = ids.isNotEmpty() && sessions == ids.size
     val color = mainWorkout(ids)?.let(::workoutColor) ?: MaterialTheme.colorScheme.primary
     val small = isPhone()
+    // Today, still to do, stands out in the colour of its workout.
+    val hot = date == LocalDate.now() && !done && ids.isNotEmpty()
     Surface(
         Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(26.dp),
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
-        border = BorderStroke(1.dp, (if (done) Mint else color).copy(alpha = 0.45f)),
+        border = if (hot) BorderStroke(1.5.dp, Brush.verticalGradient(listOf(color, androidx.compose.ui.graphics.lerp(color, Color.White, 0.45f)))) else BorderStroke(1.dp, (if (done) Mint else color).copy(alpha = 0.7f)),
     ) {
         Row(
-            Modifier.background(Brush.verticalGradient(listOf(color.copy(alpha = 0.20f), Color.Transparent)))
+            Modifier.background(Brush.verticalGradient(listOf(color.copy(alpha = if (hot) 0.5f else 0.34f), color.copy(alpha = 0.08f))))
                 .padding(12.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(16.dp),

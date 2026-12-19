@@ -90,6 +90,9 @@ fun CyclesScreen(model: TrackViewModel) {
         return
     }
 
+    Box(Modifier.fillMaxSize()) {
+    // The seven days of the chosen plan, as lanes of light behind the list.
+    WeekLanesBackdrop(program.weeks[program.order.first()], Modifier.fillMaxSize())
     Panes(spacing = 8, first = {
         Text(stringResource(R.string.plans_title), style = MaterialTheme.typography.headlineSmall)
         SectionTitle(stringResource(R.string.new_block))
@@ -147,6 +150,7 @@ fun CyclesScreen(model: TrackViewModel) {
 
         MyPlans(model) { draft = it.toJson() }
     })
+    }
 
     if (picking) {
         MondayPicker(start, onDismiss = { picking = false }) {
