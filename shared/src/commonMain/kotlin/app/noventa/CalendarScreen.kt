@@ -256,7 +256,7 @@ fun CalendarScreen(
             val kind = weatherOf(data, day, today)
             Canvas(
                 // The sea of a day off is meant to stay far behind.
-                Modifier.fillMaxSize().graphicsLayer { alpha = when (kind) { Weather.SKY -> 0.15f; Weather.CONFETTI, Weather.CONFETTI_SILVER -> 0.55f; Weather.NIGHT -> 0.8f; else -> 0.3f } },
+                Modifier.fillMaxSize().graphicsLayer { alpha = when (kind) { Weather.SKY -> 0.15f; Weather.CONFETTI, Weather.CONFETTI_SILVER -> 0.55f; Weather.NIGHT -> 0.3f; else -> 0.3f } },
             ) { drawWeather(kind, monthClock.value, wide = true) }
         }
         // Today's session still to do: flames rise from the foot of the screen, under the boxes, up to the leaf.
@@ -1515,9 +1515,9 @@ private fun DrawScope.drawSky(t: Float) {
 
 /**
  * No round that day: the gym at night, closed. A crescent moon with its halo, stars that twinkle, dust hanging in the
- * moonlight, now and then a shooting star, and a dumbbell left on the floor, lit only along its top.
+ * moonlight and, now and then, a shooting star.
  */
-private fun DrawScope.drawNight(t: Float, wide: Boolean = false) {
+private fun DrawScope.drawNight(t: Float) {
     val w = size.width
     val h = size.height
     val tau = 2f * PI.toFloat()
@@ -1555,40 +1555,9 @@ private fun DrawScope.drawNight(t: Float, wide: Boolean = false) {
         )
     }
     // The floor, and a dumbbell on it: dark steel, with the moon on its upper edges.
-    // Page-wide, the floor is lifted clear of the navigation bar and the dumbbell stands in the strip the leaf leaves free,
-    // beside the Home button; inside the leaf it is the larger one, in the middle.
-    val floor = h * (if (wide) 0.915f else 0.93f)
+    // The floor.
+    val floor = h * 0.93f
     drawRect(Brush.verticalGradient(listOf(Color(0xFF1B2638), Color(0xFF0A0F1A)), floor, h), Offset(0f, floor), Size(w, h - floor))
-    if (wide) {
-        val tall = h * 0.055f
-        drawDumbbell(Offset(w * 0.27f, floor), tall / 0.6f)
-    } else {
-        val width = minOf(w * 0.7f, h * 0.36f / 0.6f)
-        drawDumbbell(Offset(w * 0.5f, floor), width)
-    }
-}
-
-/**
- * The dumbbell of the logo, resting on the floor at [foot]: a small cap, a tall plate and a short grip, twice over.
- * Dark steel, with the moon on its upper edges. [width] is the whole of it; it is 0.6 as tall.
- */
-private fun DrawScope.drawDumbbell(foot: Offset, width: Float) {
-    val steel = Color(0xFF2A3956)
-    val lit = Color(0xFF9DB4E0)
-    val u = width / 20f
-    val left = foot.x - width / 2f
-    val mid = foot.y - 6f * u
-    fun block(from: Float, to: Float, halfHeight: Float, radius: Float, glow: Float) {
-        val x = left + from * u
-        val top = mid - halfHeight * u
-        drawRoundRect(steel, Offset(x, top), Size((to - from) * u, 2f * halfHeight * u), CornerRadius(radius * u))
-        drawLine(lit.copy(alpha = glow), Offset(x + radius * u * 0.6f, top + 0.5.dp.toPx()), Offset(x + (to - from) * u - radius * u * 0.6f, top + 0.5.dp.toPx()), 1.2.dp.toPx(), StrokeCap.Round)
-    }
-    block(0f, 2f, 3f, 0.5f, 0.55f)
-    block(3f, 7f, 6f, 0.8f, 0.75f)
-    block(7f, 13f, 1f, 0.5f, 0.6f)
-    block(13f, 17f, 6f, 0.8f, 0.75f)
-    block(18f, 20f, 3f, 0.5f, 0.55f)
 }
 
 /** A finished day: a few scraps of confetti, falling very slowly and turning as they go. */
@@ -1827,7 +1796,7 @@ private fun weatherOf(data: AppData, date: LocalDate, today: LocalDate): Weather
 
 private fun DrawScope.drawWeather(weather: Weather, t: Float, wide: Boolean = false) = when (weather) {
     Weather.SKY -> drawSky(t)
-    Weather.NIGHT -> drawNight(t, wide)
+    Weather.NIGHT -> drawNight(t)
     Weather.CONFETTI -> { if (wide) drawGoldHaze(t); drawConfetti(t) }
     Weather.CONFETTI_SILVER -> { if (wide) drawGoldHaze(t, silver = true); drawConfetti(t, silver = true) }
     Weather.SLEEP -> drawSleep(t)
