@@ -43,6 +43,7 @@ import kotlin.math.cos
 import kotlin.math.sin
 import kotlin.math.asin
 import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.animation.core.Animatable
@@ -788,7 +789,8 @@ private fun WeekPage(data: AppData, date: LocalDate, isToday: Boolean, side: Dp,
         .clip(shape)
         .background(colors.surface)
         .background(
-            if (complete) Brush.verticalGradient(listOf(color.copy(alpha = 0.30f), color.copy(alpha = 0.12f)))
+            // Done: the day's colour warmed toward bronze at the head, deepening to a dark gold at the foot.
+            if (complete) Brush.verticalGradient(listOf(lerp(color, Color(0xFFD9A021), 0.35f).copy(alpha = 0.34f), color.copy(alpha = 0.10f), Color(0xFF6B4A08).copy(alpha = 0.30f)))
             else Brush.verticalGradient(listOf(color.copy(alpha = if (ids.isEmpty()) 0f else 0.20f), color.copy(alpha = if (ids.isEmpty()) 0f else 0.08f))),
         )
         .then(
@@ -796,7 +798,12 @@ private fun WeekPage(data: AppData, date: LocalDate, isToday: Boolean, side: Dp,
                 val t = clock.value
                 when {
                     ids.isEmpty() -> if (planned) drawSky(t) else drawNight(t)
-                    complete -> drawConfetti(t)
+                    complete -> {
+                        // A warm light behind the date, breathing slowly, then the confetti.
+                        val breath = 0.5f + 0.5f * sin(2f * PI.toFloat() * t / 7f)
+                        drawRect(Brush.radialGradient(listOf(Color(0xFFFFC83D).copy(alpha = 0.20f + 0.08f * breath), Color.Transparent), Offset(size.width / 2f, size.height * 0.27f), size.width * 0.8f))
+                        drawConfetti(t)
+                    }
                     past -> drawSleep(t)
                     isToday -> drawFire(t)
                     else -> drawEmbers(t)
@@ -818,7 +825,7 @@ private fun WeekPage(data: AppData, date: LocalDate, isToday: Boolean, side: Dp,
         // The head of the leaf, with two binding holes.
         Box(
             Modifier.fillMaxWidth().height(if (big) 38.dp else if (roomy) 30.dp else 24.dp)
-                .background(if (complete) color.copy(alpha = 0.55f) else if (ids.isEmpty()) colors.surfaceVariant else color),
+                .background(if (complete) lerp(color, Color(0xFFB07A10), 0.45f).copy(alpha = 0.92f) else if (ids.isEmpty()) colors.surfaceVariant else color),
             Alignment.Center,
         ) {
             Text(
@@ -851,7 +858,7 @@ private fun WeekPage(data: AppData, date: LocalDate, isToday: Boolean, side: Dp,
                     fontSize = if (big) (if (isToday) 98.sp * k else 80.sp * k) else if (roomy) (if (isToday) 60.sp else 46.sp) else (if (isToday) 45.sp else 38.sp),
                     lineHeight = if (big) (if (isToday) 102.sp * k else 84.sp * k) else if (roomy) (if (isToday) 64.sp else 50.sp) else (if (isToday) 46.sp else 40.sp),
                     // Today's number glows.
-                    shadow = if (isToday) Shadow(Color.White.copy(alpha = 0.9f), Offset.Zero, 28f) else null,
+                    shadow = if (isToday) Shadow(Color.White.copy(alpha = 0.9f), Offset.Zero, 28f) else if (complete) Shadow(Color(0xFFFFD36B).copy(alpha = 0.55f), Offset.Zero, 22f) else null,
                 ),
             )
         }
