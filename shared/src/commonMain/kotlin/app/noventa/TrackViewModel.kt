@@ -1,28 +1,29 @@
 package app.noventa
 
-import android.app.Application
 import app.noventa.res.*
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.getString
-import android.net.Uri
-import android.util.Log
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import java.util.concurrent.Executors
+import kotlinx.coroutines.DelicateCoroutinesApi
+import kotlinx.coroutines.GlobalScope
+import kotlinx.coroutines.channels.Channel
+import kotlin.time.Clock
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-class TrackViewModel(app: Application) : AndroidViewModel(app) {
-    private val file = DataFile(app)
-    private val settings = SyncSettings(app)
+class TrackViewModel(private val env: Env) : ViewModel() {
+    val settings = env.settings
+
+    private fun write(job: () -> Unit) = Companion.write(job)
 
     private suspend fun text(res: StringResource) = getString(res)
 
-    var data by mutableStateOf(file.read() ?: AppData())
+    var data by mutableStateOf(env.readData() ?: AppData())
         private set
 
     /** Set when a photo could not be imported. */
@@ -44,23 +45,23 @@ class TrackViewModel(app: Application) : AndroidViewModel(app) {
         private set
 
     init {
-        Reminders.schedule(app)
+        env.scheduleReminders()
         // Only what could not be uploaded before: opening the app must not overwrite
         // the server with a phone that has lost something.
-        if (settings.active && settings.pending) SyncWorker.schedule(app)
+        if (settings.active && settings.pending) env.scheduleSync()
     }
 
     /** Copies a picked image into the app and hands its file name to [onDone]. */
-    fun importPhoto(date: LocalDate, source: Uri, onDone: (String) -> Unit) {
+    fun importPhoto(date: LocalDate, source: PhotoSource, onDone: (String) -> Unit) {
         photoError = false
         viewModelScope.launch {
-            val name = withContext(Dispatchers.IO) { Photos.import(getApplication(), source, date) }
+            val name = env.importPhoto(date, source)
             if (name == null) photoError = true else onDone(name)
         }
     }
 
     fun deletePhoto(name: String) {
-        writer.execute { Photos.file(getApplication(), name).delete() }
+        write { env.deletePhoto(name) }
     }
 
     fun saveMeasure(date: LocalDate, measure: Measure, replacing: LocalDate?) {
@@ -82,12 +83,12 @@ class TrackViewModel(app: Application) : AndroidViewModel(app) {
         val next = change(old)
         data = next
         // A reminder on screen is stale as soon as the session is ticked.
-        if (pendingWorkouts(next, LocalDate.now()).isEmpty()) Reminders.dismiss(getApplication())
+        if (pendingWorkouts(next, LocalDate.now()).isEmpty()) env.dismissReminder()
         val upload = settings.active && needsSync(old, next)
         if (upload) settings.pending = true
-        writer.execute {
-            file.write(next)
-            if (upload) SyncWorker.schedule(getApplication())
+        write {
+            env.writeData(next)
+            if (upload) env.scheduleSync()
         }
     }
 
@@ -96,7 +97,7 @@ class TrackViewModel(app: Application) : AndroidViewModel(app) {
         syncDone = null
         settings.error = null
         settings.pending = true
-        SyncWorker.schedule(getApplication(), delaySeconds = 0)
+        env.scheduleSync(delaySeconds = 0)
     }
 
     /** Runs a server operation, showing its failure to the user. */
@@ -109,7 +110,7 @@ class TrackViewModel(app: Application) : AndroidViewModel(app) {
             try {
                 block()
             } catch (e: Exception) {
-                Log.w("Noventa", "Server request failed", e)
+                println("Noventa: server request failed: $e")
                 syncMessage = when ((e as? ServerError)?.code) {
                     401 -> text(Res.string.err_auth)
                     429 -> text(Res.string.err_attempts)
@@ -125,10 +126,8 @@ class TrackViewModel(app: Application) : AndroidViewModel(app) {
         val address = url.trimEnd('/')
         val name = username.trim().lowercase()
         val (token, stored) = try {
-            withContext(Dispatchers.IO) {
-                val token = Api(address).login(name, password, code)
-                token to Api(address, token).download()
-            }
+            val token = Api(address).login(name, password, code)
+            token to Api(address, token).download()
         } catch (e: ServerError) {
             when {
                 e.code == 428 -> {
@@ -167,13 +166,10 @@ class TrackViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Sends everything right now, photos included, whatever the server has. */
     fun forceUpload() = server {
-        val app = getApplication<Application>()
         val snapshot = data
-        withContext(Dispatchers.IO) {
-            Api(settings.url, settings.token).upload(snapshot, allPhotos = true) { Photos.file(app, it) }
-        }
+        Api(settings.url, settings.token).upload(snapshot, allPhotos = true) { env.photoBytes(it) }
         settings.active = true
-        settings.lastSync = System.currentTimeMillis()
+        settings.lastSync = Clock.System.now().toEpochMilliseconds()
         settings.error = null
         settings.pending = false
         syncDone = text(Res.string.uploaded_all)
@@ -181,37 +177,29 @@ class TrackViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Replaces what is on the phone with what the server has, photos included. */
     fun forceDownload() = server {
-        val app = getApplication<Application>()
         // Nothing queued must reach the server before it is read.
-        SyncWorker.cancel(app)
+        env.cancelSync()
         settings.pending = false
         val api = Api(settings.url, settings.token)
         var missing = 0
-        val restored = withContext(Dispatchers.IO) {
-            val restored = api.download()
-            restored?.photoNames?.forEach { name ->
-                val bytes = try {
-                    api.photo(name)
-                } catch (e: ServerError) {
-                    // One lost photo must not keep the rest of the data from coming.
-                    if (e.code != 404) throw e
-                    missing++
-                    return@forEach
-                }
-                val target = Photos.file(app, name)
-                target.parentFile?.mkdirs()
-                val part = target.resolveSibling("$name.part")
-                part.writeBytes(bytes)
-                check(part.renameTo(target))
+        val restored = api.download()
+        restored?.photoNames?.forEach { name ->
+            val bytes = try {
+                api.photo(name)
+            } catch (e: ServerError) {
+                // One lost photo must not keep the rest of the data from coming.
+                if (e.code != 404) throw e
+                missing++
+                return@forEach
             }
-            restored
+            env.savePhoto(name, bytes)
         }
         if (restored == null) {
             syncMessage = text(Res.string.server_empty)
         } else {
             val next = restored.copy(theme = data.theme, units = data.units)
             data = next
-            writer.execute { file.write(next) }
+            write { env.writeData(next) }
             settings.active = true
             settings.error = null
             syncDone = text(Res.string.downloaded_all) +
@@ -224,13 +212,12 @@ class TrackViewModel(app: Application) : AndroidViewModel(app) {
      * is touched. Without a connection only the phone is emptied.
      */
     fun reset(password: String) = server {
-        val app = getApplication<Application>()
         val token = settings.token
         if (token != null) {
-            SyncWorker.cancel(app)
+            env.cancelSync()
             settings.pending = false
             try {
-                withContext(Dispatchers.IO) { Api(settings.url, token).reset(password) }
+                Api(settings.url, token).reset(password)
             } catch (e: ServerError) {
                 if (e.code != 403) throw e
                 syncMessage = text(Res.string.wrong_password_reset)
@@ -239,10 +226,10 @@ class TrackViewModel(app: Application) : AndroidViewModel(app) {
         }
         val next = AppData(theme = data.theme, units = data.units)
         data = next
-        writer.execute {
-            file.write(next)
-            file.deleteBroken()
-            Photos.deleteAll(app)
+        write {
+            env.writeData(next)
+            env.deleteBrokenData()
+            env.deleteAllPhotos()
         }
         settings.lastSync = 0
         settings.error = null
@@ -257,11 +244,21 @@ class TrackViewModel(app: Application) : AndroidViewModel(app) {
         syncMessage = null
         syncDone = null
         // Best effort: the token is forgotten here even if the server is unreachable.
-        api?.let { writer.execute { runCatching { it.logout() } } }
+        api?.let { viewModelScope.launch { runCatching { it.logout() } } }
     }
 
     private companion object {
-        // One thread for the whole process keeps writes in order.
-        val writer = Executors.newSingleThreadExecutor()
+        // One consumer for the whole process keeps writes in order.
+        val writes = Channel<() -> Unit>(Channel.UNLIMITED)
+
+        @OptIn(DelicateCoroutinesApi::class)
+        val consumer = GlobalScope.launch(Dispatchers.Default) {
+            for (job in writes) runCatching(job)
+        }
+
+        fun write(job: () -> Unit) {
+            consumer.start()
+            writes.trySend(job)
+        }
     }
 }

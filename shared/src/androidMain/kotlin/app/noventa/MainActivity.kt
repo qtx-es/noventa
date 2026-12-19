@@ -68,7 +68,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
-            val model: TrackViewModel = viewModel()
+            val model = rememberTrackViewModel()
             // Always dark: light icons on the bars.
             LaunchedEffect(Unit) {
                 val bars = SystemBarStyle.dark(Color.TRANSPARENT)

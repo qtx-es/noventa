@@ -34,3 +34,8 @@ actual fun DayOfWeek.localizedName(style: DayStyle): String {
 
 actual fun String.capitalized(): String = replaceFirstChar { it.uppercase() }
 actual fun String.upper(): String = uppercase()
+
+actual suspend fun httpRequest(method: String, url: String, token: String?, body: ByteArray?, type: String?): Pair<Int, ByteArray> =
+    throw ServerError(0, "The web version does not sync yet")
+
+actual fun deviceName(): String = "Web"

@@ -330,7 +330,7 @@ private fun MeasureEditor(model: TrackViewModel, original: LocalDate?, onClose: 
 
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
         uri?.let {
-            model.importPhoto(date, it) { name ->
+            model.importPhoto(date, PhotoSource(it)) { name ->
                 dropUnsaved()
                 photo = name
             }

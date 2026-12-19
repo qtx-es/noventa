@@ -1,6 +1,7 @@
 package app.noventa
 
 import android.content.Context
+import android.content.SharedPreferences
 import app.noventa.res.*
 import org.jetbrains.compose.resources.getString
 import android.os.Build
@@ -30,53 +31,52 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
 
-/** Where to upload to. The token is not part of the app data, so it is never uploaded or backed up. */
-class SyncSettings(context: Context) {
+class PrefsSyncSettings(context: Context) : SyncSettings {
     val prefs = context.getSharedPreferences("sync", Context.MODE_PRIVATE)
     private val defaultUrl = context.getString(R.string.server_url)
 
-    var url: String
+    override var url: String
         get() = prefs.getString("url", null) ?: defaultUrl
         set(value) = prefs.edit().putString("url", value).apply()
-    var token: String?
+    override var token: String?
         get() = prefs.getString("token", null)
         set(value) = prefs.edit().putString("token", value).apply()
-    var username: String
+    override var username: String
         get() = prefs.getString("username", "").orEmpty()
         set(value) = prefs.edit().putString("username", value).apply()
     /** Whose copy this phone's data was last synced with. It outlives disconnecting. */
-    var account: String?
+    override var account: String?
         get() = prefs.getString("account", null)
         set(value) = prefs.edit().putString("account", value).apply()
 
     /** False until it is clear that uploading will not overwrite something wanted. */
-    var active: Boolean
+    override var active: Boolean
         get() = prefs.getBoolean("active", false)
         set(value) = prefs.edit().putBoolean("active", value).apply()
     /** A change still to be uploaded. */
-    var pending: Boolean
+    override var pending: Boolean
         get() = prefs.getBoolean("pending", false)
         set(value) = prefs.edit().putBoolean("pending", value).apply()
-    var lastSync: Long
+    override var lastSync: Long
         get() = prefs.getLong("lastSync", 0)
         set(value) = prefs.edit().putLong("lastSync", value).apply()
-    var error: String?
+    override var error: String?
         get() = prefs.getString("error", null)
         set(value) = prefs.edit().putString("error", value).apply()
 
-    fun disconnect() = prefs.edit().remove("token").remove("active").remove("lastSync").remove("error").remove("pending").apply()
-}
-
-class ServerError(val code: Int, val reason: String = "") : IOException("HTTP $code $reason")
-
-/** The few calls the server offers. Every method blocks. */
-class Api(private val base: String, private val token: String? = null) {
-    init {
-        require(base.startsWith("https://")) { "Only HTTPS" }
+    override fun observe(onChange: () -> Unit): () -> Unit {
+        val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, _ -> onChange() }
+        prefs.registerOnSharedPreferenceChangeListener(listener)
+        return { prefs.unregisterOnSharedPreferenceChangeListener(listener) }
     }
 
-    private fun request(method: String, path: String, body: ByteArray? = null, type: String? = null): Pair<Int, ByteArray> {
-        val connection = URL(base.trimEnd('/') + path).openConnection() as HttpURLConnection
+    override fun disconnect() = prefs.edit().remove("token").remove("active").remove("lastSync").remove("error").remove("pending").apply()
+}
+
+/** Blocking connection work moved off the caller's thread. */
+actual suspend fun httpRequest(method: String, url: String, token: String?, body: ByteArray?, type: String?): Pair<Int, ByteArray> =
+    withContext(Dispatchers.IO) {
+        val connection = URL(url).openConnection() as HttpURLConnection
         try {
             connection.requestMethod = method
             connection.connectTimeout = 15_000
@@ -95,74 +95,24 @@ class Api(private val base: String, private val token: String? = null) {
                 val reason = connection.errorStream?.use { it.readBytes().decodeToString().take(200).trim() }
                 throw ServerError(code, reason.orEmpty())
             }
-            return code to connection.inputStream.use { it.readBytes() }
+            code to connection.inputStream.use { it.readBytes() }
         } finally {
             connection.disconnect()
         }
     }
 
-    /** Fails with 428 when the account asks for a two-step code and there is none. */
-    fun login(username: String, password: String, code: String): String {
-        val body = buildJsonObject {
-            put("username", username)
-            put("password", password)
-            put("code", code)
-            put("device", "${Build.MANUFACTURER} ${Build.MODEL}")
-        }.toString().encodeToByteArray()
-        val (_, response) = request("POST", "/api/login", body, "application/json")
-        return Json.parseToJsonElement(response.decodeToString()).jsonObject.getValue("token").jsonPrimitive.content
-    }
-
-    /** Deletes everything the server holds; it asks for the password again. */
-    fun reset(password: String) {
-        val body = buildJsonObject { put("password", password) }.toString().encodeToByteArray()
-        request("POST", "/api/reset", body, "application/json")
-    }
-
-    fun logout() {
-        request("POST", "/api/logout")
-    }
-
-    /** The data stored in the server, or null if there is none yet. */
-    fun download(): AppData? {
-        val (code, response) = request("GET", "/api/data")
-        if (code == 204) return null
-        val data = Json.parseToJsonElement(response.decodeToString()).jsonObject.getValue("data")
-        return AppData.fromJson(data.toString())
-    }
-
-    private fun photos(): Set<String> {
-        val (_, response) = request("GET", "/api/photos")
-        return (Json.parseToJsonElement(response.decodeToString()) as kotlinx.serialization.json.JsonArray)
-            .map { it.jsonPrimitive.content }.toSet()
-    }
-
-    fun photo(name: String): ByteArray = request("GET", "/api/photos/$name").second
-
-    /** Photos go first, so the data never points to one that is not there. */
-    fun upload(data: AppData, allPhotos: Boolean = false, photoFile: (String) -> File) {
-        val stored = if (allPhotos) emptySet() else photos()
-        (data.photoNames - stored).map { it to photoFile(it) }.filter { it.second.exists() }.forEach { (name, file) ->
-            request("PUT", "/api/photos/$name", file.readBytes(), "image/jpeg")
-        }
-        val body = buildJsonObject {
-            put("data", Json.parseToJsonElement(data.toJson()))
-            put("catalog", catalog())
-        }
-        request("PUT", "/api/data", body.toString().encodeToByteArray(), "application/json")
-    }
-}
+actual fun deviceName(): String = "${Build.MANUFACTURER} ${Build.MODEL}"
 
 /** Uploads what is on disk. WorkManager retries it until the network and the server allow. */
 class SyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
     override suspend fun doWork(): Result = withContext(Dispatchers.IO) {
-        val settings = SyncSettings(applicationContext)
+        val settings = PrefsSyncSettings(applicationContext)
         val token = settings.token
         if (token == null || !settings.active) return@withContext Result.success()
         try {
             val data = DataFile(applicationContext).read() ?: return@withContext Result.success()
             if (!data.isEmpty) {
-                Api(settings.url, token).upload(data) { Photos.file(applicationContext, it) }
+                Api(settings.url, token).upload(data) { name -> Photos.file(applicationContext, name).takeIf { it.exists() }?.readBytes() }
                 settings.lastSync = System.currentTimeMillis()
                 settings.error = null
                 settings.pending = false
@@ -179,7 +129,7 @@ class SyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
                 settings.error =
                     if (code != null) getString(Res.string.err_code, code)
                     else getString(Res.string.offline)
-                if (e is IOException) Result.retry() else Result.failure()
+                if (e !is ServerError) Result.retry() else Result.failure()
             }
         }
     }

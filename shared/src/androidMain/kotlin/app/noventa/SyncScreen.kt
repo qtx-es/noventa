@@ -54,13 +54,12 @@ import java.util.Date
 @Composable
 fun SyncScreen(model: TrackViewModel, onBack: () -> Unit) {
     val context = LocalContext.current
-    val settings = remember { SyncSettings(context) }
+    val settings = model.settings
     // The worker writes its result to the preferences; redraw when it does.
     var version by remember { mutableIntStateOf(0) }
     DisposableEffect(settings) {
-        val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, _ -> version++ }
-        settings.prefs.registerOnSharedPreferenceChangeListener(listener)
-        onDispose { settings.prefs.unregisterOnSharedPreferenceChangeListener(listener) }
+        val stop = settings.observe { version++ }
+        onDispose(stop)
     }
     var url by rememberSaveable { mutableStateOf(settings.url) }
     var username by rememberSaveable { mutableStateOf(settings.username) }
