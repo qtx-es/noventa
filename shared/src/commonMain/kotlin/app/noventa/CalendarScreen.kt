@@ -256,7 +256,7 @@ fun CalendarScreen(
             val kind = weatherOf(data, day, today)
             Canvas(
                 // The sea of a day off is meant to stay far behind.
-                Modifier.fillMaxSize().graphicsLayer { alpha = when (kind) { Weather.SKY -> 0.15f; Weather.CONFETTI, Weather.CONFETTI_SILVER -> 0.55f; Weather.NIGHT -> 0.7f; else -> 0.3f } },
+                Modifier.fillMaxSize().graphicsLayer { alpha = when (kind) { Weather.SKY -> 0.15f; Weather.CONFETTI, Weather.CONFETTI_SILVER -> 0.55f; Weather.NIGHT -> 0.8f; else -> 0.3f } },
             ) { drawWeather(kind, monthClock.value, wide = true) }
         }
         // Today's session still to do: flames rise from the foot of the screen, under the boxes, up to the leaf.
@@ -1555,46 +1555,40 @@ private fun DrawScope.drawNight(t: Float, wide: Boolean = false) {
         )
     }
     // The floor, and a dumbbell on it: dark steel, with the moon on its upper edges.
-    // Page-wide, the floor is lifted clear of the navigation bar.
-    val floor = h * (if (wide) 0.895f else 0.93f)
+    // Page-wide, the floor is lifted clear of the navigation bar and the dumbbell stands in the strip the leaf leaves free,
+    // beside the Home button; inside the leaf it is the larger one, in the middle.
+    val floor = h * (if (wide) 0.915f else 0.93f)
     drawRect(Brush.verticalGradient(listOf(Color(0xFF1B2638), Color(0xFF0A0F1A)), floor, h), Offset(0f, floor), Size(w, h - floor))
-    // Behind the whole page the leaf hides the middle, so there the bar is wider than the leaf and the big plates stand
-    // clear of it, one on each side; inside the leaf itself it is the small one it always was.
-    val steel = Color(0xFF3A4D74)
-    val dark = Color(0xFF1B2640)
-    val lit = Color(0xFFC4D6FF)
-    val cx = w * 0.5f
-    val bar = if (wide) w * 0.9f else w * 0.72f
-    val grip = if (wide) w * 0.045f else w * 0.05f
-    val big = if (wide) Size(w * 0.095f, w * 0.4f) else Size(w * 0.085f, w * 0.34f)
-    val small = if (wide) Size(w * 0.06f, w * 0.28f) else Size(w * 0.055f, w * 0.24f)
-    val barTop = floor - grip - w * 0.004f
-    // The moon on the floor round it, and the shadow under it.
-    drawOval(Brush.radialGradient(listOf(Color(0xFF8FA8E0).copy(alpha = 0.16f), Color.Transparent), Offset(cx, floor), bar * 0.55f), Offset(cx - bar * 0.55f, floor - w * 0.02f), Size(bar * 1.1f, w * 0.05f))
-    drawRoundRect(Brush.verticalGradient(listOf(steel, dark), barTop, barTop + grip), Offset(cx - bar / 2f, barTop), Size(bar, grip), CornerRadius(grip / 2f))
-    // Knurling on the grip: short bright ticks across it.
-    val ticks = 14
-    for (k in 0 until ticks) {
-        val x = cx - bar * 0.16f + bar * 0.32f * k / (ticks - 1)
-        drawLine(lit.copy(alpha = 0.22f), Offset(x, barTop + grip * 0.2f), Offset(x, barTop + grip * 0.8f), 0.8.dp.toPx())
+    if (wide) {
+        val tall = h * 0.055f
+        drawDumbbell(Offset(w * 0.27f, floor), tall / 0.6f)
+    } else {
+        val width = minOf(w * 0.7f, h * 0.36f / 0.6f)
+        drawDumbbell(Offset(w * 0.5f, floor), width)
     }
-    fun plate(x: Float, size: Size, radius: Float, glow: Float) {
-        val top = floor - size.height
-        drawRoundRect(Brush.horizontalGradient(listOf(dark, steel, dark), x, x + size.width), Offset(x, top), size, CornerRadius(radius))
-        drawRoundRect(lit.copy(alpha = 0.35f * glow), Offset(x, top), size, CornerRadius(radius), style = androidx.compose.ui.graphics.drawscope.Stroke(1.dp.toPx()))
-        drawLine(lit.copy(alpha = glow), Offset(x + radius, top + 0.5.dp.toPx()), Offset(x + size.width - radius, top + 0.5.dp.toPx()), 1.6.dp.toPx(), StrokeCap.Round)
-        // The face of the plate catching the moon, down its inner side.
-        drawLine(lit.copy(alpha = 0.4f * glow), Offset(x + size.width * 0.18f, top + size.height * 0.12f), Offset(x + size.width * 0.18f, top + size.height * 0.88f), 1.dp.toPx(), StrokeCap.Round)
+}
+
+/**
+ * The dumbbell of the logo, resting on the floor at [foot]: a small cap, a tall plate and a short grip, twice over.
+ * Dark steel, with the moon on its upper edges. [width] is the whole of it; it is 0.6 as tall.
+ */
+private fun DrawScope.drawDumbbell(foot: Offset, width: Float) {
+    val steel = Color(0xFF2A3956)
+    val lit = Color(0xFF9DB4E0)
+    val u = width / 20f
+    val left = foot.x - width / 2f
+    val mid = foot.y - 6f * u
+    fun block(from: Float, to: Float, halfHeight: Float, radius: Float, glow: Float) {
+        val x = left + from * u
+        val top = mid - halfHeight * u
+        drawRoundRect(steel, Offset(x, top), Size((to - from) * u, 2f * halfHeight * u), CornerRadius(radius * u))
+        drawLine(lit.copy(alpha = glow), Offset(x + radius * u * 0.6f, top + 0.5.dp.toPx()), Offset(x + (to - from) * u - radius * u * 0.6f, top + 0.5.dp.toPx()), 1.2.dp.toPx(), StrokeCap.Round)
     }
-    for (side in listOf(-1f, 1f)) {
-        val edge = cx + side * bar / 2f
-        // The big plate sits at the end of the bar, the small one just inside it.
-        val bx = if (side < 0f) edge - big.width * 0.1f else edge - big.width * 0.9f
-        plate(bx, big, w * 0.012f, 0.9f)
-        val sx = if (side < 0f) bx + big.width + w * 0.012f else bx - w * 0.012f - small.width
-        plate(sx, small, w * 0.01f, 0.7f)
-    }
-    drawLine(lit.copy(alpha = 0.6f), Offset(cx - bar * 0.2f, barTop + 0.5.dp.toPx()), Offset(cx + bar * 0.2f, barTop + 0.5.dp.toPx()), 1.dp.toPx(), StrokeCap.Round)
+    block(0f, 2f, 3f, 0.5f, 0.55f)
+    block(3f, 7f, 6f, 0.8f, 0.75f)
+    block(7f, 13f, 1f, 0.5f, 0.6f)
+    block(13f, 17f, 6f, 0.8f, 0.75f)
+    block(18f, 20f, 3f, 0.5f, 0.55f)
 }
 
 /** A finished day: a few scraps of confetti, falling very slowly and turning as they go. */
