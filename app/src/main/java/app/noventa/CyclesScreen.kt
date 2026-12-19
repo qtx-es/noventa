@@ -122,7 +122,15 @@ fun CyclesScreen(model: TrackViewModel) {
             Text(stringResource(R.string.plans_start_hint), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
             // Each plan is a card with its name and the days of its first week; the chosen one is lit.
             data.programs.forEach {
-                PlanChoice(context.programName(it), it.weeks[it.order.first()], it.id == program.id) { programId = it.id }
+                val own = data.plans.any { p -> p.id == it.id }
+                // The ones made or brought in by the user come apart from those that come with the app, under their own label.
+                if (own && it.id == data.plans.first().id) {
+                    Text(stringResource(R.string.my_plans).uppercase(), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(top = 6.dp))
+                }
+                PlanChoice(
+                    context.programName(it), it.weeks[it.order.first()], it.id == program.id,
+                    detail = if (own) stringResource(R.string.plan_size, it.order.size) else null, own = own,
+                ) { programId = it.id }
             }
             SelectField(stringResource(R.string.starts_monday, start.pretty()), { picking = true }, icon = R.drawable.ic_calendar)
             TextBox(name, { name = it.take(40) }, stringResource(R.string.name_optional), Modifier.fillMaxWidth())
@@ -253,25 +261,25 @@ private fun BlockCard(cycle: Cycle, today: LocalDate, state: BlockState, onRenam
 
 /** A plan to pick: name, length, the seven days of its first week, and a tick when chosen. */
 @Composable
-private fun PlanChoice(title: String, week: List<List<String>>, on: Boolean, onClick: () -> Unit) {
+private fun PlanChoice(title: String, week: List<List<String>>, on: Boolean, detail: String? = null, own: Boolean = false, onClick: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     val shape = RoundedCornerShape(26.dp)
     // "P90X Classic (13 weeks)" is told as a name and a small line under it.
     val match = Regex("^(.*?)\\s*\\((.*)\\)$").find(title)
     val name = match?.groupValues?.get(1) ?: title
-    val detail = match?.groupValues?.get(2)
+    val detail = detail ?: match?.groupValues?.get(2)
     Box(
         Modifier.fillMaxWidth().clip(shape)
             .background(colors.surfaceContainerHigh)
             .then(if (on) Modifier.background(Brush.verticalGradient(listOf(Red.copy(alpha = 0.16f), Red.copy(alpha = 0.05f)))) else Modifier)
-            .border(if (on) 2.dp else 1.dp, if (on) Ember else colors.outlineVariant.copy(alpha = 0.6f), shape)
+            .border(if (on) 2.dp else 1.dp, if (on) Ember else if (own) Ember.copy(alpha = 0.35f) else colors.outlineVariant.copy(alpha = 0.6f), shape)
             .selectable(selected = on, onClick = onClick),
     ) {
         Column(Modifier.padding(horizontal = 16.dp, vertical = 14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text(name, style = MaterialTheme.typography.titleLarge)
-                    if (detail != null) Text(detail, color = colors.onSurfaceVariant, style = MaterialTheme.typography.labelMedium)
+                    if (detail != null) Text(detail, color = if (own) Ember else colors.onSurfaceVariant, style = MaterialTheme.typography.labelMedium)
                 }
                 Box(
                     Modifier.size(26.dp).clip(CircleShape)
