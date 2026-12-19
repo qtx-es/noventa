@@ -83,5 +83,7 @@ compose.resources {
 
 // The service worker's cache name changes with every build, so a new version replaces the old one.
 tasks.named<ProcessResources>("wasmJsProcessResources") {
+    // Never up to date: the stamp below must be new on every build, or browsers would keep the old app.
+    outputs.upToDateWhen { false }
     filesMatching("sw.js") { filter { it.replace("__BUILD__", System.currentTimeMillis().toString()) } }
 }
