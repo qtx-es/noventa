@@ -7,7 +7,7 @@
     <string name="act_run">Corsa</string>
     <string name="act_swim">Nuoto</string>
     <string name="act_walk">Camminata</string>
-    <string name="add">"+  Aggiungi"</string>
+    <string name="add">+  Aggiungi</string>
     <string name="add_photo">Aggiungi foto</string>
     <string name="add_week">Aggiungi settimana (copia di %1$s)</string>
     <string name="add_workout">Aggiungi allenamento</string>
@@ -74,10 +74,10 @@
     <string name="finish">Fine</string>
     <string name="first_block">Inizia il tuo primo programma</string>
     <string name="food">Cibo</string>
-    <string name="force_download">"↓  Forza download"</string>
+    <string name="force_download">↓  Forza download</string>
     <string name="force_download_q">Forzare il download?</string>
     <string name="force_download_text">I dati di questo telefono verranno sostituiti con quelli del server.</string>
-    <string name="force_upload">"⬆  Forza caricamento"</string>
+    <string name="force_upload">↑  Forza caricamento</string>
     <string name="force_upload_empty">I dati sul server verranno sostituiti con quelli di questo telefono, che è VUOTO.</string>
     <string name="force_upload_q">Forzare il caricamento?</string>
     <string name="force_upload_text">I dati sul server verranno sostituiti con quelli di questo telefono.</string>

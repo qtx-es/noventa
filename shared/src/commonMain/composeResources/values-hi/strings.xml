@@ -7,7 +7,7 @@
     <string name="act_run">दौड़</string>
     <string name="act_swim">तैराकी</string>
     <string name="act_walk">पैदल चलना</string>
-    <string name="add">"+  जोड़ें"</string>
+    <string name="add">+  जोड़ें</string>
     <string name="add_photo">फ़ोटो जोड़ें</string>
     <string name="add_week">सप्ताह जोड़ें (%1$s की प्रति)</string>
     <string name="add_workout">वर्कआउट जोड़ें</string>
@@ -74,10 +74,10 @@
     <string name="finish">समाप्त</string>
     <string name="first_block">अपना पहला प्रशिक्षण शुरू करें</string>
     <string name="food">भोजन</string>
-    <string name="force_download">"↓  ज़बरन डाउनलोड"</string>
+    <string name="force_download">↓  ज़बरन डाउनलोड</string>
     <string name="force_download_q">ज़बरन डाउनलोड करें?</string>
     <string name="force_download_text">इस फ़ोन का डेटा सर्वर के डेटा से बदल जाएगा।</string>
-    <string name="force_upload">"⬆  ज़बरन अपलोड"</string>
+    <string name="force_upload">↑  ज़बरन अपलोड</string>
     <string name="force_upload_empty">सर्वर का डेटा इस फ़ोन के डेटा से बदल जाएगा, जो खाली है।</string>
     <string name="force_upload_q">ज़बरन अपलोड करें?</string>
     <string name="force_upload_text">सर्वर का डेटा इस फ़ोन के डेटा से बदल जाएगा।</string>

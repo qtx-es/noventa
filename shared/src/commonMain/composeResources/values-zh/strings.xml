@@ -7,7 +7,7 @@
     <string name="act_run">跑步</string>
     <string name="act_swim">游泳</string>
     <string name="act_walk">步行</string>
-    <string name="add">"+  添加"</string>
+    <string name="add">+  添加</string>
     <string name="add_photo">添加照片</string>
     <string name="add_week">添加周（复制 %1$s）</string>
     <string name="add_workout">添加训练</string>
@@ -74,10 +74,10 @@
     <string name="finish">完成</string>
     <string name="first_block">开始你的第一个训练计划</string>
     <string name="food">饮食</string>
-    <string name="force_download">"↓  强制下载"</string>
+    <string name="force_download">↓  强制下载</string>
     <string name="force_download_q">强制下载？</string>
     <string name="force_download_text">本机数据将被服务器数据替换。</string>
-    <string name="force_upload">"⬆  强制上传"</string>
+    <string name="force_upload">↑  强制上传</string>
     <string name="force_upload_empty">服务器上的数据将被本机数据替换，而本机是空的。</string>
     <string name="force_upload_q">强制上传？</string>
     <string name="force_upload_text">服务器上的数据将被本机数据替换。</string>

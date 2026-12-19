@@ -7,7 +7,7 @@
     <string name="act_run">달리기</string>
     <string name="act_swim">수영</string>
     <string name="act_walk">걷기</string>
-    <string name="add">"+  추가"</string>
+    <string name="add">+  추가</string>
     <string name="add_photo">사진 추가</string>
     <string name="add_week">주 추가 (%1$s 복사)</string>
     <string name="add_workout">운동 추가</string>
@@ -74,10 +74,10 @@
     <string name="finish">완료</string>
     <string name="first_block">첫 훈련을 시작하세요</string>
     <string name="food">식사</string>
-    <string name="force_download">"↓  강제 다운로드"</string>
+    <string name="force_download">↓  강제 다운로드</string>
     <string name="force_download_q">강제로 다운로드할까요?</string>
     <string name="force_download_text">이 휴대전화의 데이터가 서버의 데이터로 바뀝니다.</string>
-    <string name="force_upload">"⬆  강제 업로드"</string>
+    <string name="force_upload">↑  강제 업로드</string>
     <string name="force_upload_empty">서버의 데이터가 이 휴대전화의 데이터로 바뀝니다. 이 휴대전화는 비어 있습니다.</string>
     <string name="force_upload_q">강제로 업로드할까요?</string>
     <string name="force_upload_text">서버의 데이터가 이 휴대전화의 데이터로 바뀝니다.</string>

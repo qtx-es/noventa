@@ -7,7 +7,7 @@
     <string name="act_run">Córrer</string>
     <string name="act_swim">Natació</string>
     <string name="act_walk">Caminar</string>
-    <string name="add">"+  Afegeix"</string>
+    <string name="add">+  Afegeix</string>
     <string name="add_photo">Afegeix una foto</string>
     <string name="add_week">Afegeix setmana (còpia de %1$s)</string>
     <string name="add_workout">Afegeix un entreno</string>
@@ -74,10 +74,10 @@
     <string name="finish">Acaba</string>
     <string name="first_block">Comença el teu primer entrenament</string>
     <string name="food">Menjar</string>
-    <string name="force_download">"↓  Força la baixada"</string>
+    <string name="force_download">↓  Força la baixada</string>
     <string name="force_download_q">Vols forçar la baixada?</string>
     <string name="force_download_text">El que hi ha en aquest mòbil se substitueix pel del servidor.</string>
-    <string name="force_upload">"⬆  Força la pujada"</string>
+    <string name="force_upload">↑  Força la pujada</string>
     <string name="force_upload_empty">El que hi ha al servidor se substitueix pel d’aquest mòbil, que està BUIT.</string>
     <string name="force_upload_q">Vols forçar la pujada?</string>
     <string name="force_upload_text">El que hi ha al servidor se substitueix pel d’aquest mòbil.</string>

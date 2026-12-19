@@ -7,7 +7,7 @@
     <string name="act_run">Laufen</string>
     <string name="act_swim">Schwimmen</string>
     <string name="act_walk">Gehen</string>
-    <string name="add">"+  Neu"</string>
+    <string name="add">+  Neu</string>
     <string name="add_photo">Foto hinzufügen</string>
     <string name="add_week">Woche hinzufügen (Kopie von %1$s)</string>
     <string name="add_workout">Training hinzufügen</string>
@@ -74,10 +74,10 @@
     <string name="finish">Fertig</string>
     <string name="first_block">Starte deinen ersten Trainingsblock</string>
     <string name="food">Essen</string>
-    <string name="force_download">"↓  Herunterladen erzwingen"</string>
+    <string name="force_download">↓  Herunterladen erzwingen</string>
     <string name="force_download_q">Herunterladen erzwingen?</string>
     <string name="force_download_text">Die Daten auf diesem Handy werden durch die des Servers ersetzt.</string>
-    <string name="force_upload">"⬆  Hochladen erzwingen"</string>
+    <string name="force_upload">↑  Hochladen erzwingen</string>
     <string name="force_upload_empty">Die Daten auf dem Server werden durch die dieses Handys ersetzt, das LEER ist.</string>
     <string name="force_upload_q">Hochladen erzwingen?</string>
     <string name="force_upload_text">Die Daten auf dem Server werden durch die dieses Handys ersetzt.</string>

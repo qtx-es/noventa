@@ -7,7 +7,7 @@
     <string name="act_run">Бег</string>
     <string name="act_swim">Плавание</string>
     <string name="act_walk">Ходьба</string>
-    <string name="add">"+  Добавить"</string>
+    <string name="add">+  Добавить</string>
     <string name="add_photo">Добавить фото</string>
     <string name="add_week">Добавить неделю (копия %1$s)</string>
     <string name="add_workout">Добавить тренировку</string>
@@ -74,10 +74,10 @@
     <string name="finish">Готово</string>
     <string name="first_block">Начните свою первую программу</string>
     <string name="food">Еда</string>
-    <string name="force_download">"↓  Принудительно скачать"</string>
+    <string name="force_download">↓  Принудительно скачать</string>
     <string name="force_download_q">Скачать принудительно?</string>
     <string name="force_download_text">Данные телефона будут заменены данными сервера.</string>
-    <string name="force_upload">"⬆  Принудительно отправить"</string>
+    <string name="force_upload">↑  Принудительно отправить</string>
     <string name="force_upload_empty">Данные на сервере будут заменены данными телефона, а он ПУСТ.</string>
     <string name="force_upload_q">Отправить принудительно?</string>
     <string name="force_upload_text">Данные на сервере будут заменены данными телефона.</string>

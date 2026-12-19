@@ -26,6 +26,9 @@ private fun dbPhotoClear(): Promise<JsAny?> = js("window.noventaDb.photoClear()"
 private fun jsPickPhoto(max: Int): Promise<JsString?> = js("window.noventaDb.pickPhoto(max)")
 private fun jsPickText(limit: Int): Promise<JsString?> = js("window.noventaDb.pickText(limit)")
 private fun jsDownload(name: String, text: String) { js("window.noventaDb.download(name, text)") }
+private fun jsRequest(method: String, url: String, token: String?, hasBody: Boolean, body: String, type: String?): Promise<JsString?> =
+    js("window.noventaDb.request(method, url, token, hasBody, body, type)")
+private fun localSet(key: String, value: String) { js("window.localStorage.setItem(key, value)") }
 private fun legacyGet(key: String): String? = js("window.localStorage.getItem(key)")
 private fun legacyRemove(key: String) { js("window.localStorage.removeItem(key)") }
 private fun askPersistence() { js("if (navigator.storage && navigator.storage.persist) navigator.storage.persist()") }
@@ -45,6 +48,10 @@ object WebStorage {
         legacyRemove("noventa.json")
     }
 
+    /** Small values kept in localStorage: the server address and token, and the state of the sync. */
+    fun local(key: String): String? = legacyGet(key)
+    fun setLocal(key: String, value: String?) { if (value == null) legacyRemove(key) else localSet(key, value) }
+
     suspend fun removeBroken() { dbRemove("$DATA.broken").await() }
 
     suspend fun photo(name: String): ByteArray? =
@@ -60,4 +67,15 @@ object WebStorage {
 
     suspend fun pickText(limit: Int): String? = runCatching { jsPickText(limit).await()?.toString() }.getOrNull()
     fun download(name: String, text: String) = jsDownload(name, text)
+
+    /** One call to the server. Fails with [ServerError] unless the answer is 2xx; other failures (no network, CORS) are plain exceptions. */
+    suspend fun request(method: String, url: String, token: String?, body: ByteArray?, type: String?): Pair<Int, ByteArray> {
+        val raw = jsRequest(method, url, token, body != null, body?.let { Base64.encode(it) } ?: "", type).await()?.toString()
+            ?: throw RuntimeException("No answer")
+        val answer = kotlinx.serialization.json.Json.parseToJsonElement(raw) as kotlinx.serialization.json.JsonObject
+        val status = (answer["s"] as kotlinx.serialization.json.JsonPrimitive).content.toInt()
+        val bytes = Base64.decode((answer["b"] as kotlinx.serialization.json.JsonPrimitive).content)
+        if (status !in 200..299) throw ServerError(status, bytes.decodeToString().take(200).trim())
+        return status to bytes
+    }
 }

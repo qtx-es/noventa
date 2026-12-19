@@ -19,6 +19,7 @@ func main() {
 	setPassword := flag.Bool("set-password", false, "read a new password from standard input and exit")
 	username := flag.String("user", rootName, "the account -set-password is for")
 	without := flag.Bool("disable-2fa", false, "with -set-password, also switch two-step verification off")
+	origins := flag.String("web-origins", "", "comma-separated addresses the web version of the app is served from, allowed to call this server")
 	flag.Parse()
 
 	store, err := openStore(*data)
@@ -45,7 +46,7 @@ func main() {
 	}
 	server := &http.Server{
 		Addr:              *listen,
-		Handler:           newHandler(store),
+		Handler:           allowOrigins(newHandler(store), *origins),
 		ReadHeaderTimeout: 10 * time.Second,
 		ReadTimeout:       2 * time.Minute,
 		WriteTimeout:      2 * time.Minute,

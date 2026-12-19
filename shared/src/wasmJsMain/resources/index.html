@@ -58,12 +58,12 @@ window.noventaDb = (() => {
       t.onabort = () => reject(t.error);
     });
   };
-  const bytesToBase64 = async (blob) => {
-    const buffer = new Uint8Array(await blob.arrayBuffer());
+  const toBase64 = (buffer) => {
     let text = '';
     for (let i = 0; i < buffer.length; i += 0x8000) text += String.fromCharCode.apply(null, buffer.subarray(i, i + 0x8000));
     return btoa(text);
   };
+  const bytesToBase64 = async (blob) => toBase64(new Uint8Array(await blob.arrayBuffer()));
   const choose = (accept) => new Promise((resolve) => {
     const input = document.createElement('input');
     input.type = 'file';
@@ -98,6 +98,16 @@ window.noventaDb = (() => {
       const file = await choose('.json,application/json,text/plain,*/*');
       if (!file || file.size > limit) return null;
       return await file.text();
+    },
+    // One call to the user's server. Redirects are refused (they would carry the token elsewhere); cookies are never sent.
+    request: async (method, url, token, hasBody, bodyBase64, type) => {
+      const headers = {};
+      if (token) headers['Authorization'] = 'Bearer ' + token;
+      if (type) headers['Content-Type'] = type;
+      const init = { method, headers, redirect: 'error', credentials: 'omit', cache: 'no-store', signal: AbortSignal.timeout(60000) };
+      if (hasBody) init.body = Uint8Array.from(atob(bodyBase64), (c) => c.charCodeAt(0));
+      const response = await fetch(url, init);
+      return JSON.stringify({ s: response.status, b: toBase64(new Uint8Array(await response.arrayBuffer())) });
     },
     download: (name, text) => {
       const url = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
