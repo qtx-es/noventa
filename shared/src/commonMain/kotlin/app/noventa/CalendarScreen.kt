@@ -281,7 +281,7 @@ fun CalendarScreen(
         val tallFor = { weeks: Int -> (room / weeks - 4.dp).coerceAtLeast(if (landscape) 44.dp else 52.dp) }
 
         // Home is made to fit the screen, week or month, so it never scrolls.
-        Panes(firstWeight = if (isShort()) 0.75f else 0.33f, spacing = if (isShort()) 6 else 12, scrollable = false, first = {
+        Panes(firstWeight = if (isShort()) 0.75f else 0.33f, firstMax = if (isShort()) Dp.Unspecified else 360.dp, widest = 4000.dp, spacing = if (isShort()) 6 else 12, scrollable = false, first = {
             Column(
                 Modifier.onSizeChanged { above = with(density) { it.height.toDp() } },
                 verticalArrangement = Arrangement.spacedBy(if (isShort()) 6.dp else 12.dp),

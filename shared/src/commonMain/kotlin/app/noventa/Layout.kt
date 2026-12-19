@@ -2,10 +2,13 @@ package app.noventa
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.ui.unit.Dp
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -61,15 +64,21 @@ fun Panes(
     spacing: Int = 12,
     /** Whether the page may scroll; a page made to fit the screen holds still. */
     scrollable: Boolean = true,
+    /** The most the first pane takes of a wide window; what it leaves goes to the second. */
+    firstMax: Dp = Dp.Unspecified,
+    /** How wide the two panes may grow before they stay together in the middle. */
+    widest: Dp = WIDEST,
 ) {
     val apart = Arrangement.spacedBy(spacing.dp)
     if (isLandscape()) {
         // On a desktop window the two panes would be a metre wide: they stay together, in the middle.
-        Box(Modifier.fillMaxSize(), Alignment.TopCenter) {
-        Row(Modifier.widthIn(max = WIDEST).fillMaxSize().imePadding().padding(horizontal = GAP), horizontalArrangement = Arrangement.spacedBy(GAP)) {
-            listOf(firstWeight to first, 1f to second).forEach { (weight, content) ->
+        BoxWithConstraints(Modifier.fillMaxSize(), Alignment.TopCenter) {
+        val firstWidth = if (firstMax == Dp.Unspecified) Dp.Unspecified
+            else minOf(firstMax, (minOf(maxWidth, widest) - GAP * 3) * firstWeight / (1f + firstWeight))
+        Row(Modifier.widthIn(max = widest).fillMaxSize().imePadding().padding(horizontal = GAP), horizontalArrangement = Arrangement.spacedBy(GAP)) {
+            listOf(firstWeight to first, 1f to second).forEachIndexed { index, (weight, content) ->
                 Column(
-                    Modifier.weight(weight).fillMaxHeight().then(if (scrollable) Modifier.verticalScroll(rememberScrollState()) else Modifier).padding(vertical = GAP),
+                    (if (index == 0 && firstWidth != Dp.Unspecified) Modifier.width(firstWidth) else Modifier.weight(weight)).fillMaxHeight().then(if (scrollable) Modifier.verticalScroll(rememberScrollState()) else Modifier).padding(vertical = GAP),
                     verticalArrangement = apart,
                     content = content,
                 )
