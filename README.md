@@ -55,8 +55,6 @@ your own.</p>
 - **Go** leads a session one set at a time: the movement in 3D, your reps and weight right under it, a dial to spin
   them, and a bar you hold to mark the set done. Over 250 exercises are drawn and animated by the app, with the
   working muscles in the colour of the session. There are no videos or pictures from the program.
-<p align="center"><img src="docs/demo.webp" alt="A tour of the app on a phone" width="240"></p>
-
 - **The animation is optional.** The **3D** badge turns the figures off, and the choice is remembered.
 - **Notes for next time:** *less* or *more* beside the reps and the weight. Next session the figure carries it.
 - Reps and weight are picked from a strip of numbers that opens at last session's, and one tap repeats the set.
