@@ -330,7 +330,7 @@ fun CalendarScreen(
                             (if (expanded) month.atDay(1).show("yLLLL") else weekStart.show("dMMM") + " – " + weekStart.plusDays(6).show("dMMM"))
                                 .upper(),
                         )
-                        Text(if (expanded) "  ▴" else "  ▾", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.titleLarge)
+                        Text(if (expanded) "  ▲" else "  ▼", fontSize = 12.sp, color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.titleLarge)
                     }
                     }
                 BlockProgress(data, today, onNewCycle)

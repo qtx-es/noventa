@@ -74,7 +74,7 @@
     <string name="finish">完成</string>
     <string name="first_block">开始你的第一个训练计划</string>
     <string name="food">饮食</string>
-    <string name="force_download">"⬇  强制下载"</string>
+    <string name="force_download">"↓  强制下载"</string>
     <string name="force_download_q">强制下载？</string>
     <string name="force_download_text">本机数据将被服务器数据替换。</string>
     <string name="force_upload">"⬆  强制上传"</string>

@@ -74,7 +74,7 @@
     <string name="finish">Acaba</string>
     <string name="first_block">Comença el teu primer entrenament</string>
     <string name="food">Menjar</string>
-    <string name="force_download">"⬇  Força la baixada"</string>
+    <string name="force_download">"↓  Força la baixada"</string>
     <string name="force_download_q">Vols forçar la baixada?</string>
     <string name="force_download_text">El que hi ha en aquest mòbil se substitueix pel del servidor.</string>
     <string name="force_upload">"⬆  Força la pujada"</string>

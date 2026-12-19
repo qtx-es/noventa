@@ -74,7 +74,7 @@
     <string name="finish">Готово</string>
     <string name="first_block">Начните свою первую программу</string>
     <string name="food">Еда</string>
-    <string name="force_download">"⬇  Принудительно скачать"</string>
+    <string name="force_download">"↓  Принудительно скачать"</string>
     <string name="force_download_q">Скачать принудительно?</string>
     <string name="force_download_text">Данные телефона будут заменены данными сервера.</string>
     <string name="force_upload">"⬆  Принудительно отправить"</string>

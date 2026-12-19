@@ -74,7 +74,7 @@
     <string name="finish">Terminer</string>
     <string name="first_block">Lance ton premier programme</string>
     <string name="food">Repas</string>
-    <string name="force_download">"⬇  Forcer la récupération"</string>
+    <string name="force_download">"↓  Forcer la récupération"</string>
     <string name="force_download_q">Forcer la récupération ?</string>
     <string name="force_download_text">Les données de ce téléphone seront remplacées par celles du serveur.</string>
     <string name="force_upload">"⬆  Forcer l’envoi"</string>

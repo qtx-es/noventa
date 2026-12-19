@@ -87,3 +87,10 @@ expect fun rememberFileImporter(limit: Int, onText: (String?) -> Unit): () -> Un
 
 /** A moment, in epoch milliseconds, as a date and time in the language of the texts. */
 expect fun dateTimeText(epochMillis: Long): String
+
+/**
+ * The font that has the letters of a language the main fonts lack (Chinese, Korean, Hindi), or null when they do.
+ * The browser has no system fonts to fall back to, so it carries its own; Android uses the system's.
+ */
+@androidx.compose.runtime.Composable
+expect fun scriptFont(tag: String, heading: Boolean): androidx.compose.ui.text.font.FontFamily?

@@ -74,7 +74,7 @@
     <string name="finish">Finish</string>
     <string name="first_block">Start your first training block</string>
     <string name="food">Food</string>
-    <string name="force_download">"⬇  Force download"</string>
+    <string name="force_download">"↓  Force download"</string>
     <string name="force_download_q">Force the download?</string>
     <string name="force_download_text">What is on this phone is replaced with what is stored on the server.</string>
     <string name="force_upload">"⬆  Force upload"</string>

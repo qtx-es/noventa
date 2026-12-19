@@ -1,6 +1,8 @@
 package app.noventa
 
+import app.noventa.res.Res
 import kotlinx.datetime.number
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.graphics.toComposeImageBitmap
 
 private fun browserLanguage(): String = js("navigator.language || ''")
@@ -110,3 +112,21 @@ actual fun rememberFileImporter(limit: Int, onText: (String?) -> Unit): () -> Un
 private fun intlDateTime(millis: Double): String = js("new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(millis))")
 
 actual fun dateTimeText(epochMillis: Long): String = intlDateTime(epochMillis.toDouble())
+
+@androidx.compose.runtime.Composable
+actual fun scriptFont(tag: String, heading: Boolean): androidx.compose.ui.text.font.FontFamily? {
+    val file = when (tag) {
+        "zh", "ko" -> if (heading) "noto_cjk_bold" else "noto_cjk_medium"
+        "hi" -> if (heading) "noto_hindi_bold" else "noto_hindi_medium"
+        else -> return null
+    }
+    // These fonts are read as files: they only exist in the browser build.
+    val bytes by androidx.compose.runtime.produceState<ByteArray?>(null, file) { value = Res.readBytes("font/$file.ttf") }
+    val data = bytes ?: return null
+    // One weight for all: these fonts carry only what the texts need.
+    return androidx.compose.runtime.remember(data) {
+        androidx.compose.ui.text.font.FontFamily(
+            listOf(400, 500, 600, 700, 800).map { androidx.compose.ui.text.platform.Font(file, data, androidx.compose.ui.text.font.FontWeight(it)) },
+        )
+    }
+}

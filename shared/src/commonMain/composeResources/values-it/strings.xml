@@ -74,7 +74,7 @@
     <string name="finish">Fine</string>
     <string name="first_block">Inizia il tuo primo programma</string>
     <string name="food">Cibo</string>
-    <string name="force_download">"⬇  Forza download"</string>
+    <string name="force_download">"↓  Forza download"</string>
     <string name="force_download_q">Forzare il download?</string>
     <string name="force_download_text">I dati di questo telefono verranno sostituiti con quelli del server.</string>
     <string name="force_upload">"⬆  Forza caricamento"</string>

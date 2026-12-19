@@ -140,3 +140,6 @@ actual fun rememberFileImporter(limit: Int, onText: (String?) -> Unit): () -> Un
 
 actual fun dateTimeText(epochMillis: Long): String =
     java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.MEDIUM, java.text.DateFormat.SHORT, textLocale).format(java.util.Date(epochMillis))
+
+@androidx.compose.runtime.Composable
+actual fun scriptFont(tag: String, heading: Boolean): androidx.compose.ui.text.font.FontFamily? = null

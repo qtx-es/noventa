@@ -74,7 +74,7 @@
     <string name="finish">Fertig</string>
     <string name="first_block">Starte deinen ersten Trainingsblock</string>
     <string name="food">Essen</string>
-    <string name="force_download">"⬇  Herunterladen erzwingen"</string>
+    <string name="force_download">"↓  Herunterladen erzwingen"</string>
     <string name="force_download_q">Herunterladen erzwingen?</string>
     <string name="force_download_text">Die Daten auf diesem Handy werden durch die des Servers ersetzt.</string>
     <string name="force_upload">"⬆  Hochladen erzwingen"</string>

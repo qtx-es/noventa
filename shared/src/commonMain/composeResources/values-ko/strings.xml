@@ -74,7 +74,7 @@
     <string name="finish">완료</string>
     <string name="first_block">첫 훈련을 시작하세요</string>
     <string name="food">식사</string>
-    <string name="force_download">"⬇  강제 다운로드"</string>
+    <string name="force_download">"↓  강제 다운로드"</string>
     <string name="force_download_q">강제로 다운로드할까요?</string>
     <string name="force_download_text">이 휴대전화의 데이터가 서버의 데이터로 바뀝니다.</string>
     <string name="force_upload">"⬆  강제 업로드"</string>

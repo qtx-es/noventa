@@ -105,7 +105,7 @@ fun SelectField(value: String, onClick: () -> Unit, modifier: Modifier = Modifie
         ) {
             if (icon != null) Icon(painterResource(icon), contentDescription = null, tint = MaterialTheme.colorScheme.primary)
             Text(value, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            Text("▾", color = MaterialTheme.colorScheme.primary)
+            Text("▼", fontSize = 10.sp, color = MaterialTheme.colorScheme.primary)
         }
     }
 }

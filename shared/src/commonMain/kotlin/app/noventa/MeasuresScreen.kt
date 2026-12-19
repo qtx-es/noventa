@@ -18,6 +18,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.BorderStroke
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
+import org.jetbrains.compose.resources.painterResource
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -342,7 +343,15 @@ private fun MeasureEditor(model: TrackViewModel, original: LocalDate?, onClose: 
                     drawRoundRect(line, cornerRadius = CornerRadius(18.dp.toPx()), style = Stroke(2.dp.toPx(), pathEffect = dashes))
                 },
                 Alignment.Center,
-            ) { Text("📷  " + stringResource(Res.string.add_photo), style = MaterialTheme.typography.titleMedium) }
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    androidx.compose.foundation.Image(
+                        painterResource(Res.drawable.ic_camera), null, Modifier.size(22.dp),
+                        colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(MaterialTheme.colorScheme.onSurface),
+                    )
+                    Text(stringResource(Res.string.add_photo), style = MaterialTheme.typography.titleMedium)
+                }
+            }
         } else {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedButton(onClick = ::choose) { Text(stringResource(Res.string.change_photo)) }

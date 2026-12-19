@@ -74,7 +74,7 @@
     <string name="finish">समाप्त</string>
     <string name="first_block">अपना पहला प्रशिक्षण शुरू करें</string>
     <string name="food">भोजन</string>
-    <string name="force_download">"⬇  ज़बरन डाउनलोड"</string>
+    <string name="force_download">"↓  ज़बरन डाउनलोड"</string>
     <string name="force_download_q">ज़बरन डाउनलोड करें?</string>
     <string name="force_download_text">इस फ़ोन का डेटा सर्वर के डेटा से बदल जाएगा।</string>
     <string name="force_upload">"⬆  ज़बरन अपलोड"</string>
