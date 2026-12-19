@@ -1,6 +1,7 @@
 package app.noventa
 
 import androidx.compose.ui.Alignment
+import app.noventa.res.*
 import androidx.compose.material3.RadioButton
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.BorderStroke
@@ -12,7 +13,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.stringResource
+import org.jetbrains.compose.resources.stringResource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.text.font.FontWeight
@@ -71,6 +72,7 @@ fun <T> Picker(current: String, options: List<T>, label: (T) -> String, onPick: 
 @Composable
 fun CyclesScreen(model: TrackViewModel) {
     val context = LocalContext.current
+    val vocab = LocalNames.current
     val data = model.data
     var name by rememberSaveable { mutableStateOf("") }
     var programId by rememberSaveable { mutableStateOf(PROGRAMS.first().id) }
@@ -100,25 +102,25 @@ fun CyclesScreen(model: TrackViewModel) {
     var asking by rememberSaveable { mutableStateOf(false) }
     val creating = asking || data.cycles.isEmpty()
     Panes(spacing = 12, first = {
-        Text(stringResource(R.string.plans_title), style = MaterialTheme.typography.headlineSmall)
+        Text(stringResource(Res.string.plans_title), style = MaterialTheme.typography.headlineSmall)
         if (running.isNotEmpty()) {
-            SectionTitle(stringResource(R.string.plans_active))
+            SectionTitle(stringResource(Res.string.plans_active))
             running.forEach { BlockCard(it, today, BlockState.RUNNING, { renaming = it.id }, { deleting = it.id }) }
         }
         if (coming.isNotEmpty()) {
-            SectionTitle(stringResource(R.string.plans_next))
+            SectionTitle(stringResource(Res.string.plans_next))
             coming.forEach { BlockCard(it, today, BlockState.COMING, { renaming = it.id }, { deleting = it.id }) }
         }
         if (data.cycles.isEmpty()) {
-            Text(stringResource(R.string.plans_empty), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyLarge)
+            Text(stringResource(Res.string.plans_empty), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyLarge)
         }
         if (!creating) {
             NButton(onClick = { asking = true }, modifier = Modifier.fillMaxWidth().height(54.dp)) {
-                Text("+  " + stringResource(R.string.plans_start), style = MaterialTheme.typography.titleMedium)
+                Text("+  " + stringResource(Res.string.plans_start), style = MaterialTheme.typography.titleMedium)
             }
         } else {
-            SectionTitle(stringResource(R.string.plans_start))
-            Text(stringResource(R.string.plans_start_hint), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
+            SectionTitle(stringResource(Res.string.plans_start))
+            Text(stringResource(Res.string.plans_start_hint), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
             // The plans go side by side: the one in the middle is the one that will be created, the others peek in from the sides.
             val pager = androidx.compose.foundation.pager.rememberPagerState(
                 initialPage = data.programs.indexOfFirst { it.id == programId }.coerceAtLeast(0),
@@ -135,8 +137,8 @@ fun CyclesScreen(model: TrackViewModel) {
                 val it = data.programs[i]
                 val own = data.plans.any { p -> p.id == it.id }
                 PlanChoice(
-                    context.programName(it), it.weeks[it.order.first()], pager.currentPage == i,
-                    detail = if (own) stringResource(R.string.plan_size, it.order.size) else null, own = own,
+                    vocab.programName(it), it.weeks[it.order.first()], pager.currentPage == i,
+                    detail = if (own) stringResource(Res.string.plan_size, it.order.size) else null, own = own,
                 ) { scope.launch { pager.animateScrollToPage(i) } }
             }
             Row(Modifier.fillMaxWidth(), Arrangement.Center, Alignment.CenterVertically) {
@@ -148,29 +150,30 @@ fun CyclesScreen(model: TrackViewModel) {
                     )
                 }
             }
-            SelectField(stringResource(R.string.starts_monday, start.pretty()), { picking = true }, icon = R.drawable.ic_calendar)
-            TextBox(name, { name = it.take(40) }, stringResource(R.string.name_optional), Modifier.fillMaxWidth())
+            SelectField(stringResource(Res.string.starts_monday, start.pretty()), { picking = true }, icon = Res.drawable.ic_calendar)
+            val blockName = template(Res.string.default_block)
+            TextBox(name, { name = it.take(40) }, stringResource(Res.string.name_optional), Modifier.fillMaxWidth())
             if (clash != null) {
-                Text(stringResource(R.string.overlaps, clash.name), color = MaterialTheme.colorScheme.error)
+                Text(stringResource(Res.string.overlaps, clash.name), color = MaterialTheme.colorScheme.error)
             }
             NButton(
                 onClick = {
                     model.update { all ->
-                        all.addCycle(name, program.id, start) { context.getString(R.string.default_block, it) }
+                        all.addCycle(name, program.id, start) { blockName.format(it) }
                     }
                     name = ""
                     asking = false
                 },
                 enabled = clash == null,
                 modifier = Modifier.fillMaxWidth().height(54.dp),
-            ) { Text(stringResource(R.string.create), style = MaterialTheme.typography.titleMedium) }
+            ) { Text(stringResource(Res.string.create), style = MaterialTheme.typography.titleMedium) }
             if (data.cycles.isNotEmpty()) {
-                TextButton(onClick = { asking = false }, Modifier.fillMaxWidth()) { Text(stringResource(R.string.cancel)) }
+                TextButton(onClick = { asking = false }, Modifier.fillMaxWidth()) { Text(stringResource(Res.string.cancel)) }
             }
         }
     }, second = {
         if (finished.isNotEmpty()) {
-            SectionTitle(stringResource(R.string.plans_done))
+            SectionTitle(stringResource(Res.string.plans_done))
             finished.forEach { BlockCard(it, today, BlockState.DONE, { renaming = it.id }, { deleting = it.id }) }
         }
         MyPlans(model) { draft = it.toJson() }
@@ -187,9 +190,9 @@ fun CyclesScreen(model: TrackViewModel) {
         var typed by rememberSaveable(cycle.id) { mutableStateOf(cycle.name) }
         AlertDialog(
             onDismissRequest = { renaming = null },
-            title = { Text(stringResource(R.string.rename)) },
+            title = { Text(stringResource(Res.string.rename)) },
             text = {
-                TextBox(typed, { typed = it.take(40) }, stringResource(R.string.name_optional).substringBefore(" ("))
+                TextBox(typed, { typed = it.take(40) }, stringResource(Res.string.name_optional).substringBefore(" ("))
             },
             confirmButton = {
                 TextButton(
@@ -198,23 +201,23 @@ fun CyclesScreen(model: TrackViewModel) {
                         model.update { it.renameCycle(cycle.id, typed) }
                         renaming = null
                     },
-                ) { Text(stringResource(R.string.save)) }
+                ) { Text(stringResource(Res.string.save)) }
             },
-            dismissButton = { TextButton(onClick = { renaming = null }) { Text(stringResource(R.string.cancel)) } },
+            dismissButton = { TextButton(onClick = { renaming = null }) { Text(stringResource(Res.string.cancel)) } },
         )
     }
     data.cycles.firstOrNull { it.id == deleting }?.let { cycle ->
         AlertDialog(
             onDismissRequest = { deleting = null },
-            title = { Text(stringResource(R.string.delete_block_q, cycle.name)) },
-            text = { Text(stringResource(R.string.delete_block_text)) },
+            title = { Text(stringResource(Res.string.delete_block_q, cycle.name)) },
+            text = { Text(stringResource(Res.string.delete_block_text)) },
             confirmButton = {
                 TextButton(onClick = {
                     model.update { it.removeCycle(cycle.id) }
                     deleting = null
-                }) { Text(stringResource(R.string.delete)) }
+                }) { Text(stringResource(Res.string.delete)) }
             },
-            dismissButton = { TextButton(onClick = { deleting = null }) { Text(stringResource(R.string.cancel)) } },
+            dismissButton = { TextButton(onClick = { deleting = null }) { Text(stringResource(Res.string.cancel)) } },
         )
     }
 }
@@ -225,9 +228,10 @@ private enum class BlockState { RUNNING, COMING, DONE }
 @Composable
 private fun BlockCard(cycle: Cycle, today: LocalDate, state: BlockState, onRename: () -> Unit, onDelete: () -> Unit) {
     val context = LocalContext.current
+    val vocab = LocalNames.current
     val colors = MaterialTheme.colorScheme
     val shape = RoundedCornerShape(26.dp)
-    val planName = context.programName(cycle.program).substringBefore('(').substringBefore('（').trim()
+    val planName = vocab.programName(cycle.program).substringBefore('(').substringBefore('（').trim()
     val dates = "${cycle.first.pretty()} – ${cycle.last.pretty()}"
     val weeks = cycle.program.days.size / 7
     val index = cycle.dayIndex(today)
@@ -243,14 +247,14 @@ private fun BlockCard(cycle: Cycle, today: LocalDate, state: BlockState, onRenam
                     Text(cycle.name, style = MaterialTheme.typography.titleMedium)
                     Text("$planName · $dates", color = colors.onSurfaceVariant, style = MaterialTheme.typography.labelMedium)
                 }
-                ActionPill(stringResource(R.string.delete), onDelete, danger = true)
+                ActionPill(stringResource(Res.string.delete), onDelete, danger = true)
             }
         } else {
             Column(Modifier.padding(horizontal = 16.dp, vertical = 14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Column {
                     Text(cycle.name, style = MaterialTheme.typography.titleLarge)
                     Text(
-                        if (index != null) stringResource(R.string.week_n_of, index / 7 + 1, weeks) + " · " + planName else planName,
+                        if (index != null) stringResource(Res.string.week_n_of, index / 7 + 1, weeks) + " · " + planName else planName,
                         color = if (index != null) Ember else colors.onSurfaceVariant, style = MaterialTheme.typography.labelMedium,
                     )
                 }
@@ -267,8 +271,8 @@ private fun BlockCard(cycle: Cycle, today: LocalDate, state: BlockState, onRenam
                     }
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    ActionPill(stringResource(R.string.rename), onRename)
-                    ActionPill(stringResource(R.string.delete), onDelete, danger = true)
+                    ActionPill(stringResource(Res.string.rename), onRename)
+                    ActionPill(stringResource(Res.string.delete), onDelete, danger = true)
                 }
             }
         }
@@ -325,8 +329,8 @@ private fun MondayPicker(initial: LocalDate, onDismiss: () -> Unit, onPick: (Loc
         confirmButton = {
             TextButton(onClick = {
                 state.selectedDateMillis?.let { onPick(LocalDate.ofEpochDay(it / dayMillis)) }
-            }) { Text(stringResource(R.string.ok)) }
+            }) { Text(stringResource(Res.string.ok)) }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(Res.string.cancel)) } },
     ) { DatePicker(state, Modifier.verticalScroll(rememberScrollState())) }
 }

@@ -1,6 +1,7 @@
 package app.noventa
 
 import androidx.activity.compose.BackHandler
+import app.noventa.res.*
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -30,13 +31,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.stringResource
+import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.unit.dp
 
 /** A whole session to write down, every exercise in sight and nothing moving. */
 @Composable
 fun TrackScreen(model: TrackViewModel, date: LocalDate, workout: Workout, onClose: () -> Unit) {
     val context = LocalContext.current
+    val vocab = LocalNames.current
     val color = workoutColor(workout.id)
     val cardio = workout.id in CARDIO
     val steps = if (cardio) emptyList() else workout.steps
@@ -56,7 +58,7 @@ fun TrackScreen(model: TrackViewModel, date: LocalDate, workout: Workout, onClos
 
     Column(Modifier.fillMaxSize().imePadding().padding(horizontal = 12.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            TextButton(onClick = onClose) { Text("‹ " + context.workoutName(workout.id)) }
+            TextButton(onClick = onClose) { Text("‹ " + vocab.workoutName(workout.id)) }
             Box(Modifier.weight(1f))
             if (total > 0) Text("$filled / $total", style = MaterialTheme.typography.titleMedium)
         }
@@ -93,9 +95,9 @@ fun TrackScreen(model: TrackViewModel, date: LocalDate, workout: Workout, onClos
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     Text("${index + 1}", color = color, style = MaterialTheme.typography.headlineSmall)
                                     Text(
-                                        context.exerciseName(exercise.name) +
+                                        vocab.exerciseName(exercise.name) +
                                             (if (workout.rounds(exercise) > 1) " · R${round + 1}" else "") +
-                                            (if (exercise.optional) " · " + stringResource(R.string.optional) else ""),
+                                            (if (exercise.optional) " · " + stringResource(Res.string.optional) else ""),
                                         Modifier.padding(start = 10.dp).weight(1f, fill = false),
                                         style = MaterialTheme.typography.titleMedium,
                                     )
@@ -114,6 +116,6 @@ fun TrackScreen(model: TrackViewModel, date: LocalDate, workout: Workout, onClos
                 onClose()
             },
             modifier = Modifier.fillMaxWidth().padding(vertical = if (isShort()) 4.dp else 8.dp).height(if (isShort()) 44.dp else 56.dp),
-        ) { Text(stringResource(R.string.finish)) }
+        ) { Text(stringResource(Res.string.finish)) }
     }
 }

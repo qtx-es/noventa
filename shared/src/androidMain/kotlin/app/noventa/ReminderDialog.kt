@@ -1,6 +1,7 @@
 package app.noventa
 
-import androidx.compose.ui.res.stringResource
+import org.jetbrains.compose.resources.stringResource
+import app.noventa.res.*
 import android.content.Intent
 import android.provider.Settings
 import androidx.compose.foundation.layout.Arrangement
@@ -37,11 +38,11 @@ fun ReminderDialog(onDismiss: () -> Unit) {
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.reminders)) },
+        title = { Text(stringResource(Res.string.reminders)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(stringResource(R.string.remind_me), Modifier.weight(1f))
+                    Text(stringResource(Res.string.remind_me), Modifier.weight(1f))
                     Switch(enabled, {
                         enabled = it
                         settings.enabled = it
@@ -49,7 +50,7 @@ fun ReminderDialog(onDismiss: () -> Unit) {
                     })
                 }
                 if (enabled) {
-                    Text(stringResource(R.string.remind_hint))
+                    Text(stringResource(Res.string.remind_hint))
                     FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         REMINDER_HOURS.forEach { hour ->
                             FilterChip(
@@ -64,17 +65,17 @@ fun ReminderDialog(onDismiss: () -> Unit) {
                         }
                     }
                     if (!allowed) {
-                        Text(stringResource(R.string.notif_blocked), color = MaterialTheme.colorScheme.error)
+                        Text(stringResource(Res.string.notif_blocked), color = MaterialTheme.colorScheme.error)
                         TextButton(onClick = {
                             context.startActivity(
                                 Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
                                     .putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName),
                             )
-                        }) { Text(stringResource(R.string.open_settings)) }
+                        }) { Text(stringResource(Res.string.open_settings)) }
                     }
                 }
             }
         },
-        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.done)) } },
+        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(Res.string.done)) } },
     )
 }

@@ -1,6 +1,8 @@
 package app.noventa
 
-import androidx.annotation.StringRes
+import org.jetbrains.compose.resources.DrawableResource
+import org.jetbrains.compose.resources.StringResource
+import app.noventa.res.*
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -35,8 +37,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.res.stringResource
+import org.jetbrains.compose.resources.painterResource
+import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -46,12 +48,12 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.getValue
 
 /** The places of the app: Home is the hub, and the rest are reached from it. */
-enum class Page(@StringRes val label: Int, val icon: Int) {
-    HOME(R.string.nav_calendar, R.drawable.ic_calendar),
-    BODY(R.string.nav_body, R.drawable.ic_scale),
-    PROGRESS(R.string.nav_progress, R.drawable.ic_progress),
-    PLANS(R.string.nav_plans, R.drawable.ic_dumbbell),
-    SETTINGS(R.string.nav_settings, R.drawable.ic_settings),
+enum class Page(val label: StringResource, val icon: DrawableResource) {
+    HOME(Res.string.nav_calendar, Res.drawable.ic_calendar),
+    BODY(Res.string.nav_body, Res.drawable.ic_scale),
+    PROGRESS(Res.string.nav_progress, Res.drawable.ic_progress),
+    PLANS(Res.string.nav_plans, Res.drawable.ic_dumbbell),
+    SETTINGS(Res.string.nav_settings, Res.drawable.ic_settings),
 }
 
 /** Boxes at the foot of Home, each going to its own place: icon over name, [columns] to a row. */

@@ -1,6 +1,7 @@
 package app.noventa
 
 import android.net.Uri
+import app.noventa.res.*
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -33,7 +34,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.stringResource
+import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.unit.dp
 import java.time.format.TextStyle
 import kotlinx.coroutines.Dispatchers
@@ -48,6 +49,7 @@ private fun letter(week: Int) = "${'A' + week}"
 @Composable
 fun MyPlans(model: TrackViewModel, onEdit: (Program) -> Unit) {
     val context = LocalContext.current
+    val vocab = LocalNames.current
     val scope = rememberCoroutineScope()
     val plans = model.data.plans
     var deleting by rememberSaveable { mutableStateOf<String?>(null) }
@@ -87,51 +89,52 @@ fun MyPlans(model: TrackViewModel, onEdit: (Program) -> Unit) {
         }
     }
 
-    SectionTitle(stringResource(R.string.my_plans))
-    Text(stringResource(R.string.own_plans_hint), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
+    SectionTitle(stringResource(Res.string.my_plans))
+    Text(stringResource(Res.string.own_plans_hint), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
     plans.forEach { plan ->
         NCard(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(horizontal = 16.dp, vertical = 14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Column {
-                    Text(context.programName(plan), style = MaterialTheme.typography.titleLarge)
-                    Text(stringResource(R.string.plan_size, plan.order.size), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelMedium)
+                    Text(vocab.programName(plan), style = MaterialTheme.typography.titleLarge)
+                    Text(stringResource(Res.string.plan_size, plan.order.size), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelMedium)
                 }
                 DayStrip(plan.weeks[plan.order.first()])
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    ActionPill(stringResource(R.string.edit), { onEdit(plan.copy(name = context.programName(plan))) })
-                    ActionPill(stringResource(R.string.export), {
+                    ActionPill(stringResource(Res.string.edit), { onEdit(plan.copy(name = vocab.programName(plan))) })
+                    ActionPill(stringResource(Res.string.export), {
                         exporting = plan.id
-                        export.launch("${context.programName(plan).replace(':', ' ')}.plan.json")
+                        export.launch("${vocab.programName(plan).replace(':', ' ')}.plan.json")
                     })
-                    ActionPill(stringResource(R.string.delete), { deleting = plan.id }, danger = true)
+                    ActionPill(stringResource(Res.string.delete), { deleting = plan.id }, danger = true)
                 }
             }
         }
     }
-    val copy = stringResource(R.string.copy_plan)
-    Picker(copy, model.data.programs, context::programName) {
-        var name = context.programName(it)
+    val copy = stringResource(Res.string.copy_plan)
+    val copyOf = template(Res.string.copy_of)
+    Picker(copy, model.data.programs, vocab::programName) {
+        var name = vocab.programName(it)
         // The length in brackets would no longer be true once the copy is edited.
         if (it in PROGRAMS) name = name.substringBefore('(').substringBefore('（').trim()
-        onEdit(it.copyAs(context.getString(R.string.copy_of, name).take(60), model.data.programs))
+        onEdit(it.copyAs(copyOf.format(name).take(60), model.data.programs))
     }
     OutlinedButton(onClick = { import.launch(arrayOf("*/*")) }, Modifier.fillMaxWidth()) {
-        Text(stringResource(R.string.import_plan))
+        Text(stringResource(Res.string.import_plan))
     }
-    if (failed) Text(stringResource(R.string.import_error), color = MaterialTheme.colorScheme.error)
+    if (failed) Text(stringResource(Res.string.import_error), color = MaterialTheme.colorScheme.error)
 
     plans.firstOrNull { it.id == deleting }?.let { plan ->
         AlertDialog(
             onDismissRequest = { deleting = null },
-            title = { Text(stringResource(R.string.delete_block_q, context.programName(plan))) },
-            text = { Text(stringResource(R.string.delete_plan_text)) },
+            title = { Text(stringResource(Res.string.delete_block_q, vocab.programName(plan))) },
+            text = { Text(stringResource(Res.string.delete_plan_text)) },
             confirmButton = {
                 TextButton(onClick = {
                     model.update { it.removePlan(plan.id) }
                     deleting = null
-                }) { Text(stringResource(R.string.delete)) }
+                }) { Text(stringResource(Res.string.delete)) }
             },
-            dismissButton = { TextButton(onClick = { deleting = null }) { Text(stringResource(R.string.cancel)) } },
+            dismissButton = { TextButton(onClick = { deleting = null }) { Text(stringResource(Res.string.cancel)) } },
         )
     }
 }
@@ -141,6 +144,7 @@ fun MyPlans(model: TrackViewModel, onEdit: (Program) -> Unit) {
 @Composable
 fun PlanEditor(model: TrackViewModel, plan: Program, onChange: (Program) -> Unit, onClose: () -> Unit) {
     val context = LocalContext.current
+    val vocab = LocalNames.current
     var shown by rememberSaveable { mutableStateOf(0) }
     var editingDay by rememberSaveable { mutableStateOf<Int?>(null) }
     val week = shown.coerceIn(plan.weeks.indices)
@@ -148,10 +152,10 @@ fun PlanEditor(model: TrackViewModel, plan: Program, onChange: (Program) -> Unit
     BackHandler { onClose() }
 
     Panes(spacing = 8, first = {
-        TextButton(onClick = onClose) { Text("‹ " + stringResource(R.string.cancel)) }
-        TextBox(plan.name, { onChange(plan.copy(name = it.take(60))) }, stringResource(R.string.plan_name), Modifier.fillMaxWidth())
+        TextButton(onClick = onClose) { Text("‹ " + stringResource(Res.string.cancel)) }
+        TextBox(plan.name, { onChange(plan.copy(name = it.take(60))) }, stringResource(Res.string.plan_name), Modifier.fillMaxWidth())
 
-        SectionTitle(stringResource(R.string.weeks_title))
+        SectionTitle(stringResource(Res.string.weeks_title))
         FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             plan.weeks.indices.forEach {
                 FilterChip(selected = it == week, onClick = { shown = it }, label = { Text(letter(it)) })
@@ -162,8 +166,8 @@ fun PlanEditor(model: TrackViewModel, plan: Program, onChange: (Program) -> Unit
                 Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text(dayName(day), Modifier.weight(0.3f), style = MaterialTheme.typography.titleMedium)
                     Text(
-                        if (ids.isEmpty()) stringResource(R.string.rest)
-                        else ids.joinToString(" + ") { context.workoutName(it) },
+                        if (ids.isEmpty()) stringResource(Res.string.rest)
+                        else ids.joinToString(" + ") { vocab.workoutName(it) },
                         Modifier.weight(0.7f),
                         color = if (ids.isEmpty()) MaterialTheme.colorScheme.onSurfaceVariant
                         else MaterialTheme.colorScheme.onSurface,
@@ -178,19 +182,19 @@ fun PlanEditor(model: TrackViewModel, plan: Program, onChange: (Program) -> Unit
                     shown = plan.weeks.size
                 },
                 Modifier.fillMaxWidth(),
-            ) { Text(stringResource(R.string.add_week, letter(week))) }
+            ) { Text(stringResource(Res.string.add_week, letter(week))) }
         }
         if (plan.weeks.size > 1) {
             TextButton(onClick = { onChange(plan.withoutWeek(week)) }) {
-                Text(stringResource(R.string.delete_week, letter(week)), color = MaterialTheme.colorScheme.error)
+                Text(stringResource(Res.string.delete_week, letter(week)), color = MaterialTheme.colorScheme.error)
             }
         }
 
     }, second = {
-        SectionTitle(stringResource(R.string.schedule_title))
+        SectionTitle(stringResource(Res.string.schedule_title))
         plan.order.forEachIndexed { position, kind ->
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text(stringResource(R.string.week_n, position + 1), Modifier.weight(1f))
+                Text(stringResource(Res.string.week_n, position + 1), Modifier.weight(1f))
                 Column(Modifier.weight(1f)) {
                     Picker(letter(kind), plan.weeks.indices.toList(), ::letter) { picked ->
                         onChange(plan.copy(order = plan.order.mapIndexed { i, old -> if (i == position) picked else old }))
@@ -206,11 +210,11 @@ fun PlanEditor(model: TrackViewModel, plan: Program, onChange: (Program) -> Unit
             OutlinedButton(
                 onClick = { onChange(plan.copy(order = plan.order.dropLast(1))) },
                 enabled = plan.order.size > 1,
-            ) { Text(stringResource(R.string.remove_last)) }
+            ) { Text(stringResource(Res.string.remove_last)) }
         }
 
         if (clash != null) {
-            Text(stringResource(R.string.overlaps, clash.name), color = MaterialTheme.colorScheme.error)
+            Text(stringResource(Res.string.overlaps, clash.name), color = MaterialTheme.colorScheme.error)
         }
         NButton(
             onClick = {
@@ -219,7 +223,7 @@ fun PlanEditor(model: TrackViewModel, plan: Program, onChange: (Program) -> Unit
             },
             enabled = plan.name.isNotBlank() && clash == null,
             modifier = Modifier.fillMaxWidth(),
-        ) { Text(stringResource(R.string.save)) }
+        ) { Text(stringResource(Res.string.save)) }
     })
 
     editingDay?.let { day ->
@@ -236,10 +240,11 @@ private fun dayName(index: Int) = dayOfWeekOf(index + 1).localizedName(DayStyle.
 @Composable
 private fun DayDialog(title: String, ids: List<String>, onDismiss: () -> Unit, onChange: (List<String>) -> Unit) {
     val context = LocalContext.current
+    val vocab = LocalNames.current
     ChoiceSheet(
         title,
         WORKOUTS.keys.toList(),
-        context::workoutName,
+        vocab::workoutName,
         { it in ids },
         { onChange(if (it in ids) ids - it else (ids + it).take(6)) },
         onDismiss,

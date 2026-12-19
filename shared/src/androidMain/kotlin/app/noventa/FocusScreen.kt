@@ -1,6 +1,7 @@
 package app.noventa
 
 import androidx.activity.compose.BackHandler
+import app.noventa.res.*
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
@@ -88,7 +89,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.res.stringResource
+import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
@@ -206,6 +207,7 @@ private val NOISE: androidx.compose.ui.graphics.ShaderBrush by lazy {
 @Composable
 fun FocusScreen(model: TrackViewModel, date: LocalDate, workout: Workout, onClose: () -> Unit) {
     val context = LocalContext.current
+    val vocab = LocalNames.current
     val steps = workout.steps
     val color = workoutColor(workout.id)
     fun filled(i: Int) = model.data.entry(date, setKey(workout, steps[i].exercise, steps[i].round)).isDone
@@ -269,7 +271,7 @@ fun FocusScreen(model: TrackViewModel, date: LocalDate, workout: Workout, onClos
     ) {
         Row(Modifier.padding(horizontal = 20.dp), verticalAlignment = Alignment.CenterVertically) {
             TextButton(onClick = onClose) {
-                Text("‹ " + context.workoutName(workout.id), style = MaterialTheme.typography.titleMedium)
+                Text("‹ " + vocab.workoutName(workout.id), style = MaterialTheme.typography.titleMedium)
             }
             Box(Modifier.weight(1f))
             Text("${index + 1} / ${steps.size}", style = MaterialTheme.typography.headlineSmall)
@@ -310,7 +312,7 @@ fun FocusScreen(model: TrackViewModel, date: LocalDate, workout: Workout, onClos
         // One long bar at the foot: held for a second, it logs the set.
         val high = if (isShort()) 50.dp else 62.dp
         HoldButton(
-            stringResource(if (currentDone) R.string.reset_set else R.string.done),
+            stringResource(if (currentDone) Res.string.reset_set else Res.string.done),
             Modifier.padding(start = 20.dp, end = 20.dp, top = if (isShort()) 8.dp else 12.dp, bottom = if (isShort()) 6.dp else 14.dp).fillMaxWidth().height(high),
             onHold = if (currentDone) reset else logged,
         )
@@ -466,6 +468,7 @@ private fun StepPage(
     onAnimated: (Boolean) -> Unit,
 ) {
     val context = LocalContext.current
+    val vocab = LocalNames.current
     val (exercise, round) = step
     val key = setKey(workout, exercise, round)
     val entry = model.data.entry(date, key)
@@ -522,11 +525,15 @@ private fun StepPage(
     val saveNow by androidx.compose.runtime.rememberUpdatedState(::save)
     LaunchedEffect(current) { if (!current && dirtyNow) saveNow() }
 
-    val countLabel = stringResource(if (exercise.seconds) R.string.seconds else R.string.reps)
+    val countLabel = stringResource(if (exercise.seconds) Res.string.seconds else Res.string.reps)
+    val sideRight = stringResource(Res.string.side_right)
+    val sideLeft = stringResource(Res.string.side_left)
+    val weightLabel = stringResource(Res.string.weight)
+    val optionalLabel = stringResource(Res.string.optional)
     fun fieldLabel(field: Field) = when (field) {
-        Field.RIGHT -> if (exercise.sides) "$countLabel · ${context.getString(R.string.side_right)}" else countLabel
-        Field.LEFT -> "$countLabel · ${context.getString(R.string.side_left)}"
-        Field.WEIGHT -> context.getString(R.string.weight)
+        Field.RIGHT -> if (exercise.sides) "$countLabel · $sideRight" else countLabel
+        Field.LEFT -> "$countLabel · $sideLeft"
+        Field.WEIGHT -> weightLabel
     }
     fun text(field: Field) = when (field) { Field.RIGHT -> reps; Field.LEFT -> left; Field.WEIGHT -> load }
     fun put(field: Field, value: String) = when (field) { Field.RIGHT -> reps = value; Field.LEFT -> left = value; Field.WEIGHT -> load = value }
@@ -552,9 +559,9 @@ private fun StepPage(
 
     val subtitle = listOfNotNull(
         if (workout.rounds(exercise) > 1) "R${round + 1} / ${workout.rounds(exercise)}" else null,
-        if (exercise.sides) context.getString(R.string.side_right) + " / " + context.getString(R.string.side_left) else null,
+        if (exercise.sides) "$sideRight / $sideLeft" else null,
         if (exercise.seconds) countLabel else null,
-        if (exercise.optional) context.getString(R.string.optional) else null,
+        if (exercise.optional) optionalLabel else null,
     ).joinToString(" · ")
 
     val figure: (@Composable (Modifier) -> Unit)? = if (animated && hasFigure(exercise.name)) {
@@ -572,7 +579,7 @@ private fun StepPage(
                 done = entry.isDone,
                 overlay = {
                     if (hasFigure(exercise.name)) {
-                        AnimationToggle(animated, stringResource(R.string.focus_animation), Modifier.align(Alignment.TopEnd), onAnimated)
+                        AnimationToggle(animated, stringResource(Res.string.focus_animation), Modifier.align(Alignment.TopEnd), onAnimated)
                     }
                 },
             ) { compact ->
@@ -580,14 +587,14 @@ private fun StepPage(
                 val delta = if (movedBefore == null) null else moved - movedBefore
                 val number = plain(shownMoved.toDouble(), 10)
                 val unitText = when {
-                    exercise.weighted -> stringResource(R.string.moved, weight.symbol)
-                    exercise.seconds -> stringResource(R.string.focus_total_seconds)
-                    else -> stringResource(R.string.focus_total_reps)
+                    exercise.weighted -> stringResource(Res.string.moved, weight.symbol)
+                    exercise.seconds -> stringResource(Res.string.focus_total_seconds)
+                    else -> stringResource(Res.string.focus_total_reps)
                 }
                 val deltaText = when {
-                    delta == null -> stringResource(R.string.first_time)
-                    abs(delta) < 0.001 -> stringResource(R.string.matching, day)
-                    else -> (if (delta > 0) "▲ " else "▼ ") + stringResource(R.string.vs_date, plain(abs(delta), 10), day)
+                    delta == null -> stringResource(Res.string.first_time)
+                    abs(delta) < 0.001 -> stringResource(Res.string.matching, day)
+                    else -> (if (delta > 0) "▲ " else "▼ ") + stringResource(Res.string.vs_date, plain(abs(delta), 10), day)
                 }
                 val deltaColor = if (delta != null && delta > 0.001) Mint else MaterialTheme.colorScheme.onSurface
                 if (compact) {
@@ -622,7 +629,7 @@ private fun StepPage(
     val short = isShort()
     val info: @Composable () -> Unit = {
         Text(
-            context.exerciseName(exercise.name),
+            vocab.exerciseName(exercise.name),
             style = MaterialTheme.typography.headlineLarge.copy(fontSize = if (short) 32.sp else 44.sp, lineHeight = if (short) 34.sp else 46.sp),
             maxLines = 2,
         )
@@ -848,7 +855,7 @@ private fun ValueCard(
             }
             Row(Modifier.fillMaxWidth().height(24.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    if (last != null) stringResource(R.string.last_short, last + (unit?.let { " $it" } ?: "")) else "",
+                    if (last != null) stringResource(Res.string.last_short, last + (unit?.let { " $it" } ?: "")) else "",
                     Modifier.weight(1f),
                     style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant, maxLines = 1,
                 )
@@ -906,9 +913,12 @@ private fun DialSheet(
     val delta = if (now != null && before != null) now - before else null
     val container = colors.surfaceContainerHigh
     val context = LocalContext.current
+    val vocab = LocalNames.current
+    val rightName = stringResource(Res.string.side_right)
+    val leftName = stringResource(Res.string.side_left)
     fun tab(f: Field) = when (f) {
-        Field.RIGHT -> if (Field.LEFT in fields) context.getString(R.string.side_right) else label(f)
-        Field.LEFT -> context.getString(R.string.side_left)
+        Field.RIGHT -> if (Field.LEFT in fields) rightName else label(f)
+        Field.LEFT -> leftName
         Field.WEIGHT -> label(f)
     }
     val sheetShape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
@@ -958,10 +968,10 @@ private fun DialSheet(
                 val down = delta != null && delta < -0.001
                 Text(
                     when {
-                        delta == null -> stringResource(R.string.first_time)
-                        up -> "▲ " + stringResource(R.string.vs_date, plain(delta!!), day)
-                        down -> "▼ " + stringResource(R.string.vs_date, plain(-delta!!), day)
-                        else -> stringResource(R.string.same_as, day)
+                        delta == null -> stringResource(Res.string.first_time)
+                        up -> "▲ " + stringResource(Res.string.vs_date, plain(delta!!), day)
+                        down -> "▼ " + stringResource(Res.string.vs_date, plain(-delta!!), day)
+                        else -> stringResource(Res.string.same_as, day)
                     },
                     Modifier.clip(CircleShape)
                         .background((if (up) Mint else if (down) Ember else colors.onSurfaceVariant).copy(alpha = 0.14f))
@@ -973,14 +983,14 @@ private fun DialSheet(
         }
         val hint: @Composable () -> Unit = {
             Text(
-                stringResource(R.string.spin_hint),
+                stringResource(Res.string.spin_hint),
                 Modifier.fillMaxWidth().padding(top = if (short) 0.dp else 12.dp), textAlign = TextAlign.Center,
                 style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant,
             )
         }
         val notes: @Composable () -> Unit = {
             val buttons: @Composable (Modifier) -> Unit = { fill ->
-                listOf(LESS to R.string.next_less, MORE to R.string.next_more).forEach { (kind, label) ->
+                listOf(LESS to Res.string.next_less, MORE to Res.string.next_more).forEach { (kind, label) ->
                     val on = note(field) == kind
                     FitText(
                         stringResource(label),
@@ -1005,13 +1015,13 @@ private fun DialSheet(
                 val ask = asked(field)
                 if (ask.isNotEmpty()) {
                     Text(
-                        (if (ask == MORE) "▲ " else "▼ ") + stringResource(if (ask == MORE) R.string.asked_more else R.string.asked_less),
+                        (if (ask == MORE) "▲ " else "▼ ") + stringResource(if (ask == MORE) Res.string.asked_more else Res.string.asked_less),
                         Modifier.weight(1f), color = Ember, style = MaterialTheme.typography.bodySmall,
                     )
                 }
                 Box(Modifier.size(7.dp).clip(CircleShape).background(Amber))
                 Text(
-                    stringResource(R.string.last_session), Modifier.padding(start = 6.dp),
+                    stringResource(Res.string.last_session), Modifier.padding(start = 6.dp),
                     style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant,
                 )
             }
@@ -1151,6 +1161,7 @@ private fun Dial(values: List<Double>, start: Double?, last: Double?, hole: Colo
         // The whole wheel is as wide as the sheet allows; the foot of the screen cuts it at its middle, so only the upper half shows.
         val radiusDp = minOf(maxWidth / 2 - 1.dp, if (short) 128.dp else 400.dp)
         val topDp = 44.dp
+        val dialFont = Display
         Canvas(
             Modifier.fillMaxWidth().height(topDp + radiusDp).clipToBounds()
                 .draggable(
@@ -1239,7 +1250,7 @@ private fun Dial(values: List<Double>, start: Double?, last: Double?, hole: Colo
                 val layout = measurer.measure(
                     text,
                     TextStyle(
-                        fontFamily = Display, fontWeight = if (near > 0.5f) FontWeight.ExtraBold else FontWeight.Bold,
+                        fontFamily = dialFont, fontWeight = if (near > 0.5f) FontWeight.ExtraBold else FontWeight.Bold,
                         fontSize = (20f + 16f * near).sp,
                         color = (if (near > 0.5f) ink else dim).copy(alpha = (1f - 0.19f * abs(d)).coerceIn(0.07f, 1f)),
                     ),

@@ -1,6 +1,8 @@
 package app.noventa
 
+import org.jetbrains.compose.resources.DrawableResource
 import androidx.compose.foundation.layout.fillMaxHeight
+import app.noventa.res.*
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.ui.text.style.TextAlign
@@ -34,8 +36,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.res.stringResource
+import org.jetbrains.compose.resources.painterResource
+import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 
@@ -49,12 +51,12 @@ fun SettingsScreen(model: TrackViewModel, onServer: () -> Unit) {
     Box(Modifier.fillMaxSize()) {
     GearsBackdrop(Modifier.fillMaxSize())
     Panes(first = {
-        Text(stringResource(R.string.nav_settings).uppercase(textLocale), style = MaterialTheme.typography.headlineSmall)
-        Entry(R.drawable.ic_bell, stringResource(R.string.reminders)) { reminders = true }
-        Entry(R.drawable.ic_cloud, stringResource(R.string.server), onServer)
+        Text(stringResource(Res.string.nav_settings).uppercase(textLocale), style = MaterialTheme.typography.headlineSmall)
+        Entry(Res.drawable.ic_bell, stringResource(Res.string.reminders)) { reminders = true }
+        Entry(Res.drawable.ic_cloud, stringResource(Res.string.server), onServer)
     }, second = {
         Choices(
-            stringResource(R.string.units),
+            stringResource(Res.string.units),
             Units.entries,
             data.unitSystem,
             { units -> listOf(units.weight, units.long, units.short).joinToString(" · ") { it.symbol } },
@@ -65,7 +67,7 @@ fun SettingsScreen(model: TrackViewModel, onServer: () -> Unit) {
 
 /** A card that opens something else: its icon in a tinted tile, its name, and a chevron. */
 @Composable
-private fun Entry(icon: Int, label: String, onClick: () -> Unit) {
+private fun Entry(icon: DrawableResource, label: String, onClick: () -> Unit) {
     NCard(Modifier.fillMaxWidth().clickable(onClick = onClick)) {
         Row(Modifier.padding(horizontal = 16.dp, vertical = 14.dp), Arrangement.spacedBy(16.dp), Alignment.CenterVertically) {
             Box(

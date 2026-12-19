@@ -1,6 +1,7 @@
 package app.noventa
 
 import androidx.compose.foundation.clickable
+import app.noventa.res.*
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -13,7 +14,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.stringResource
+import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.unit.dp
 
 /** What it was done on, for how long and how far. Last time's figures are those of the same activity. */
@@ -21,6 +22,7 @@ import androidx.compose.ui.unit.dp
 @Composable
 fun CardioRows(model: TrackViewModel, date: LocalDate, workout: Workout) {
     val context = LocalContext.current
+    val vocab = LocalNames.current
     val data = model.data
     val activity = data.activityFor(date, workout.id)
 
@@ -29,14 +31,14 @@ fun CardioRows(model: TrackViewModel, date: LocalDate, workout: Workout) {
             FilterChip(
                 selected = it == activity,
                 onClick = { model.update { all -> all.withActivity(date, workout.id, it) } },
-                label = { Text(context.activityName(it)) },
+                label = { Text(vocab.activityName(it)) },
             )
         }
     }
-    CardioRow(model, date, workout, "Minutes", activity, stringResource(R.string.minutes), "min", MINUTES)
+    CardioRow(model, date, workout, "Minutes", activity, stringResource(Res.string.minutes), "min", MINUTES)
     val far = data.unitSystem.distance(activity)
     CardioRow(
-        model, date, workout, "Meters", activity, stringResource(R.string.distance), far.symbol,
+        model, date, workout, "Meters", activity, stringResource(Res.string.distance), far.symbol,
         distances(far), far,
     )
 }
@@ -68,7 +70,7 @@ private fun CardioRow(
         if (last != null) {
             val (day, set) = last
             Text(
-                stringResource(R.string.last_time, day.show("dMMM"), "${shown(set.reps)} $unit"),
+                stringResource(Res.string.last_time, day.show("dMMM"), "${shown(set.reps)} $unit"),
                 Modifier.clickable { save(set.reps) }.padding(vertical = 6.dp),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.primary,

@@ -1,6 +1,7 @@
 package app.noventa
 
 import androidx.compose.foundation.background
+import app.noventa.res.*
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
@@ -32,7 +33,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.res.stringResource
+import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -91,7 +92,7 @@ private fun SkipPill(onClick: () -> Unit, modifier: Modifier = Modifier) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
-            stringResource(R.string.live_skip).uppercase(),
+            stringResource(Res.string.live_skip).uppercase(),
             color = Color.White.copy(alpha = 0.92f),
             fontSize = 12.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 2.sp,
         )
@@ -102,7 +103,7 @@ private fun SkipPill(onClick: () -> Unit, modifier: Modifier = Modifier) {
 
 @Composable
 internal fun Encouragement(color: Color, onDone: () -> Unit) {
-    val words = stringResource(R.string.live_cheer).uppercase().split(" ").filter { it != "AND" }
+    val words = stringResource(Res.string.live_cheer).uppercase().split(" ").filter { it != "AND" }
     var t by remember { mutableFloatStateOf(0f) }
     remember { introStart = 0L }
     LaunchedEffect(Unit) {

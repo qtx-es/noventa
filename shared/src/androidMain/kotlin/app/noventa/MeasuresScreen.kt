@@ -1,6 +1,7 @@
 package app.noventa
 
 import androidx.compose.ui.text.style.TextAlign
+import app.noventa.res.*
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -15,8 +16,8 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.BorderStroke
-import androidx.annotation.StringRes
-import androidx.compose.ui.res.stringResource
+import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.stringResource
 import android.graphics.Bitmap
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -76,12 +77,12 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-private enum class Metric(@StringRes val label: Int, val unit: String, val of: (Measure) -> Double?) {
+private enum class Metric(val label: StringResource, val unit: String, val of: (Measure) -> Double?) {
     // Its unit is the one chosen: see [symbol].
-    WEIGHT(R.string.weight, "", { parseNumber(it.weight) }),
-    FAT(R.string.fat, "%", { parsePercent(it.fat) }),
-    MUSCLE(R.string.muscle, "%", { parsePercent(it.muscle) }),
-    WATER(R.string.water, "%", { parsePercent(it.water) }),
+    WEIGHT(Res.string.weight, "", { parseNumber(it.weight) }),
+    FAT(Res.string.fat, "%", { parsePercent(it.fat) }),
+    MUSCLE(Res.string.muscle, "%", { parsePercent(it.muscle) }),
+    WATER(Res.string.water, "%", { parsePercent(it.water) }),
 }
 
 private fun Metric.symbol(weight: Measured) = if (this == Metric.WEIGHT) weight.symbol else unit
@@ -91,8 +92,8 @@ private fun LocalDate.long() = show("yMMMEd").capitalized()
 /** Under the heading of its month, so without the year. */
 private fun LocalDate.short() = show("MMMEd").capitalized()
 
-private enum class Span(@StringRes val label: Int, val days: Long?) {
-    QUARTER(R.string.range_12w, 83), YEAR(R.string.range_year, 364), ALL(R.string.range_all, null)
+private enum class Span(val label: StringResource, val days: Long?) {
+    QUARTER(Res.string.range_12w, 83), YEAR(Res.string.range_year, 364), ALL(Res.string.range_all, null)
 }
 
 /** A stored figure written the way of the language; kept as typed if it is not a number. */
@@ -123,9 +124,9 @@ fun MeasuresScreen(model: TrackViewModel) {
         // Contour lines behind the figures, opening out as the weight comes down.
         ContourBackdrop(opening, Modifier.fillMaxSize())
         LazyPanes(bottom = 90, first = {
-            item { Text(stringResource(R.string.nav_body).uppercase(textLocale), style = MaterialTheme.typography.headlineSmall) }
+            item { Text(stringResource(Res.string.nav_body).uppercase(textLocale), style = MaterialTheme.typography.headlineSmall) }
             if (entries.isEmpty()) {
-                item { Text(stringResource(R.string.body_empty)) }
+                item { Text(stringResource(Res.string.body_empty)) }
                 item { ScoreCard(model) }
             } else {
                 // Each tile shows the latest value and picks what the chart draws.
@@ -146,7 +147,7 @@ fun MeasuresScreen(model: TrackViewModel) {
                 item {
                     val since = span.days?.let { LocalDate.now().minusDays(it) }
                     DateChart(
-                        if (span == Span.ALL) stringResource(R.string.full_history, stringResource(metric.label)) else stringResource(metric.label),
+                        if (span == Span.ALL) stringResource(Res.string.full_history, stringResource(metric.label)) else stringResource(metric.label),
                         points(metric).filter { since == null || it.first >= since },
                         metric.symbol(units.weight),
                         selected?.let(LocalDate::parse),
@@ -158,7 +159,7 @@ fun MeasuresScreen(model: TrackViewModel) {
             }
         }, second = {
             if (entries.isNotEmpty()) {
-                item { SectionTitle(stringResource(R.string.entries)) }
+                item { SectionTitle(stringResource(Res.string.entries)) }
                 val weighed = points(Metric.WEIGHT).toMap()
                 // The newest first, each month under its own heading.
                 entries.asReversed().groupBy { it.first.withDayOfMonth(1) }.forEach { (month, rows) ->
@@ -179,7 +180,7 @@ fun MeasuresScreen(model: TrackViewModel) {
             }
         })
         // A round button in the colours of every main button, small enough to cover little of the list.
-        val add = stringResource(R.string.add).replace(Regex("^[+\\s]+"), "")
+        val add = stringResource(Res.string.add).replace(Regex("^[+\\s]+"), "")
         Box(
             Modifier.align(Alignment.BottomEnd).padding(16.dp).size(58.dp)
                 .shadow(6.dp, CircleShape)
@@ -222,7 +223,7 @@ private fun MetricTile(
             val change = if (points.size < 2) null else points.last().second - points.first().second
             Text(
                 if (change == null) "—"
-                else stringResource(R.string.total_change, (if (change > 0) "▲ +" else "▼ ") + formatNumber(change)),
+                else stringResource(Res.string.total_change, (if (change > 0) "▲ +" else "▼ ") + formatNumber(change)),
                 style = MaterialTheme.typography.bodySmall,
                 color = colors.onSurfaceVariant,
             )
@@ -233,15 +234,18 @@ private fun MetricTile(
 @Composable
 private fun EntryRow(date: LocalDate, measure: Measure, unit: Measured, change: Double?, onClick: () -> Unit) {
     val context = LocalContext.current
+    val fatLabel = stringResource(Res.string.fat)
+    val muscleLabel = stringResource(Res.string.muscle)
+    val waterLabel = stringResource(Res.string.water)
     NCard(Modifier.fillMaxWidth().clickable(onClick = onClick)) {
         Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text(date.short(), style = MaterialTheme.typography.titleMedium)
                 Text(
                     listOfNotNull(
-                        measure.fat.takeIf { it.isNotBlank() }?.let { "${context.getString(R.string.fat)} ${shown(it)} %" },
-                        measure.muscle.takeIf { it.isNotBlank() }?.let { "${context.getString(R.string.muscle)} ${shown(it)} %" },
-                        measure.water.takeIf { it.isNotBlank() }?.let { "${context.getString(R.string.water)} ${shown(it)} %" },
+                        measure.fat.takeIf { it.isNotBlank() }?.let { "$fatLabel ${shown(it)} %" },
+                        measure.muscle.takeIf { it.isNotBlank() }?.let { "$muscleLabel ${shown(it)} %" },
+                        measure.water.takeIf { it.isNotBlank() }?.let { "$waterLabel ${shown(it)} %" },
                     ).joinToString(" · "),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -275,7 +279,7 @@ private fun BeforeAfter(photos: List<Pair<LocalDate, Measure>>, unit: Measured) 
     val right = photos.firstOrNull { it.first.toString() == after } ?: photos.last()
 
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        SectionTitle(stringResource(R.string.before_after))
+        SectionTitle(stringResource(Res.string.before_after))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             listOf<Pair<Pair<LocalDate, Measure>, (String) -> Unit>>(
                 left to { before = it },
@@ -347,38 +351,38 @@ private fun MeasureEditor(model: TrackViewModel, original: LocalDate?, onClose: 
                     drawRoundRect(line, cornerRadius = CornerRadius(18.dp.toPx()), style = Stroke(2.dp.toPx(), pathEffect = dashes))
                 },
                 Alignment.Center,
-            ) { Text("📷  " + stringResource(R.string.add_photo), style = MaterialTheme.typography.titleMedium) }
+            ) { Text("📷  " + stringResource(Res.string.add_photo), style = MaterialTheme.typography.titleMedium) }
         } else {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedButton(onClick = ::choose) { Text(stringResource(R.string.change_photo)) }
+                OutlinedButton(onClick = ::choose) { Text(stringResource(Res.string.change_photo)) }
                 TextButton(onClick = {
                     dropUnsaved()
                     photo = null
-                }) { Text(stringResource(R.string.remove)) }
+                }) { Text(stringResource(Res.string.remove)) }
             }
         }
-        if (model.photoError) Text(stringResource(R.string.photo_error), color = MaterialTheme.colorScheme.error)
+        if (model.photoError) Text(stringResource(Res.string.photo_error), color = MaterialTheme.colorScheme.error)
     }
 
     Panes(spacing = 10, first = {
-        TextButton(onClick = ::cancel) { Text("‹ " + stringResource(R.string.cancel)) }
-        Text(stringResource(if (original == null) R.string.new_entry else R.string.edit_entry), style = MaterialTheme.typography.headlineSmall)
-        SelectField(date.long(), { picking = true }, icon = R.drawable.ic_calendar)
+        TextButton(onClick = ::cancel) { Text("‹ " + stringResource(Res.string.cancel)) }
+        Text(stringResource(if (original == null) Res.string.new_entry else Res.string.edit_entry), style = MaterialTheme.typography.headlineSmall)
+        SelectField(date.long(), { picking = true }, icon = Res.drawable.ic_calendar)
         if (date != original && date.toString() in model.data.measures) {
-            Text(stringResource(R.string.replace_day), color = MaterialTheme.colorScheme.error)
+            Text(stringResource(Res.string.replace_day), color = MaterialTheme.colorScheme.error)
         }
         // What was last written down before this day, to start from.
         val earlier = model.data.measures.filterKeys { it < dateText && it != original?.toString() }
             .toSortedMap().values
         fun last(of: (Measure) -> String) = earlier.map(of).lastOrNull { it.isNotBlank() }
         Figure(
-            stringResource(R.string.weight), weight, unit.symbol, last { it.weight }?.let(unit::shown),
+            stringResource(Res.string.weight), weight, unit.symbol, last { it.weight }?.let(unit::shown),
             MaterialTheme.colorScheme.primary, Modifier.fillMaxWidth(), step = 0.1,
         ) { weight = it }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Figure(stringResource(R.string.fat), fat, "%", last { it.fat }, FAT_COLOR, Modifier.weight(1f)) { fat = it }
-            Figure(stringResource(R.string.muscle), muscle, "%", last { it.muscle }, MUSCLE_COLOR, Modifier.weight(1f)) { muscle = it }
-            Figure(stringResource(R.string.water), water, "%", last { it.water }, WATER_COLOR, Modifier.weight(1f)) { water = it }
+            Figure(stringResource(Res.string.fat), fat, "%", last { it.fat }, FAT_COLOR, Modifier.weight(1f)) { fat = it }
+            Figure(stringResource(Res.string.muscle), muscle, "%", last { it.muscle }, MUSCLE_COLOR, Modifier.weight(1f)) { muscle = it }
+            Figure(stringResource(Res.string.water), water, "%", last { it.water }, WATER_COLOR, Modifier.weight(1f)) { water = it }
         }
         if (!side) Picture()
         NButton(
@@ -388,10 +392,10 @@ private fun MeasureEditor(model: TrackViewModel, original: LocalDate?, onClose: 
             },
             enabled = valid && !entry.isEmpty,
             modifier = Modifier.fillMaxWidth().height(54.dp),
-        ) { Text(stringResource(R.string.save), style = MaterialTheme.typography.titleMedium) }
+        ) { Text(stringResource(Res.string.save), style = MaterialTheme.typography.titleMedium) }
         if (original != null) {
             TextButton(onClick = { deleting = true }, Modifier.fillMaxWidth()) {
-                Text(stringResource(R.string.delete_entry), color = MaterialTheme.colorScheme.error)
+                Text(stringResource(Res.string.delete_entry), color = MaterialTheme.colorScheme.error)
             }
         }
     }, second = { if (side) Picture() })
@@ -405,16 +409,16 @@ private fun MeasureEditor(model: TrackViewModel, original: LocalDate?, onClose: 
     if (deleting && original != null) {
         AlertDialog(
             onDismissRequest = { deleting = false },
-            title = { Text(stringResource(R.string.delete_entry_q, original.long())) },
-            text = { Text(stringResource(R.string.delete_entry_text)) },
+            title = { Text(stringResource(Res.string.delete_entry_q, original.long())) },
+            text = { Text(stringResource(Res.string.delete_entry_text)) },
             confirmButton = {
                 TextButton(onClick = {
                     dropUnsaved()
                     model.removeMeasure(original)
                     onClose()
-                }) { Text(stringResource(R.string.delete)) }
+                }) { Text(stringResource(Res.string.delete)) }
             },
-            dismissButton = { TextButton(onClick = { deleting = false }) { Text(stringResource(R.string.cancel)) } },
+            dismissButton = { TextButton(onClick = { deleting = false }) { Text(stringResource(Res.string.cancel)) } },
         )
     }
 }
@@ -509,17 +513,18 @@ private fun PastDatePicker(initial: LocalDate, onDismiss: () -> Unit, onPick: (L
         confirmButton = {
             TextButton(onClick = {
                 state.selectedDateMillis?.let { onPick(LocalDate.ofEpochDay(it / dayMillis)) }
-            }) { Text(stringResource(R.string.ok)) }
+            }) { Text(stringResource(Res.string.ok)) }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(Res.string.cancel)) } },
     ) { DatePicker(state, Modifier.verticalScroll(rememberScrollState())) }
 }
 
 @Composable
 fun Photo(name: String, modifier: Modifier = Modifier) {
     val context = LocalContext.current
+    val description = stringResource(Res.string.photo)
     val bitmap by produceState<Bitmap?>(null, name) {
         value = withContext(Dispatchers.IO) { Photos.load(context, name) }
     }
-    bitmap?.let { Image(it.asImageBitmap(), context.getString(R.string.photo), modifier, contentScale = ContentScale.Fit) }
+    bitmap?.let { Image(it.asImageBitmap(), description, modifier, contentScale = ContentScale.Fit) }
 }

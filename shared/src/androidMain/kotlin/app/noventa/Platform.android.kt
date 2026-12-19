@@ -24,3 +24,5 @@ actual fun DayOfWeek.localizedName(style: DayStyle): String =
 
 /** For the Android calls that only take java.time. */
 fun LocalDate.toJava(): java.time.LocalDate = java.time.LocalDate.of(year, month.number, day)
+
+actual fun String.capitalized(): String = replaceFirstChar { it.titlecase(textLocale) }

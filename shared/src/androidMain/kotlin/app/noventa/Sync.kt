@@ -1,6 +1,8 @@
 package app.noventa
 
 import android.content.Context
+import app.noventa.res.*
+import org.jetbrains.compose.resources.getString
 import android.os.Build
 import android.util.Log
 import androidx.work.BackoffPolicy
@@ -171,12 +173,12 @@ class SyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
             val code = (e as? ServerError)?.code
             if (code == 401) {
                 settings.disconnect()
-                settings.error = applicationContext.getString(R.string.session_expired)
+                settings.error = getString(Res.string.session_expired)
                 Result.failure()
             } else {
                 settings.error =
-                    if (code != null) applicationContext.getString(R.string.err_code, code)
-                    else applicationContext.getString(R.string.offline)
+                    if (code != null) getString(Res.string.err_code, code)
+                    else getString(Res.string.offline)
                 if (e is IOException) Result.retry() else Result.failure()
             }
         }

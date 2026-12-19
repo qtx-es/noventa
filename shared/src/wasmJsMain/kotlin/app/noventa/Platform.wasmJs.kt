@@ -31,3 +31,5 @@ actual fun DayOfWeek.localizedName(style: DayStyle): String {
     val format = if (style == DayStyle.NARROW) "narrow" else "short"
     return intl(browserLocale(), 2026, 1, 4 + value, "{\"weekday\":\"$format\"}")
 }
+
+actual fun String.capitalized(): String = replaceFirstChar { it.uppercase() }

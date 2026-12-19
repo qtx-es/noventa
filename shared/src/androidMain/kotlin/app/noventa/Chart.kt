@@ -1,7 +1,8 @@
 package app.noventa
 
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.stringResource
+import app.noventa.res.*
+import org.jetbrains.compose.resources.stringResource
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -65,11 +66,11 @@ fun PeriodChart(
 ) {
     val colors = seriesColors()
     val count = series.maxOf { it.values.size }
-    val context = LocalContext.current
+    val vocab = LocalNames.current
 
     ChartCard(title) {
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-            val name = periods.getOrNull(selected)?.let(context::periodTitle) ?: stringResource(R.string.week_n, selected + 1)
+            val name = periods.getOrNull(selected)?.let(vocab::periodTitle) ?: stringResource(Res.string.week_n, selected + 1)
             Text("$name:", style = MaterialTheme.typography.bodyMedium)
             series.forEachIndexed { i, s ->
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -125,7 +126,7 @@ fun DateChart(
     val color = seriesColors().first()
     ChartCard(title) {
         if (points.isEmpty()) {
-            Text(stringResource(R.string.no_data), color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(stringResource(Res.string.no_data), color = MaterialTheme.colorScheme.onSurfaceVariant)
             return@ChartCard
         }
         val shown = points.firstOrNull { it.first == selected } ?: points.last()
@@ -194,7 +195,7 @@ private fun Plot(
     val tap by rememberUpdatedState(onTap)
 
     if (values.isEmpty()) {
-        Text(stringResource(R.string.no_data), color = muted)
+        Text(stringResource(Res.string.no_data), color = muted)
         return
     }
     var low = if (fromZero) 0.0 else values.min()

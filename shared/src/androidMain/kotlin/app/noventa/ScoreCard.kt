@@ -1,6 +1,7 @@
 package app.noventa
 
 import androidx.compose.foundation.text.KeyboardOptions
+import app.noventa.res.*
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -20,7 +21,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.res.stringResource
+import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 
@@ -44,7 +45,7 @@ fun ScoreCard(model: TrackViewModel) {
     NCard(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(start = 14.dp, end = 14.dp, top = 12.dp, bottom = 4.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(stringResource(R.string.score_title), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+                Text(stringResource(Res.string.score_title), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
                 if (mark != null) {
                     Text("${formatNumber(mark)} / 10", color = colorOf(mark), style = MaterialTheme.typography.headlineMedium)
                 }
@@ -52,17 +53,17 @@ fun ScoreCard(model: TrackViewModel) {
             readings.forEach {
                 val name = stringResource(
                     when (it.sign) {
-                        Sign.BMI -> R.string.bmi
-                        Sign.FAT -> R.string.fat
-                        Sign.MUSCLE -> R.string.muscle
-                        Sign.WATER -> R.string.water
+                        Sign.BMI -> Res.string.bmi
+                        Sign.FAT -> Res.string.fat
+                        Sign.MUSCLE -> Res.string.muscle
+                        Sign.WATER -> Res.string.water
                     },
                 )
                 val level = stringResource(
                     when (it.level) {
-                        Level.LOW -> R.string.level_low
-                        Level.GOOD -> R.string.level_good
-                        Level.HIGH -> R.string.level_high
+                        Level.LOW -> Res.string.level_low
+                        Level.GOOD -> Res.string.level_good
+                        Level.HIGH -> Res.string.level_high
                     },
                 )
                 val unit = if (it.sign == Sign.BMI) "" else " %"
@@ -86,12 +87,12 @@ fun ScoreCard(model: TrackViewModel) {
                 }
             }
             when {
-                data.height.isBlank() || data.sex == null -> Text(stringResource(R.string.score_needs), color = muted)
-                mark == null -> Text(stringResource(R.string.score_no_data), color = muted)
-                else -> Text(stringResource(R.string.score_note), style = MaterialTheme.typography.bodySmall, color = muted)
+                data.height.isBlank() || data.sex == null -> Text(stringResource(Res.string.score_needs), color = muted)
+                mark == null -> Text(stringResource(Res.string.score_no_data), color = muted)
+                else -> Text(stringResource(Res.string.score_note), style = MaterialTheme.typography.bodySmall, color = muted)
             }
             // Without padding of its own, so it lines up with the text above it.
-            TextButton(onClick = { editing = true }, contentPadding = androidx.compose.foundation.layout.PaddingValues(vertical = 8.dp)) { Text(stringResource(R.string.profile)) }
+            TextButton(onClick = { editing = true }, contentPadding = androidx.compose.foundation.layout.PaddingValues(vertical = 8.dp)) { Text(stringResource(Res.string.profile)) }
         }
     }
 }
@@ -109,11 +110,11 @@ private fun ProfileDialog(model: TrackViewModel, onClose: () -> Unit) {
 
     AlertDialog(
         onDismissRequest = onClose,
-        title = { Text(stringResource(R.string.profile)) },
+        title = { Text(stringResource(Res.string.profile)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 TextBox(
-                    height, { height = it.take(6) }, stringResource(R.string.height), Modifier.fillMaxWidth(),
+                    height, { height = it.take(6) }, stringResource(Res.string.height), Modifier.fillMaxWidth(),
                     suffix = if (inches) "in" else "cm", isError = !valid, options = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -121,7 +122,7 @@ private fun ProfileDialog(model: TrackViewModel, onClose: () -> Unit) {
                         FilterChip(
                             selected = sex == it,
                             onClick = { sex = it },
-                            label = { Text(stringResource(if (it == Sex.MALE) R.string.male else R.string.female)) },
+                            label = { Text(stringResource(if (it == Sex.MALE) Res.string.male else Res.string.female)) },
                         )
                     }
                 }
@@ -136,8 +137,8 @@ private fun ProfileDialog(model: TrackViewModel, onClose: () -> Unit) {
                     model.update { it.copy(height = cm, sex = sex) }
                     onClose()
                 },
-            ) { Text(stringResource(R.string.save)) }
+            ) { Text(stringResource(Res.string.save)) }
         },
-        dismissButton = { TextButton(onClick = onClose) { Text(stringResource(R.string.cancel)) } },
+        dismissButton = { TextButton(onClick = onClose) { Text(stringResource(Res.string.cancel)) } },
     )
 }

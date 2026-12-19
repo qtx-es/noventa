@@ -1,6 +1,8 @@
 package app.noventa
 
 import android.app.Notification
+import app.noventa.res.*
+import org.jetbrains.compose.resources.getString
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
@@ -68,22 +70,23 @@ object Reminders {
     }
 
     /** A quiet notification: no sound or pop-up, and it never piles up. */
-    fun show(context: Context, workouts: List<String>) {
+    suspend fun show(context: Context, workouts: List<String>) {
+        val vocab = loadNames()
         val manager = context.getSystemService(NotificationManager::class.java)
         manager.createNotificationChannel(
-            NotificationChannel(CHANNEL, context.getString(R.string.notif_channel), NotificationManager.IMPORTANCE_LOW),
+            NotificationChannel(CHANNEL, getString(Res.string.notif_channel), NotificationManager.IMPORTANCE_LOW),
         )
         val open = PendingIntent.getActivity(
             context, 0, Intent(context, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE,
         )
-        val names = workouts.joinToString(" + ") { context.workoutName(it) }
+        val titles = workouts.joinToString(" + ") { vocab.workoutName(it) }
         manager.notify(
             NOTIFICATION,
             Notification.Builder(context, CHANNEL)
                 .setSmallIcon(R.drawable.ic_dumbbell)
                 .setColor(0xFFE5431C.toInt())
-                .setContentTitle(context.getString(R.string.notif_title, names))
-                .setContentText(context.getString(R.string.notif_text))
+                .setContentTitle(getString(Res.string.notif_title, titles))
+                .setContentText(getString(Res.string.notif_text))
                 .setContentIntent(open)
                 .setAutoCancel(true)
                 .setOnlyAlertOnce(true)

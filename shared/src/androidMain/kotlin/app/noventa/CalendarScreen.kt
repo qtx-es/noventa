@@ -1,6 +1,7 @@
 package app.noventa
 
 import androidx.compose.ui.unit.Dp
+import app.noventa.res.*
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
@@ -69,7 +70,7 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.ui.platform.LocalConfiguration
 import java.time.format.TextStyle
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.stringResource
+import org.jetbrains.compose.resources.stringResource
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.lazy.items
@@ -103,7 +104,7 @@ import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.res.painterResource
+import org.jetbrains.compose.resources.painterResource
 import androidx.compose.material3.Icon
 import androidx.compose.ui.draw.shadow
 import androidx.compose.foundation.layout.width
@@ -620,7 +621,7 @@ private fun BlockProgress(data: AppData, today: LocalDate, onNewCycle: () -> Uni
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             WeeksRing(cycle.weeks, day, Modifier.size(36.dp))
             Text(
-                stringResource(R.string.block_week, cycle.name, day / 7 + 1, cycle.weeks),
+                stringResource(Res.string.block_week, cycle.name, day / 7 + 1, cycle.weeks),
                 Modifier.weight(1f),
                 maxLines = 1, overflow = TextOverflow.Ellipsis,
                 style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant,
@@ -633,7 +634,7 @@ private fun BlockProgress(data: AppData, today: LocalDate, onNewCycle: () -> Uni
             Modifier.fillMaxWidth().height(46.dp).clip(CircleShape)
                 .background(Brush.horizontalGradient(listOf(Red, Ember))).clickable(onClick = onNewCycle),
             Alignment.Center,
-        ) { Text(stringResource(R.string.create_block), style = MaterialTheme.typography.titleMedium, color = Color.White) }
+        ) { Text(stringResource(Res.string.create_block), style = MaterialTheme.typography.titleMedium, color = Color.White) }
     }
 }
 
@@ -646,6 +647,7 @@ private fun DayCell(data: AppData, date: LocalDate, isToday: Boolean, tall: Dp, 
     val day = data.day(date)
     val done = day.done
     val context = LocalContext.current
+    val vocab = LocalNames.current
     val colors = MaterialTheme.colorScheme
     val color = mainWorkout(ids)?.let(::workoutColor) ?: colors.outline
     val complete = ids.isNotEmpty() && done.containsAll(ids)
@@ -712,7 +714,7 @@ private fun DayCell(data: AppData, date: LocalDate, isToday: Boolean, tall: Dp, 
                 },
             )
             // Whole names where they fit; short ones, two to a line, where height is scarce.
-            val names = if (roomy) ids.map { context.workoutName(it) } else ids.map { context.workoutShort(it) }
+            val names = if (roomy) ids.map { vocab.workoutName(it) } else ids.map { vocab.workoutShort(it) }
             val lines = if (short || tight && names.size > 2) names.chunked(2).map { it.joinToString(" ") } else names
             lines.take(3).forEach {
                 Text(
@@ -741,7 +743,7 @@ private fun DayCell(data: AppData, date: LocalDate, isToday: Boolean, tall: Dp, 
 private fun HabitLegend() {
     val quiet = MaterialTheme.colorScheme.onSurfaceVariant
     Row(Modifier.fillMaxWidth().padding(top = 6.dp, start = 4.dp, end = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-        listOf(true to R.string.ate_well, false to R.string.ate_badly, true to R.string.no_alcohol, false to R.string.drank).forEach { (good, label) ->
+        listOf(true to Res.string.ate_well, false to Res.string.ate_badly, true to Res.string.no_alcohol, false to Res.string.drank).forEach { (good, label) ->
             Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
                 HabitDot(good, 8)
                 FitText(stringResource(label), Modifier.weight(1f), color = quiet, style = MaterialTheme.typography.labelSmall, minSize = 7f)
@@ -757,6 +759,7 @@ private fun WeekPage(data: AppData, date: LocalDate, isToday: Boolean, side: Dp,
     val ids = data.workoutsOn(date)
     val day = data.day(date)
     val context = LocalContext.current
+    val vocab = LocalNames.current
     val colors = MaterialTheme.colorScheme
     val color = mainWorkout(ids)?.let(::workoutColor) ?: colors.outline
     val complete = ids.isNotEmpty() && day.done.containsAll(ids)
@@ -922,7 +925,7 @@ private fun WeekPage(data: AppData, date: LocalDate, isToday: Boolean, side: Dp,
             verticalArrangement = if (ids.isNotEmpty()) Arrangement.spacedBy(12.dp, Alignment.CenterVertically) else Arrangement.spacedBy(12.dp),
         ) {
             if (ids.isEmpty() && planned) {
-                Text(stringResource(R.string.week_rest), Modifier.fillMaxWidth(), color = quiet, textAlign = TextAlign.Center, style = MaterialTheme.typography.titleMedium)
+                Text(stringResource(Res.string.week_rest), Modifier.fillMaxWidth(), color = quiet, textAlign = TextAlign.Center, style = MaterialTheme.typography.titleMedium)
             }
             ids.mapNotNull { WORKOUTS[it] }.forEach { workout ->
                 val tint = workoutColor(workout.id)
@@ -933,7 +936,7 @@ private fun WeekPage(data: AppData, date: LocalDate, isToday: Boolean, side: Dp,
                     val bare = total == 0 && !finished
                     Row(verticalAlignment = Alignment.Bottom) {
                         Text(
-                            context.workoutName(workout.id), Modifier.weight(1f),
+                            vocab.workoutName(workout.id), Modifier.weight(1f),
                             color = ink.copy(alpha = 0.92f), maxLines = 2, overflow = TextOverflow.Ellipsis,
                             textAlign = if (bare) TextAlign.Center else TextAlign.Start,
                             style = MaterialTheme.typography.titleLarge.copy(
@@ -953,20 +956,20 @@ private fun WeekPage(data: AppData, date: LocalDate, isToday: Boolean, side: Dp,
             }
             if (day.food != null || day.alcoholFree != null) {
                 Row(Modifier.fillMaxWidth().padding(top = 2.dp), Arrangement.spacedBy(16.dp, Alignment.CenterHorizontally), Alignment.CenterVertically) {
-                    day.food?.let { HabitNote(stringResource(if (it) R.string.ate_well else R.string.ate_badly), it) }
-                    day.alcoholFree?.let { HabitNote(stringResource(if (it) R.string.no_alcohol else R.string.drank), it) }
+                    day.food?.let { HabitNote(stringResource(if (it) Res.string.ate_well else Res.string.ate_badly), it) }
+                    day.alcoholFree?.let { HabitNote(stringResource(if (it) Res.string.no_alcohol else Res.string.drank), it) }
                 }
             }
         }
         // A finished day says so at the foot, where today's way in would be.
-        if (complete) GoldBanner(stringResource(R.string.completed).uppercase(textLocale), golden, Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 16.dp))
+        if (complete) GoldBanner(stringResource(Res.string.completed).uppercase(textLocale), golden, Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 16.dp))
         // Today: the exercises of all its sessions, mixed, drifting past between what is to do and the way in.
         if (isToday && ids.isNotEmpty()) ExerciseDrift(ids, context)
         // Today's way in, on the leaf itself: just silver lettering, no button.
         if (beating && roomy) {
             Spacer(Modifier.height(8.dp))
             Box(Modifier.fillMaxWidth().clickable(onClick = onGo).padding(bottom = 14.dp, top = 6.dp), Alignment.Center) {
-                SilverText(stringResource(R.string.bring_it), if (big) 38.sp * k else 28.sp)
+                SilverText(stringResource(Res.string.bring_it), if (big) 38.sp * k else 28.sp)
             }
         }
     }
@@ -1145,7 +1148,7 @@ internal fun ExerciseTile(name: String, color: Color, label: String) {
             when {
                 name in SCENES -> ExerciseFigure3D(name, color, Modifier.fillMaxSize(), turnable = false)
                 hasFigure(name) -> ExerciseFigure(name, color, Modifier.fillMaxSize().padding(6.dp))
-                else -> Icon(painterResource(R.drawable.ic_dumbbell), contentDescription = null, tint = color.copy(alpha = 0.7f), modifier = Modifier.size(30.dp))
+                else -> Icon(painterResource(Res.drawable.ic_dumbbell), contentDescription = null, tint = color.copy(alpha = 0.7f), modifier = Modifier.size(30.dp))
             }
         }
         Text(label, maxLines = 2, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, lineHeight = 14.sp)
@@ -1158,6 +1161,7 @@ internal fun ExerciseTile(name: String, color: Color, label: String) {
  */
 @Composable
 private fun ExerciseDrift(ids: List<String>, context: android.content.Context) {
+    val vocab = LocalNames.current
     val mixed = remember(ids) {
         val lists = ids.mapNotNull { WORKOUTS[it] }.map { w -> w.exercises.map { it.name to workoutColor(w.id) } }
         val turns = mutableListOf<Pair<String, Color>>()
@@ -1195,7 +1199,7 @@ private fun ExerciseDrift(ids: List<String>, context: android.content.Context) {
     ) {
         items(Int.MAX_VALUE) { i ->
             val (name, tint) = mixed[i % mixed.size]
-            ExerciseTile(name, tint, context.exerciseName(name))
+            ExerciseTile(name, tint, vocab.exerciseName(name))
         }
     }
 }

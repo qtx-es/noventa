@@ -16,3 +16,6 @@ enum class DayStyle { NARROW, SHORT, SHORT_FORMAT }
 
 /** The name of a day of the week in the language of the texts. */
 expect fun DayOfWeek.localizedName(style: DayStyle): String
+
+/** Its first letter in capitals, as the language of the texts writes them. */
+expect fun String.capitalized(): String

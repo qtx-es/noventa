@@ -1,6 +1,7 @@
 package app.noventa
 
 import android.content.Context
+import app.noventa.res.*
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -10,7 +11,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.stringResource
+import org.jetbrains.compose.resources.stringResource
 
 /** Says once, before anything else, that the app is nobody's official one. */
 @Composable
@@ -22,13 +23,13 @@ fun Disclaimer() {
     AlertDialog(
         // Only the button closes it.
         onDismissRequest = {},
-        title = { Text(stringResource(R.string.disclaimer_title)) },
-        text = { Text(stringResource(R.string.disclaimer_text)) },
+        title = { Text(stringResource(Res.string.disclaimer_title)) },
+        text = { Text(stringResource(Res.string.disclaimer_text)) },
         confirmButton = {
             TextButton(onClick = {
                 prefs.edit().putBoolean("disclaimer", true).apply()
                 accepted = true
-            }) { Text(stringResource(R.string.understood)) }
+            }) { Text(stringResource(Res.string.understood)) }
         },
     )
 }

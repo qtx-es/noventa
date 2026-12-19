@@ -1,6 +1,7 @@
 package app.noventa
 
 import androidx.compose.foundation.lazy.LazyRow
+import app.noventa.res.*
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -8,7 +9,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.stringResource
+import org.jetbrains.compose.resources.stringResource
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -109,7 +110,7 @@ fun DayScreen(model: TrackViewModel, date: LocalDate, onBack: () -> Unit, start:
     if (burning) FireFallBackdrop(Modifier.fillMaxSize())
     LazyPanes(firstWeight = if (isShort()) 0.72f else 0.5f, first = {
         item {
-            TextButton(onClick = onBack, Modifier.heightIn(min = 48.dp)) { Text("‹ " + stringResource(R.string.nav_calendar)) }
+            TextButton(onClick = onBack, Modifier.heightIn(min = 48.dp)) { Text("‹ " + stringResource(Res.string.nav_calendar)) }
             DayHeader(model, date, ids)
         }
         item { HabitsCard(model, date) }
@@ -217,12 +218,12 @@ private fun DayHeader(model: TrackViewModel, date: LocalDate, ids: List<String>)
                 )
                 data.cycleOn(date)?.let {
                     Text(
-                        stringResource(R.string.block_week, it.name, it.dayIndex(date)!! / 7 + 1, it.weeks),
+                        stringResource(Res.string.block_week, it.name, it.dayIndex(date)!! / 7 + 1, it.weeks),
                         style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
                 Text(
-                    if (ids.isEmpty()) stringResource(R.string.day_rest) else stringResource(R.string.day_done, sessions, ids.size),
+                    if (ids.isEmpty()) stringResource(Res.string.day_rest) else stringResource(Res.string.day_done, sessions, ids.size),
                     Modifier.padding(top = 4.dp),
                     style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
                     color = if (done) Mint else MaterialTheme.colorScheme.onSurface,
@@ -284,11 +285,12 @@ private fun DoneButton(done: Boolean, label: String, onToggle: () -> Unit) {
 @Composable
 private fun WorkoutCard(model: TrackViewModel, date: LocalDate, workout: Workout, drift: Float, onTrack: () -> Unit) {
     val context = LocalContext.current
+    val vocab = LocalNames.current
     val data = model.data
     val done = workout.id in data.day(date).done
     val color = workoutColor(workout.id)
     val (filled, total) = setProgress(data, date, workout)
-    val remove = stringResource(R.string.remove)
+    val remove = stringResource(Res.string.remove)
     var asking by rememberSaveable(date.toString(), workout.id) { mutableStateOf(false) }
     val haptic = LocalHapticFeedback.current
     val colors = MaterialTheme.colorScheme
@@ -313,15 +315,15 @@ private fun WorkoutCard(model: TrackViewModel, date: LocalDate, workout: Workout
                     else if (total > 0) Text("$filled", style = MaterialTheme.typography.titleMedium)
                 }
                 Column(Modifier.weight(1f)) {
-                    Text(context.workoutName(workout.id), style = MaterialTheme.typography.titleLarge)
+                    Text(vocab.workoutName(workout.id), style = MaterialTheme.typography.titleLarge)
                     if (total > 0) {
                         Text(
-                            stringResource(R.string.sets_filled, filled, total),
+                            stringResource(Res.string.sets_filled, filled, total),
                             style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant,
                         )
                     }
                 }
-                DoneButton(done, stringResource(if (done) R.string.mark_undone else R.string.mark_done)) {
+                DoneButton(done, stringResource(if (done) Res.string.mark_undone else Res.string.mark_done)) {
                     model.update { all ->
                         all.withDay(date) { it.copy(done = if (done) it.done - workout.id else it.done + workout.id) }
                     }
@@ -329,15 +331,15 @@ private fun WorkoutCard(model: TrackViewModel, date: LocalDate, workout: Workout
                 if (asking) {
                     AlertDialog(
                         onDismissRequest = { asking = false },
-                        title = { Text(stringResource(R.string.remove_workout_q, context.workoutName(workout.id))) },
-                        text = { Text(stringResource(R.string.remove_workout_text)) },
+                        title = { Text(stringResource(Res.string.remove_workout_q, vocab.workoutName(workout.id))) },
+                        text = { Text(stringResource(Res.string.remove_workout_text)) },
                         confirmButton = {
                             TextButton(onClick = {
                                 asking = false
                                 model.update { it.removeWorkout(date, workout.id) }
                             }) { Text(remove) }
                         },
-                        dismissButton = { TextButton(onClick = { asking = false }) { Text(stringResource(R.string.cancel)) } },
+                        dismissButton = { TextButton(onClick = { asking = false }) { Text(stringResource(Res.string.cancel)) } },
                     )
                 }
             }
@@ -382,7 +384,7 @@ private fun WorkoutCard(model: TrackViewModel, date: LocalDate, workout: Workout
                 ) {
                     items(loop * 2) { i ->
                         val name = names[i % names.size]
-                        ExerciseTile(name, color, context.exerciseName(name))
+                        ExerciseTile(name, color, vocab.exerciseName(name))
                     }
                 }
             }
@@ -395,8 +397,8 @@ private fun WorkoutCard(model: TrackViewModel, date: LocalDate, workout: Workout
                     Alignment.Center,
                 ) {
                     Text(
-                        if (workout.steps.isNotEmpty() && workout.id !in CARDIO) "▶  " + stringResource(R.string.live_start)
-                        else stringResource(R.string.only_track),
+                        if (workout.steps.isNotEmpty() && workout.id !in CARDIO) "▶  " + stringResource(Res.string.live_start)
+                        else stringResource(Res.string.only_track),
                         style = MaterialTheme.typography.titleMedium, color = Color.White,
                     )
                 }
@@ -413,25 +415,25 @@ fun SetRow(model: TrackViewModel, date: LocalDate, key: String, exercise: Exerci
     val weight = model.data.unitSystem.weight
     val count = if (exercise.seconds) SECONDS else REPS
     val unit = if (exercise.seconds) "s" else null
-    val counted = stringResource(if (exercise.seconds) R.string.seconds else R.string.reps)
+    val counted = stringResource(if (exercise.seconds) Res.string.seconds else Res.string.reps)
 
     Column(Modifier.padding(vertical = 4.dp)) {
         fun side(name: String) = "$counted · $name"
         ValuePicker(
-            if (exercise.sides) side(stringResource(R.string.side_right)) else counted,
+            if (exercise.sides) side(stringResource(Res.string.side_right)) else counted,
             entry.reps, last?.second?.reps, unit, count,
             note = last?.second?.repsNext.orEmpty(), mark = entry.repsNext,
             onNote = { save(entry.copy(repsNext = it)) },
         ) { if (it.isBlank()) save(SetEntry()) else save(entry.withReps(it, last?.second)) }
         if (exercise.sides) {
             ValuePicker(
-                side(stringResource(R.string.side_left)), entry.left, last?.second?.left, unit, count,
+                side(stringResource(Res.string.side_left)), entry.left, last?.second?.left, unit, count,
                 note = last?.second?.repsNext.orEmpty(),
             ) { if (it.isBlank()) save(SetEntry()) else save(entry.copy(left = it)) }
         }
         if (exercise.weighted) {
             ValuePicker(
-                stringResource(R.string.weight),
+                stringResource(Res.string.weight),
                 weight.shown(entry.weight),
                 last?.second?.weight?.let(weight::shown),
                 weight.symbol,
@@ -445,7 +447,7 @@ fun SetRow(model: TrackViewModel, date: LocalDate, key: String, exercise: Exerci
             val done = if (exercise.sides) "${set.reps} / ${set.left}" else set.reps
             val lifted = if (set.weight.isBlank()) "" else " × ${weight.shown(set.weight)} ${weight.symbol}"
             Text(
-                stringResource(R.string.last_time, day.show("dMMM"), done + (unit?.let { " $it" } ?: "") + lifted),
+                stringResource(Res.string.last_time, day.show("dMMM"), done + (unit?.let { " $it" } ?: "") + lifted),
                 Modifier.clickable { save(set.withoutNotes().copy(repsNext = entry.repsNext, weightNext = entry.weightNext)) }.padding(vertical = 6.dp),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.primary,
@@ -457,13 +459,14 @@ fun SetRow(model: TrackViewModel, date: LocalDate, key: String, exercise: Exerci
 @Composable
 private fun AddWorkout(exclude: List<String>, onAdd: (Workout) -> Unit) {
     val context = LocalContext.current
+    val vocab = LocalNames.current
     var open by remember { mutableStateOf(false) }
-    OutlinedButton(onClick = { open = true }, Modifier.fillMaxWidth()) { Text(stringResource(R.string.add_workout)) }
+    OutlinedButton(onClick = { open = true }, Modifier.fillMaxWidth()) { Text(stringResource(Res.string.add_workout)) }
     if (open) {
         ChoiceSheet(
-            stringResource(R.string.add_workout),
+            stringResource(Res.string.add_workout),
             WORKOUTS.values.filter { it.id !in exclude },
-            { context.workoutName(it.id) },
+            { vocab.workoutName(it.id) },
             { false },
             {
                 open = false

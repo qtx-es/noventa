@@ -1,10 +1,12 @@
 package app.noventa
 
+import org.jetbrains.compose.resources.DrawableResource
 import androidx.compose.ui.unit.sp
+import app.noventa.res.*
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.border
-import androidx.compose.ui.res.painterResource
+import org.jetbrains.compose.resources.painterResource
 import androidx.compose.material3.Icon
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -38,7 +40,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.res.stringResource
+import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
@@ -60,7 +62,7 @@ fun TextBox(
     options: KeyboardOptions = KeyboardOptions.Default,
     /** A password: dots instead of letters. */
     secret: Boolean = false,
-    icon: Int? = null,
+    icon: DrawableResource? = null,
 ) {
     val colors = MaterialTheme.colorScheme
     TextField(
@@ -88,7 +90,7 @@ fun TextBox(
 
 /** Something chosen elsewhere: it shows what, and opens where to change it. */
 @Composable
-fun SelectField(value: String, onClick: () -> Unit, modifier: Modifier = Modifier, icon: Int? = null) {
+fun SelectField(value: String, onClick: () -> Unit, modifier: Modifier = Modifier, icon: DrawableResource? = null) {
     Surface(
         onClick = onClick,
         modifier = modifier.fillMaxWidth(),
@@ -127,7 +129,7 @@ fun <T> ChoiceSheet(
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(title, Modifier.weight(1f).padding(vertical = 8.dp), style = MaterialTheme.typography.titleLarge)
-            if (several) TextButton(onClick = onDismiss) { Text(stringResource(R.string.done)) }
+            if (several) TextButton(onClick = onDismiss) { Text(stringResource(Res.string.done)) }
         }
         LazyColumn(Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             items(options) { option ->

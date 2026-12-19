@@ -1,12 +1,13 @@
 package app.noventa
 
 import androidx.compose.ui.graphics.Brush
+import app.noventa.res.*
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.border
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.aspectRatio
-import androidx.compose.ui.res.stringResource
+import org.jetbrains.compose.resources.stringResource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -36,10 +37,10 @@ val BAD = Color(0xFFD64541)
 fun HabitsCard(model: TrackViewModel, date: LocalDate) {
     val day = model.data.day(date)
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        HabitPill(stringResource(R.string.habit_food), day.food == true, Modifier.weight(1f)) { on ->
+        HabitPill(stringResource(Res.string.habit_food), day.food == true, Modifier.weight(1f)) { on ->
             model.update { all -> all.withDay(date) { it.copy(food = if (on) true else null) } }
         }
-        HabitPill(stringResource(R.string.no_alcohol), day.alcoholFree == true, Modifier.weight(1f)) { on ->
+        HabitPill(stringResource(Res.string.no_alcohol), day.alcoholFree == true, Modifier.weight(1f)) { on ->
             model.update { all -> all.withDay(date) { it.copy(alcoholFree = if (on) true else null) } }
         }
     }

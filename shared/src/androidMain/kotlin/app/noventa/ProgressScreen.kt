@@ -1,10 +1,11 @@
 package app.noventa
 
 import androidx.compose.foundation.layout.FlowRow
+import app.noventa.res.*
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.annotation.StringRes
+import org.jetbrains.compose.resources.StringResource
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.stringResource
+import org.jetbrains.compose.resources.stringResource
 import androidx.compose.foundation.background
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.draw.clip
@@ -37,14 +38,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 
-private enum class Range(@StringRes val label: Int) {
-    PLAN(R.string.range_plan), QUARTER(R.string.range_12w), YEAR(R.string.range_year), ALL(R.string.range_all)
+private enum class Range(val label: StringResource) {
+    PLAN(Res.string.range_plan), QUARTER(Res.string.range_12w), YEAR(Res.string.range_year), ALL(Res.string.range_all)
 }
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun ProgressScreen(model: TrackViewModel) {
     val context = LocalContext.current
+    val vocab = LocalNames.current
     val units = model.data.unitSystem
     // Everything here is only read, so it is worked out in the units chosen.
     val data = model.data.inUnits(units)
@@ -78,9 +80,9 @@ fun ProgressScreen(model: TrackViewModel) {
 
     @Composable
     fun Figures() {
-        SectionTitle(stringResource(R.string.sec_figures))
+        SectionTitle(stringResource(Res.string.sec_figures))
         Table(
-            header = listOf("", stringResource(R.string.weight), stringResource(R.string.sessions), stringResource(R.string.food), stringResource(R.string.th_dry)),
+            header = listOf("", stringResource(Res.string.weight), stringResource(Res.string.sessions), stringResource(Res.string.food), stringResource(Res.string.th_dry)),
             rows = values.map {
                 listOf(
                     it.period.tick,
@@ -100,23 +102,24 @@ fun ProgressScreen(model: TrackViewModel) {
     // The glow at the foot climbs with the share of the plan done.
     RisingEmbersBackdrop(level, Modifier.fillMaxSize())
     Panes(spacing = 14, first = {
-        Text(stringResource(R.string.progress_title), style = MaterialTheme.typography.headlineSmall)
+        Text(stringResource(Res.string.progress_title), style = MaterialTheme.typography.headlineSmall)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Range.entries.forEach {
                 FilterChip(selected = range == it, onClick = { range = it }, label = { Text(stringResource(it.label)) })
             }
         }
         if (planless) {
-            Text(stringResource(R.string.no_blocks_range))
+            Text(stringResource(Res.string.no_blocks_range))
         } else {
             if (range == Range.PLAN && cycle != null) {
                 Column {
+                    val nothing = stringResource(Res.string.nothing)
                     Picker(cycle.name, data.cycles, { it.name }) { cycleId = it.id }
                     if (data.cycles.size > 1) {
                         Picker(
-                            stringResource(R.string.compare_with, other?.name ?: stringResource(R.string.nothing)),
+                            stringResource(Res.string.compare_with, other?.name ?: stringResource(Res.string.nothing)),
                             listOf<Cycle?>(null) + data.cycles.filter { it.id != cycle.id },
-                            { it?.name ?: context.getString(R.string.nothing) },
+                            { it?.name ?: nothing },
                         ) { otherId = it?.id }
                     }
                 }
@@ -138,24 +141,24 @@ fun ProgressScreen(model: TrackViewModel) {
                 PeriodChart(title, periods, series, bars, selected) { picked = it }
             }
 
-            SectionTitle(stringResource(R.string.sec_body))
-            chart(stringResource(R.string.avg_weight, units.weight.symbol), bars = false) { it.weight }
-            chart(stringResource(R.string.fat_pct), bars = false) { it.fat }
-            chart(stringResource(R.string.muscle_pct), bars = false) { it.muscle }
-            chart(stringResource(R.string.water_pct), bars = false) { it.water }
+            SectionTitle(stringResource(Res.string.sec_body))
+            chart(stringResource(Res.string.avg_weight, units.weight.symbol), bars = false) { it.weight }
+            chart(stringResource(Res.string.fat_pct), bars = false) { it.fat }
+            chart(stringResource(Res.string.muscle_pct), bars = false) { it.muscle }
+            chart(stringResource(Res.string.water_pct), bars = false) { it.water }
 
-            SectionTitle(stringResource(R.string.sec_habits))
-            chart(stringResource(R.string.days_ate_well), bars = true) { it.ateWell }
-            chart(stringResource(R.string.days_no_alcohol), bars = true) { it.dry }
+            SectionTitle(stringResource(Res.string.sec_habits))
+            chart(stringResource(Res.string.days_ate_well), bars = true) { it.ateWell }
+            chart(stringResource(Res.string.days_no_alcohol), bars = true) { it.dry }
 
-            SectionTitle(stringResource(R.string.sec_training))
-            chart(stringResource(R.string.sessions_done), bars = true) { it.done }
-            chart(stringResource(R.string.total_reps), bars = true) { it.reps }
-            chart(stringResource(R.string.cardio_minutes), bars = true) { it.minutes }
+            SectionTitle(stringResource(Res.string.sec_training))
+            chart(stringResource(Res.string.sessions_done), bars = true) { it.done }
+            chart(stringResource(Res.string.total_reps), bars = true) { it.reps }
+            chart(stringResource(Res.string.cardio_minutes), bars = true) { it.minutes }
             // Each activity on its own: metres rowed and kilometres cycled do not add up.
             ACTIVITIES.forEach { activity ->
                 chart(
-                    "${stringResource(R.string.distance)} · ${context.activityName(activity)} (${units.distance(activity).symbol})",
+                    "${stringResource(Res.string.distance)} · ${vocab.activityName(activity)} (${units.distance(activity).symbol})",
                     bars = true,
                 ) { it.distance[activity] }
             }
@@ -182,7 +185,7 @@ private fun Summary(data: AppData, values: List<Stat>, today: LocalDate, unit: M
         NCard(Modifier.fillMaxWidth()) {
             Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(percent(scheduledDone, scheduled), style = MaterialTheme.typography.displayMedium, color = MaterialTheme.colorScheme.primary)
-                Text(stringResource(R.string.plan_done), style = MaterialTheme.typography.labelMedium)
+                Text(stringResource(Res.string.plan_done), style = MaterialTheme.typography.labelMedium)
                 Box(Modifier.padding(top = 8.dp).fillMaxWidth().height(6.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceVariant)) {
                     Box(
                         Modifier.fillMaxWidth(if (scheduled == 0) 0f else (scheduledDone.toFloat() / scheduled).coerceIn(0f, 1f)).height(6.dp)
@@ -193,21 +196,21 @@ private fun Summary(data: AppData, values: List<Stat>, today: LocalDate, unit: M
         }
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             Tile(
-                stringResource(R.string.weight),
+                stringResource(Res.string.weight),
                 if (change == null) "—" else (if (change > 0) "+" else "") + formatNumber(change) + " " + unit.symbol,
                 Modifier.weight(1f),
             )
-            Tile(stringResource(R.string.sessions), "${values.sumOf { it.done ?: 0 }}", Modifier.weight(1f))
+            Tile(stringResource(Res.string.sessions), "${values.sumOf { it.done ?: 0 }}", Modifier.weight(1f))
         }
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Tile(stringResource(R.string.eating_well), percent(values.sumOf { it.ateWell ?: 0 }, values.sumOf { it.foodDays }), Modifier.weight(1f))
-            Tile(stringResource(R.string.no_alcohol), percent(values.sumOf { it.dry ?: 0 }, values.sumOf { it.alcoholDays }), Modifier.weight(1f))
+            Tile(stringResource(Res.string.eating_well), percent(values.sumOf { it.ateWell ?: 0 }, values.sumOf { it.foodDays }), Modifier.weight(1f))
+            Tile(stringResource(Res.string.no_alcohol), percent(values.sumOf { it.dry ?: 0 }, values.sumOf { it.alcoholDays }), Modifier.weight(1f))
         }
         // Their labels run to one line or two: the three stand as tall as the tallest.
         Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Tile(stringResource(R.string.streak_training), stringResource(R.string.days_short, trainingStreak(data, today)), Modifier.weight(1f).fillMaxHeight())
-            Tile(stringResource(R.string.streak_food), stringResource(R.string.days_short, streak(data, today) { it.food }), Modifier.weight(1f).fillMaxHeight())
-            Tile(stringResource(R.string.streak_dry), stringResource(R.string.days_short, streak(data, today) { it.alcoholFree }), Modifier.weight(1f).fillMaxHeight())
+            Tile(stringResource(Res.string.streak_training), stringResource(Res.string.days_short, trainingStreak(data, today)), Modifier.weight(1f).fillMaxHeight())
+            Tile(stringResource(Res.string.streak_food), stringResource(Res.string.days_short, streak(data, today) { it.food }), Modifier.weight(1f).fillMaxHeight())
+            Tile(stringResource(Res.string.streak_dry), stringResource(Res.string.days_short, streak(data, today) { it.alcoholFree }), Modifier.weight(1f).fillMaxHeight())
         }
     }
 }
@@ -246,10 +249,10 @@ private fun ExerciseCharts(
     )
 
     Picker(exercise.label, exercises, { it.label }) { key = it.prefix }
-    PeriodChart(stringResource(if (exercise.seconds) R.string.seconds else R.string.exercise_reps), periods, series { it.reps }, bars = true, selected, onSelect)
+    PeriodChart(stringResource(if (exercise.seconds) Res.string.seconds else Res.string.exercise_reps), periods, series { it.reps }, bars = true, selected, onSelect)
     if (values.any { it.weight != null }) {
-        PeriodChart(stringResource(R.string.max_weight, unit.symbol), periods, series { it.weight }, bars = false, selected, onSelect)
-        PeriodChart(stringResource(R.string.volume, unit.symbol), periods, series { it.volume }, bars = true, selected, onSelect)
+        PeriodChart(stringResource(Res.string.max_weight, unit.symbol), periods, series { it.weight }, bars = false, selected, onSelect)
+        PeriodChart(stringResource(Res.string.volume, unit.symbol), periods, series { it.volume }, bars = true, selected, onSelect)
     }
 }
 

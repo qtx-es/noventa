@@ -1,6 +1,9 @@
 package app.noventa
 
 import android.app.Application
+import app.noventa.res.*
+import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.getString
 import android.net.Uri
 import android.util.Log
 import androidx.compose.runtime.getValue
@@ -17,7 +20,7 @@ class TrackViewModel(app: Application) : AndroidViewModel(app) {
     private val file = DataFile(app)
     private val settings = SyncSettings(app)
 
-    private fun text(id: Int) = getApplication<Application>().getString(id)
+    private suspend fun text(res: StringResource) = getString(res)
 
     var data by mutableStateOf(file.read() ?: AppData())
         private set
@@ -108,10 +111,10 @@ class TrackViewModel(app: Application) : AndroidViewModel(app) {
             } catch (e: Exception) {
                 Log.w("Noventa", "Server request failed", e)
                 syncMessage = when ((e as? ServerError)?.code) {
-                    401 -> text(R.string.err_auth)
-                    429 -> text(R.string.err_attempts)
-                    null -> text(R.string.err_connect)
-                    else -> getApplication<Application>().getString(R.string.err_code, (e as ServerError).code)
+                    401 -> text(Res.string.err_auth)
+                    429 -> text(Res.string.err_attempts)
+                    null -> text(Res.string.err_connect)
+                    else -> getString(Res.string.err_code, (e as ServerError).code)
                 }
             }
             syncBusy = false
@@ -130,11 +133,11 @@ class TrackViewModel(app: Application) : AndroidViewModel(app) {
             when {
                 e.code == 428 -> {
                     codeNeeded = true
-                    syncMessage = text(R.string.code_needed)
+                    syncMessage = text(Res.string.code_needed)
                 }
-                e.code == 401 && e.reason == "wrong code" -> syncMessage = text(R.string.wrong_code)
-                e.code == 401 -> syncMessage = text(R.string.wrong_login)
-                e.code == 403 -> syncMessage = text(R.string.root_no_diary)
+                e.code == 401 && e.reason == "wrong code" -> syncMessage = text(Res.string.wrong_code)
+                e.code == 401 -> syncMessage = text(Res.string.wrong_login)
+                e.code == 403 -> syncMessage = text(Res.string.root_no_diary)
                 else -> throw e
             }
             return@server
@@ -155,7 +158,7 @@ class TrackViewModel(app: Application) : AndroidViewModel(app) {
 
     fun useLocalData() {
         if (data.isEmpty) {
-            syncMessage = text(R.string.no_local_data)
+            viewModelScope.launch { syncMessage = text(Res.string.no_local_data) }
             return
         }
         settings.active = true
@@ -173,7 +176,7 @@ class TrackViewModel(app: Application) : AndroidViewModel(app) {
         settings.lastSync = System.currentTimeMillis()
         settings.error = null
         settings.pending = false
-        syncDone = text(R.string.uploaded_all)
+        syncDone = text(Res.string.uploaded_all)
     }
 
     /** Replaces what is on the phone with what the server has, photos included. */
@@ -204,15 +207,15 @@ class TrackViewModel(app: Application) : AndroidViewModel(app) {
             restored
         }
         if (restored == null) {
-            syncMessage = text(R.string.server_empty)
+            syncMessage = text(Res.string.server_empty)
         } else {
             val next = restored.copy(theme = data.theme, units = data.units)
             data = next
             writer.execute { file.write(next) }
             settings.active = true
             settings.error = null
-            syncDone = text(R.string.downloaded_all) +
-                if (missing > 0) " " + app.getString(R.string.missing_photos, missing) else ""
+            syncDone = text(Res.string.downloaded_all) +
+                if (missing > 0) " " + getString(Res.string.missing_photos, missing) else ""
         }
     }
 
@@ -230,7 +233,7 @@ class TrackViewModel(app: Application) : AndroidViewModel(app) {
                 withContext(Dispatchers.IO) { Api(settings.url, token).reset(password) }
             } catch (e: ServerError) {
                 if (e.code != 403) throw e
-                syncMessage = text(R.string.wrong_password_reset)
+                syncMessage = text(Res.string.wrong_password_reset)
                 return@server
             }
         }
@@ -245,7 +248,7 @@ class TrackViewModel(app: Application) : AndroidViewModel(app) {
         settings.error = null
         // Both sides are empty, so there is nothing left to choose between.
         if (token != null) settings.active = true
-        syncDone = text(if (token != null) R.string.reset_done else R.string.reset_done_phone)
+        syncDone = text(if (token != null) Res.string.reset_done else Res.string.reset_done_phone)
     }
 
     fun disconnect() {

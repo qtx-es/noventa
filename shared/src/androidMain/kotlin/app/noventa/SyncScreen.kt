@@ -1,9 +1,10 @@
 package app.noventa
 
 import androidx.compose.ui.draw.clip
+import app.noventa.res.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.Row
-import androidx.compose.ui.res.painterResource
+import org.jetbrains.compose.resources.painterResource
 import androidx.compose.ui.Alignment
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Card
@@ -12,7 +13,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.background
-import androidx.compose.ui.res.stringResource
+import org.jetbrains.compose.resources.stringResource
 import android.content.SharedPreferences
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -78,8 +79,8 @@ fun SyncScreen(model: TrackViewModel, onBack: () -> Unit) {
     LaunchedEffect(connected) { if (connected) password = "" }
 
     Panes(spacing = 10, first = {
-        TextButton(onClick = onBack) { Text(stringResource(R.string.back)) }
-        Text(stringResource(R.string.server_title), style = MaterialTheme.typography.headlineSmall)
+        TextButton(onClick = onBack) { Text(stringResource(Res.string.back)) }
+        Text(stringResource(Res.string.server_title), style = MaterialTheme.typography.headlineSmall)
         // What is going on with the server, at a glance: a tile, a state, and the details under it.
         NCard(Modifier.fillMaxWidth()) {
             Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -90,7 +91,7 @@ fun SyncScreen(model: TrackViewModel, onBack: () -> Unit) {
                         Alignment.Center,
                     ) {
                         Icon(
-                            painterResource(R.drawable.ic_cloud),
+                            painterResource(Res.drawable.ic_cloud),
                             contentDescription = null,
                             modifier = Modifier.size(28.dp),
                             tint = if (active) GOOD else Ember,
@@ -98,7 +99,7 @@ fun SyncScreen(model: TrackViewModel, onBack: () -> Unit) {
                     }
                     Column(Modifier.weight(1f)) {
                         Text(
-                            stringResource(if (active) R.string.server_on else R.string.server_off),
+                            stringResource(if (active) Res.string.server_on else Res.string.server_off),
                             style = MaterialTheme.typography.titleLarge,
                             color = if (active) GOOD else MaterialTheme.colorScheme.onSurface,
                         )
@@ -106,20 +107,20 @@ fun SyncScreen(model: TrackViewModel, onBack: () -> Unit) {
                     }
                 }
                 if (!connected) {
-                    Text(stringResource(R.string.server_intro), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(stringResource(Res.string.server_intro), color = MaterialTheme.colorScheme.onSurfaceVariant)
                 } else if (!active) {
-                    Text(stringResource(if (model.otherAccount) R.string.other_account else R.string.server_has_data))
+                    Text(stringResource(if (model.otherAccount) Res.string.other_account else Res.string.server_has_data))
                 } else {
-                    if (settings.username.isNotEmpty()) Text(stringResource(R.string.signed_in_as, settings.username))
+                    if (settings.username.isNotEmpty()) Text(stringResource(Res.string.signed_in_as, settings.username))
                     Text(
-                        if (lastSync == 0L) stringResource(R.string.never_uploaded)
+                        if (lastSync == 0L) stringResource(Res.string.never_uploaded)
                         else stringResource(
-                            R.string.last_copy,
+                            Res.string.last_copy,
                             DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT, textLocale).format(Date(lastSync)),
                         ),
                     )
                     Text(
-                        stringResource(R.string.auto_upload),
+                        stringResource(Res.string.auto_upload),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -130,20 +131,20 @@ fun SyncScreen(model: TrackViewModel, onBack: () -> Unit) {
         val big = Modifier.fillMaxWidth().height(54.dp)
         if (!connected) {
             TextBox(
-                url, { url = it.trim() }, stringResource(R.string.address), Modifier.fillMaxWidth(),
+                url, { url = it.trim() }, stringResource(Res.string.address), Modifier.fillMaxWidth(),
                 options = KeyboardOptions(keyboardType = KeyboardType.Uri),
             )
             TextBox(
-                username, { username = it.trim() }, stringResource(R.string.username), Modifier.fillMaxWidth(),
+                username, { username = it.trim() }, stringResource(Res.string.username), Modifier.fillMaxWidth(),
                 options = KeyboardOptions(capitalization = KeyboardCapitalization.None, autoCorrectEnabled = false),
             )
             TextBox(
-                password, { password = it }, stringResource(R.string.password), Modifier.fillMaxWidth(),
+                password, { password = it }, stringResource(Res.string.password), Modifier.fillMaxWidth(),
                 options = KeyboardOptions(keyboardType = KeyboardType.Password), secret = true,
             )
             if (model.codeNeeded) {
                 TextBox(
-                    code, { code = it.trim() }, stringResource(R.string.code_label), Modifier.fillMaxWidth(),
+                    code, { code = it.trim() }, stringResource(Res.string.code_label), Modifier.fillMaxWidth(),
                     options = KeyboardOptions(keyboardType = KeyboardType.Ascii, autoCorrectEnabled = false),
                 )
             }
@@ -154,31 +155,31 @@ fun SyncScreen(model: TrackViewModel, onBack: () -> Unit) {
                 },
                 enabled = !busy && username.isNotEmpty() && password.isNotEmpty() && url.startsWith("https://"),
                 modifier = big,
-            ) { Text(stringResource(R.string.connect), style = MaterialTheme.typography.titleMedium) }
+            ) { Text(stringResource(Res.string.connect), style = MaterialTheme.typography.titleMedium) }
         } else if (!active) {
             NButton(onClick = { confirmDownload = true }, big, enabled = !busy) {
-                Text(stringResource(R.string.bring_server))
+                Text(stringResource(Res.string.bring_server))
             }
             NOutlinedButton(onClick = { model.useLocalData() }, big, enabled = !busy) {
-                Text(stringResource(R.string.upload_phone))
+                Text(stringResource(Res.string.upload_phone))
             }
-            NOutlinedButton(onClick = { model.disconnect() }, big, enabled = !busy, danger = true) { Text(stringResource(R.string.disconnect)) }
+            NOutlinedButton(onClick = { model.disconnect() }, big, enabled = !busy, danger = true) { Text(stringResource(Res.string.disconnect)) }
         } else {
             NButton(onClick = { confirmUpload = true }, big, enabled = !busy) {
-                Text(stringResource(R.string.force_upload))
+                Text(stringResource(Res.string.force_upload))
             }
             NOutlinedButton(onClick = { confirmDownload = true }, big, enabled = !busy) {
-                Text(stringResource(R.string.force_download))
+                Text(stringResource(Res.string.force_download))
             }
-            NOutlinedButton(onClick = { browser.openUri(settings.url) }, big) { Text(stringResource(R.string.manage_account)) }
-            NOutlinedButton(onClick = { model.disconnect() }, big, enabled = !busy, danger = true) { Text(stringResource(R.string.disconnect)) }
+            NOutlinedButton(onClick = { browser.openUri(settings.url) }, big) { Text(stringResource(Res.string.manage_account)) }
+            NOutlinedButton(onClick = { model.disconnect() }, big, enabled = !busy, danger = true) { Text(stringResource(Res.string.disconnect)) }
         }
         NOutlinedButton(
             onClick = { confirmReset = true },
             modifier = Modifier.padding(top = 16.dp).then(big),
             enabled = !busy,
             danger = true,
-        ) { Text(stringResource(R.string.reset_data)) }
+        ) { Text(stringResource(Res.string.reset_data)) }
         if (busy) CircularProgressIndicator()
         model.syncDone?.let { Text(it, color = GOOD) }
         (model.syncMessage ?: error)?.let { Text(it, color = MaterialTheme.colorScheme.error) }
@@ -189,17 +190,17 @@ fun SyncScreen(model: TrackViewModel, onBack: () -> Unit) {
     }
     if (confirmUpload) {
         Confirm(
-            title = stringResource(R.string.force_upload_q),
-            text = stringResource(if (model.data.isEmpty) R.string.force_upload_empty else R.string.force_upload_text),
-            action = stringResource(R.string.upload),
+            title = stringResource(Res.string.force_upload_q),
+            text = stringResource(if (model.data.isEmpty) Res.string.force_upload_empty else Res.string.force_upload_text),
+            action = stringResource(Res.string.upload),
             onDismiss = { confirmUpload = false },
         ) { model.forceUpload() }
     }
     if (confirmDownload) {
         Confirm(
-            title = stringResource(R.string.force_download_q),
-            text = stringResource(R.string.force_download_text),
-            action = stringResource(R.string.download),
+            title = stringResource(Res.string.force_download_q),
+            text = stringResource(Res.string.force_download_text),
+            action = stringResource(Res.string.download),
             onDismiss = { confirmDownload = false },
         ) { model.forceDownload() }
     }
@@ -209,18 +210,18 @@ fun SyncScreen(model: TrackViewModel, onBack: () -> Unit) {
 @Composable
 private fun ResetDialog(connected: Boolean, onDismiss: () -> Unit, onReset: (String) -> Unit) {
     var typed by remember { mutableStateOf("") }
-    val word = stringResource(R.string.confirm_word)
+    val word = stringResource(Res.string.confirm_word)
     val ready = if (connected) typed.isNotEmpty() else typed.trim().equals(word, ignoreCase = true)
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.reset_q)) },
+        title = { Text(stringResource(Res.string.reset_q)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text(stringResource(if (connected) R.string.reset_text_server else R.string.reset_text_phone))
-                Text(stringResource(R.string.cannot_undo), color = MaterialTheme.colorScheme.error)
+                Text(stringResource(if (connected) Res.string.reset_text_server else Res.string.reset_text_phone))
+                Text(stringResource(Res.string.cannot_undo), color = MaterialTheme.colorScheme.error)
                 TextBox(
                     typed, { typed = it },
-                    if (connected) stringResource(R.string.server_password) else stringResource(R.string.type_to_confirm, word),
+                    if (connected) stringResource(Res.string.server_password) else stringResource(Res.string.type_to_confirm, word),
                     Modifier.fillMaxWidth(),
                     options = KeyboardOptions(keyboardType = if (connected) KeyboardType.Password else KeyboardType.Text),
                     secret = connected,
@@ -234,9 +235,9 @@ private fun ResetDialog(connected: Boolean, onDismiss: () -> Unit, onReset: (Str
                     onReset(typed)
                 },
                 enabled = ready,
-            ) { Text(stringResource(R.string.delete_all), color = if (ready) MaterialTheme.colorScheme.error else Color.Unspecified) }
+            ) { Text(stringResource(Res.string.delete_all), color = if (ready) MaterialTheme.colorScheme.error else Color.Unspecified) }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(Res.string.cancel)) } },
     )
 }
 
@@ -252,6 +253,6 @@ private fun Confirm(title: String, text: String, action: String, onDismiss: () -
                 onConfirm()
             }) { Text(action) }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(Res.string.cancel)) } },
     )
 }

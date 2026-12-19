@@ -1,6 +1,7 @@
 package app.noventa
 
 import androidx.compose.material3.NavigationRailItem
+import app.noventa.res.*
 import androidx.compose.material3.NavigationRail
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.only
@@ -10,7 +11,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.Row
 import androidx.annotation.StringRes
-import androidx.compose.ui.res.stringResource
+import org.jetbrains.compose.resources.stringResource
 import android.graphics.Color
 import android.os.Bundle
 import android.Manifest
@@ -48,7 +49,10 @@ import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
+import org.jetbrains.compose.resources.stringResource
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -56,13 +60,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.res.painterResource
+import org.jetbrains.compose.resources.painterResource
 import androidx.lifecycle.viewmodel.compose.viewModel
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        useTextLocale(this)
         enableEdgeToEdge()
         setContent {
             val model: TrackViewModel = viewModel()
@@ -72,9 +75,13 @@ class MainActivity : ComponentActivity() {
                 enableEdgeToEdge(bars, bars)
             }
             AskForNotifications(hasPlan = model.data.cycles.isNotEmpty())
-            NoventaTheme {
-                NoventaApp(model)
-                Disclaimer()
+            val localeTag = stringResource(Res.string.locale_tag)
+            remember(localeTag) { useTextLocale(this@MainActivity, localeTag) }
+            CompositionLocalProvider(LocalNames provides rememberNames()) {
+                NoventaTheme {
+                    NoventaApp(model)
+                    Disclaimer()
+                }
             }
         }
     }

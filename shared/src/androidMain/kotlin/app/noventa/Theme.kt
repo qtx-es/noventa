@@ -1,6 +1,7 @@
 package app.noventa
 
 import androidx.compose.foundation.border
+import app.noventa.res.*
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -29,7 +30,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.Font
+import org.jetbrains.compose.resources.Font
 import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -63,23 +64,28 @@ private val DarkColors = darkColorScheme(
 )
 
 /** Barlow Condensed for figures and headings, Inter for the rest (both SIL Open Font License). */
-val Display = FontFamily(
-    Font(R.font.barlow_condensed_bold, FontWeight.Bold),
-    Font(R.font.barlow_condensed_extrabold, FontWeight.ExtraBold),
-)
+val Display: FontFamily
+    @Composable get() = FontFamily(
+        Font(Res.font.barlow_condensed_bold, FontWeight.Bold),
+        Font(Res.font.barlow_condensed_extrabold, FontWeight.ExtraBold),
+    )
 
-@OptIn(androidx.compose.ui.text.ExperimentalTextApi::class)
-val InterFamily = FontFamily(
-    Font(R.font.inter, FontWeight.Normal, variationSettings = FontVariation.Settings(FontVariation.weight(400))),
-    Font(R.font.inter, FontWeight.Medium, variationSettings = FontVariation.Settings(FontVariation.weight(500))),
-    Font(R.font.inter, FontWeight.SemiBold, variationSettings = FontVariation.Settings(FontVariation.weight(600))),
-    Font(R.font.inter, FontWeight.Bold, variationSettings = FontVariation.Settings(FontVariation.weight(700))),
-)
+val InterFamily: FontFamily
+    @OptIn(androidx.compose.ui.text.ExperimentalTextApi::class)
+    @Composable get() = FontFamily(
+        Font(Res.font.inter, FontWeight.Normal, variationSettings = FontVariation.Settings(FontVariation.weight(400))),
+        Font(Res.font.inter, FontWeight.Medium, variationSettings = FontVariation.Settings(FontVariation.weight(500))),
+        Font(Res.font.inter, FontWeight.SemiBold, variationSettings = FontVariation.Settings(FontVariation.weight(600))),
+        Font(Res.font.inter, FontWeight.Bold, variationSettings = FontVariation.Settings(FontVariation.weight(700))),
+    )
 
+@Composable
 private fun headlines(): Typography {
     val base = Typography()
-    fun TextStyle.body() = copy(fontFamily = InterFamily)
-    fun TextStyle.sporty(weight: FontWeight = FontWeight.ExtraBold) = copy(fontFamily = Display, fontWeight = weight)
+    val inter = InterFamily
+    val display = Display
+    fun TextStyle.body() = copy(fontFamily = inter)
+    fun TextStyle.sporty(weight: FontWeight = FontWeight.ExtraBold) = copy(fontFamily = display, fontWeight = weight)
     return base.copy(
         displayLarge = base.displayLarge.sporty(),
         displayMedium = base.displayMedium.sporty(),
