@@ -256,7 +256,7 @@ fun CalendarScreen(
             val kind = weatherOf(data, day, today)
             Canvas(
                 // The sea of a day off is meant to stay far behind.
-                Modifier.fillMaxSize().graphicsLayer { alpha = when (kind) { Weather.SKY -> 0.15f; Weather.CONFETTI, Weather.CONFETTI_SILVER -> 0.55f; Weather.NIGHT -> 0.3f; else -> 0.3f } },
+                Modifier.fillMaxSize().graphicsLayer { alpha = when (kind) { Weather.SKY -> 0.15f; Weather.CONFETTI, Weather.CONFETTI_SILVER -> 0.55f; Weather.NIGHT -> 0.75f; else -> 0.3f } },
             ) { drawWeather(kind, monthClock.value, wide = true) }
         }
         // Today's session still to do: flames rise from the foot of the screen, under the boxes, up to the leaf.
@@ -276,7 +276,7 @@ fun CalendarScreen(
         }
         // The month reaches the foot of the screen: its weeks share what is left, after
         // margins and the two heading rows. Too little, and it scrolls.
-        val room = maxHeight - (if (isPhone()) 60.dp else 72.dp) - if (landscape) 0.dp else above + 12.dp + 76.dp + 22.dp
+        val room = maxHeight - (if (isPhone()) 60.dp else 72.dp) - if (landscape) PAGE_BAR_HEIGHT else above + 12.dp + 76.dp + 22.dp
         // Each month is fitted to the room by its own number of weeks, so nothing is refitted when one comes to rest.
         val tallFor = { weeks: Int -> (room / weeks - 4.dp).coerceAtLeast(if (landscape) 44.dp else 52.dp) }
 
@@ -344,8 +344,6 @@ fun CalendarScreen(
                     }
                 BlockProgress(data, today, onNewCycle)
                 }
-                // Lying down, the left column has the room: the way to the other places goes there.
-                if (landscape) Hub(onGo, columns = 2, modifier = Modifier.padding(top = 12.dp))
             }
         }, second = {
             // Week and month both float on the background, as leaves, and are not clipped: the leaves run on past the margins.
@@ -481,7 +479,7 @@ fun CalendarScreen(
                                 val side = (maxWidth * 0.70f).coerceAtMost(if (isShort()) 170.dp else if (landscape) 320.dp else 300.dp)
                                 val density = LocalDensity.current
                                 // As tall as the room allows, down to the boxes at the foot, with air above and below.
-                                val leafHeight = (if (landscape) fullHeight - 88.dp else fullHeight - above - 170.dp).coerceAtLeast(side * 1.3f)
+                                val leafHeight = (if (landscape) fullHeight - 88.dp - PAGE_BAR_HEIGHT else fullHeight - above - 170.dp).coerceAtLeast(side * 1.3f)
                                 val sidePx = with(density) { side.toPx() }
                                 HorizontalPager(
                                     pager,
@@ -584,11 +582,10 @@ fun CalendarScreen(
             // Upright, the boxes to the other places are fixed to the foot; this leaves them room at the end.
             if (!landscape) Spacer(Modifier.height(HUB_ROOM))
         })
-        if (!landscape) {
-            Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth(), Alignment.BottomCenter) {
-                val block = data.cycleOn(today)
-                PageBar(Page.HOME, onGo, block?.weeks ?: 0, block?.dayIndex(today) ?: 0, data.todayPending(today))
-            }
+        // The bar of places is at the foot upright and lying down alike, as on every other page.
+        Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth(), Alignment.BottomCenter) {
+            val block = data.cycleOn(today)
+            PageBar(Page.HOME, onGo, block?.weeks ?: 0, block?.dayIndex(today) ?: 0, data.todayPending(today))
         }
     }
 }
@@ -1554,9 +1551,28 @@ private fun DrawScope.drawNight(t: Float) {
             tail, from, 1.4.dp.toPx(), StrokeCap.Round,
         )
     }
-    // The floor.
-    val floor = h * 0.93f
-    drawRect(Brush.verticalGradient(listOf(Color(0xFF1B2638), Color(0xFF0A0F1A)), floor, h), Offset(0f, floor), Size(w, h - floor))
+    // Hills instead of a floor: three ridges one behind the other, the far one palest, each lit along its crest by the moon.
+    val ridges = listOf(
+        Triple(0.82f, Color(0xFF2A3C63), 0.06f),
+        Triple(0.885f, Color(0xFF18264A), 0.06f),
+        Triple(0.95f, Color(0xFF0A1022), 0.04f),
+    )
+    ridges.forEachIndexed { k, (level, tint, amp) ->
+        // Broad, round swells: one big rise and fall across the width, with a small second one to keep it from being a wave.
+        fun ridge(u: Float) = h * (level + amp * (0.8f * sin(tau * (u * (0.55f + 0.2f * k) + 0.31f * k + 0.1f)) + 0.2f * sin(tau * (u * (1.3f + 0.3f * k) + 0.45f * k))))
+        val hill = Path().apply {
+            moveTo(0f, h)
+            for (n in 0..48) lineTo(w * n / 48, ridge(n / 48f))
+            lineTo(w, h)
+            close()
+        }
+        drawPath(hill, Brush.verticalGradient(listOf(tint, Color(0xFF06091A)), h * (level - amp), h))
+        // The moon on the crest: a thin line of light along it.
+        val crest = Path().apply {
+            for (n in 0..48) if (n == 0) moveTo(0f, ridge(0f)) else lineTo(w * n / 48, ridge(n / 48f))
+        }
+        drawPath(crest, Color(0xFFB7CBF5).copy(alpha = 0.5f - 0.12f * k), style = androidx.compose.ui.graphics.drawscope.Stroke(1.2.dp.toPx()))
+    }
 }
 
 /** A finished day: a few scraps of confetti, falling very slowly and turning as they go. */
