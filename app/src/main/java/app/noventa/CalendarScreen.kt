@@ -790,7 +790,7 @@ private fun WeekPage(data: AppData, date: LocalDate, isToday: Boolean, side: Dp,
         .background(colors.surface)
         .background(
             // Done: the day's colour warmed toward bronze at the head, deepening to a dark gold at the foot.
-            if (complete) Brush.verticalGradient(listOf(lerp(color, Color(0xFFD9A021), 0.35f).copy(alpha = 0.34f), color.copy(alpha = 0.10f), Color(0xFF6B4A08).copy(alpha = 0.30f)))
+            if (complete) Brush.verticalGradient(listOf(Color(0xFFD9A021).copy(alpha = 0.32f), Color(0xFFB07A10).copy(alpha = 0.12f), Color(0xFF6B4A08).copy(alpha = 0.30f)))
             else Brush.verticalGradient(listOf(color.copy(alpha = if (ids.isEmpty()) 0f else 0.20f), color.copy(alpha = if (ids.isEmpty()) 0f else 0.08f))),
         )
         .then(
@@ -825,7 +825,13 @@ private fun WeekPage(data: AppData, date: LocalDate, isToday: Boolean, side: Dp,
         // The head of the leaf, with two binding holes.
         Box(
             Modifier.fillMaxWidth().height(if (big) 38.dp else if (roomy) 30.dp else 24.dp)
-                .background(if (complete) lerp(color, Color(0xFFB07A10), 0.45f).copy(alpha = 0.92f) else if (ids.isEmpty()) colors.surfaceVariant else color),
+                .background(
+                    if (complete) (if (golden) Color(0xFFC9962A) else Color(0xFF9A6410))
+                    else if (ids.isEmpty()) colors.surfaceVariant
+                    // A day gone by with nothing done is cooled toward the night of its scene.
+                    else if (past) lerp(color, Color(0xFF3B4A66), 0.4f)
+                    else color,
+                ),
             Alignment.Center,
         ) {
             Text(
@@ -846,7 +852,7 @@ private fun WeekPage(data: AppData, date: LocalDate, isToday: Boolean, side: Dp,
                     val inset = w / 2 + 2.dp.toPx()
                     val box = Size(size.width - 2 * inset, size.height - 2 * inset)
                     drawArc(color.copy(alpha = 0.22f), -90f, 360f, false, Offset(inset, inset), box, style = Stroke(w))
-                    if (fraction > 0f) drawArc(if (complete) Mint else color, -90f, 360f * fraction, false, Offset(inset, inset), box, style = Stroke(w, cap = StrokeCap.Round))
+                    if (fraction > 0f) drawArc(if (complete) Color(0xFFFFC83D) else color, -90f, 360f * fraction, false, Offset(inset, inset), box, style = Stroke(w, cap = StrokeCap.Round))
                 }
             },
             Alignment.Center,
@@ -1369,10 +1375,11 @@ private fun DrawScope.drawSleep(t: Float) {
     for (i in 0 until count) {
         val p = (t / 10f + i / count.toFloat() + 0.07f * noise(i, 9)) % 1f
         val grow = 0.7f + 0.6f * p
-        val half = w * (0.05f + 0.05f * noise(i, 4)) * grow
-        val cx = w * (0.22f + 0.56f * noise(i, 6)) + sin(tau * (p * 1.5f + noise(i, 8))) * 8.dp.toPx()
+        val half = w * (0.034f + 0.03f * noise(i, 4)) * grow
+        // They keep to the margins, left and right in turn, so they never cross the date or the titles.
+        val cx = w * (if (i % 2 == 0) 0.08f + 0.1f * noise(i, 6) else 0.82f + 0.1f * noise(i, 6)) + sin(tau * (p * 1.5f + noise(i, 8))) * 5.dp.toPx()
         val cy = h * (0.9f - 0.8f * p)
-        val a = (sin(PI.toFloat() * p)).coerceAtLeast(0f) * 0.7f
+        val a = (sin(PI.toFloat() * p)).coerceAtLeast(0f) * 0.5f
         val ink = Color(0xFFD6E4FF).copy(alpha = a)
         rotate(-12f + 24f * noise(i, 11), Offset(cx, cy)) {
             val z = Path().apply {
