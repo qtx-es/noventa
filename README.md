@@ -13,206 +13,85 @@ your own.</p>
 <p align="center"><sub>Android 9 and later · works offline · no account, no ads · 11 languages · MIT or Apache-2.0</sub><br>
 <a href="#-install">Install</a> · <a href="#-plans">Plans</a> · <a href="#%EF%B8%8F-your-own-server-optional">Your own server</a> · <a href="https://github.com/qtx-es/noventa/releases/latest">Releases</a></p>
 
-<p align="center"><img src="docs/demo.webp" alt="Noventa in motion: the week as a cover flow, the month, the day, the step-by-step mode with its dial and the hub" width="300"></p>
+<p align="center"><img src="docs/demo.webp" alt="Noventa in motion: the week as a cover flow, the month, a day, a session with its dial, and the places of the app" width="300"></p>
 
-<p align="center"><sub>Use it as a plain log, or switch on the 3D figures: the animations are optional.</sub></p>
+<p align="center"><sub>Follow each set with a 3D figure, or switch the animation off with the <b>3D</b> badge and just log.</sub></p>
 
-<p align="center"><img src="docs/readme-hero.png" alt="Noventa: the step-by-step screen, Home with today's leaf and the progress of a training block" width="760"></p>
+<p align="center"><img src="docs/readme-hero.png" alt="Noventa: a day with its sessions, Home with today's leaf, and the progress of a training block" width="760"></p>
 
 <p align="center"><sub>Independent project, not affiliated with, sponsored or endorsed by BODi (Beachbody). Screenshots use made-up data.</sub></p>
 
-## ✨ New in 3.2
+## 📱 A look inside
 
-A calmer, clearer calendar.
+<div align="center">
 
-- **The week stays put.** The cover flow stops at its first and last day instead of turning to another week, and a
-  short drag is enough to pass a day or two. Week and month swap with a turn, the place you are going to coming in
-  the way a new month does.
-- **A calendar you can read.** The two habit dots sit at the foot of every cell at the same height, the week you are
-  in is framed, and the weather behind the leaves is more visible.
-- **More gold.** Perfect days are gold all through in the month, and so are rest days eaten well and
-  alcohol-free.
-- **Fitted.** The date sits at the far right of the NOVENTA line, and COMPLETED shrinks to fit in every language.
-- **Balanced Lunges** are logged with reps on each side and weight, like the other dumbbell lunges.
+| Home | Month | A day | Go |
+|:-:|:-:|:-:|:-:|
+| <img src="docs/calendar.png" alt="Home: the week as a cover flow, with today's leaf and the bar of places" width="180"> | <img src="docs/month.png" alt="The month, with finished days in gold and silver" width="180"> | <img src="docs/day.png" alt="A day with its sessions" width="180"> | <img src="docs/go.png" alt="Go: one set at a time with a 3D figure" width="180"> |
+| **The dial** | **Plans** | **Body** | **Progress** |
+| <img src="docs/dial.png" alt="The dial sheet for reps and weight" width="180"> | <img src="docs/plans.png" alt="Plans: what is active now, what is coming up and a way to start another" width="180"> | <img src="docs/body.png" alt="Weight and body measurements, with a chart and a list by month" width="180"> | <img src="docs/progress.png" alt="Progress of a training block" width="180"> |
 
-## New in 3.1
-
-Weather on every leaf, a smoother week, and the focus screen in every language.
-
-- **Quiet weather on the leaves.** Days off get slow clouds and swaying beams of light; days outside any round, a
-  street lamp in the rain. A finished day lets slow confetti fall, a missed one fine rain, days to come a few embers,
-  and today a slow fall of burning flecks. The weather of the day in the middle shows faintly behind the whole page,
-  under the status and navigation bars, and crossfades as the leaves turn.
-- **A smoother week.** Pull past the first or last day and the next week's leaves slide in over the current one,
-  carrying on into place as the old ones leave. A flick glides with the speed of the finger and always settles on a
-  leaf. Drag up or down, either way, to swap between the week and the month.
-- **Gold for good days.** A day eaten well and alcohol-free gets a soft gold lustre over the whole leaf and a
-  highlight that glides across every few seconds, in the month too.
-- **A tidier Home.** NOVENTA large at the top, the week next to the block progress, translucent boxes at the foot,
-  and the month spaced evenly between the progress bar and the boxes. Tapping NOVENTA goes back to today, and from
-  another week today's leaf runs in through the cover flow.
-- **A lower dial.** The sheet with the wheel shows only its upper half, down to the edge of the screen with no empty
-  strip, a shorter card with a soft shadow. The opening animation before a session is gone: it goes straight to the
-  first exercise.
-- **Every language, fitted.** The 23 texts of the focus screen (the dial, "less / more next time", the totals, last
-  session…) were only in English and Spanish and are now translated into Catalan, German, French, Hindi, Italian,
-  Korean, Portuguese, Russian and Chinese. Button names, pills and the boxes on Home shrink to fit rather than
-  being cut with "…" or pushed out of shape, and a few long names are shorter.
-
-## ✨ New in 3.0
-
-A new look, built around one screen.
-
-- **Home is the hub.** The bottom bar is gone. Home holds the week as a cover flow of tall leaves, one per day, and
-  four boxes at the foot (Body, Progress, Plans, Settings). Every page has a "‹ Home" line, and the back gesture
-  returns there too.
-- **Each leaf carries the whole day:** the sessions with their progress and the food and alcohol notes, seen the same
-  on the side leaves as in the middle. Today's leaf breathes, lets its exercises drift past and says **BRING IT!**
-  in silver. A finished day gets a thin gold edge and a gold **COMPLETED**.
-- **Drag the leaves down for the month**, which turns like a cover flow too; drag it sideways for the next or
-  previous month. The week you are in is framed, and perfect days, and rest days eaten well and alcohol-free, are gold.
-- **A round done button** on each workout card, and a long press to take a session off the day.
-- **Streaks live in Progress**, three tiles of the same height.
-- **Dark only.** The light theme is gone.
-- **A new icon:** the 90 glows on a dark tile inside a ring of thirteen weeks closed by the dumbbell, with a
-  one-colour version for themed icons.
-- **A single start button** on each session leads into the focus screen, with the short opening for a session
-  that has nothing done yet.
-
-## ✨ New in 2.3
-
-- **A short opening for live sessions.** When you start a workout and nothing has been done yet, the figure
-  crosses its fists into an X while the camera comes round to face it, and "Do your best and forget the rest"
-  lands word by word. Tap anywhere or Skip to go straight to the first exercise.
-
-## ✨ New in 2.2
-
-- **X2 P.A.P. Lower and P.A.P. Upper** are now logged set by set from the videos and drawn in 3D: the step-ups onto
-  a box, Tony's Triangle, the side bridge leg lift, the split squat jump, the plank on the ball, the towel
-  pull-up, the Roller Angel and the rest. Only Plyocide, Recovery + Mobility and Yoga are left to tick off.
-- **Chairs and boxes** are drawn with a flat seat and a plain box instead of rails.
-
-## ✨ New in 2.1
-
-- **X2 Ab Ripper**, with its eleven exercises logged by reps and drawn in 3D: Scissor Twist, Row Your Boat,
-  Superman Banana X, Oblique Roll Crunch, Roll V Hold, Abrinome, Gate Bridge Lift, Phelon Twist, Scissor Clapper,
-  Tornado and Balance Bike Crunch. It sits in the P90X2 plan after Total Body, Chest + Back + Balance, Shoulders + Arms
-  and Base + Back.
-- **Better figures in X2 Balance + Power:** the 1-Leg Plyo Squat Reach and the 4-Direction 1-Leg Squat Hop have
-  their knees the right way round, and the hops go the four ways.
-
-## ✨ New in 2.0
-
-- **P90X2:** the thirteen-week plan (Foundation, Strength, Performance and a recovery week) and all its sessions,
-  from X2 Core to V Sculpt, written down set by set as on the worksheets.
-- **Over 240 animated exercises:** every one of the P90X2 sessions logged set by set is drawn too, with the
-  balance work, the ball, the boxes, the towel and the bands.
-- P.A.P. Lower, P.A.P. Upper, Yoga and Recovery + Mobility are in the plan to tick off.
-
-<p align="center"><img src="docs/x2.png" alt="Step by step with the 1-Leg Plyo Squat Reach from P90X2" width="250"></p>
-
-## ✨ New in 1.6
-
-- **Notes for next time:** an up or down arrow beside the reps and the weight. Next session the figure you chose
-  carries it, and in step by step a line above the figure says *go all out* or *take it easy*. It fades once you
-  go past last time.
-- **A green check** beside every exercise written down; tap the chosen figure again to take the set back.
-- **A volume chart** (reps times weight) for each exercise, in the app and on the web page.
-
-<p align="center"><img src="docs/track.png" alt="Only track, with arrows beside Reps and Weight and a green check on a finished exercise" width="250">&nbsp;
-<img src="docs/hint.png" alt="Step by step with the line “Go all out on the reps” above the figure" width="250"></p>
-
-## ✨ New in 1.5
-
-- **Phone and tablet, upright or lying down:** every screen has its own layout for each.
-- **Only track:** a whole session on one page, every exercise in sight and nothing moving.
-- **Streaks** for training, food and alcohol-free days, and a **body score** from your height and measurements.
-- **A settings tab**, renaming of training blocks, taking a session off a day, and a new icon.
-
-<p align="center"><img src="docs/tablet.png" alt="The calendar on a tablet lying down" width="760"></p>
-
-## 🎬 Step by step
-
-<p align="center"><img src="docs/live.webp" alt="Three animated figures: a push-up, an In &amp; Out curl and a lunge with the back foot on a chair" width="760"></p>
-
-Press **Step by step** on a session and follow it one set at a time, with your
-reps and weight right under the movement.
-
-- **Over 250 exercises** of the sessions logged set by set are drawn and animated,
-  with the working muscles in the colour of the session.
-- **Variants look different:** the width of the hands on push-ups and pull-ups,
-  the grip, curls *in* and *out*, toes turned in or out on calf raises.
-- It opens where you left off, and finishing ticks the session.
-- **The order of the worksheets:** swapped pairs, trios done twice, legs between
-  pull-ups, optional sets, holds in seconds and both sides of one-sided moves.
-
-The figures are drawn by the app itself: there are no videos or pictures from the
-program.
-
-**New in 1.4:** the figures are now **in 3D**, with the camera going round them so
-you can see how the body, arms and hands are placed, on a light or a dark screen, and every one has been checked
-against the workouts. Reps and weight are **picked with a tap**, each on its own row,
-and you can work in **kg and km or lb and miles**.
-
-<p align="center"><img src="docs/live-screens.png" alt="The step by step screen on three exercises: lunges, chin-ups and calf-raise squats" width="760"></p>
-
-## 📱 Screens
-
-<p align="center">
-<img src="docs/cardio.png" alt="Logging a cardio session: activity, minutes and distance" width="250">&nbsp;
-<img src="docs/body.png" alt="Weight and body measurements" width="250">&nbsp;
-<img src="docs/plan.png" alt="Editing a plan of your own" width="250">
-</p>
+</div>
 
 ## ✨ Features
 
 ### 🗓️ Home and calendar
 
-- Pick a plan and the Monday it starts: every day already knows what is due.
-- Keep several training blocks, past and future; each keeps its own log.
-- Each kind of session has its colour, with a tick once done and two dots for
-  food and alcohol.
-- Trained something that was not scheduled? Add it to the day, or take off what
-  you will not do.
-- Every day is a leaf with its sessions; the month is one drag down, and a finished day turns gold.
+- **Home is the hub.** The week is a cover flow of tall leaves, one per day, each with its sessions, their progress
+  and the food and alcohol notes. Today's leaf glows and says **BRING IT!**; with one session left it takes you
+  straight into it.
+- **Drag down for the month.** Finished days are **gold** when you ate well and went alcohol-free and **silver**
+  with a green ring when you did not; rest days are a calm sea at sunset, missed days sleep, and days outside any
+  round are a closed gym at night.
+- **A bar to move between places.** Body, Progress, Home, Plans and Settings are always one tap away. Home sits in
+  the middle as a raised emblem ringed with the weeks of the block, and breathes like an ember while a session is
+  still to do today.
+- Pick a plan and the Monday it starts: every day already knows what is due. Keep several training blocks, past and
+  future, each with its own log.
+- Trained something that was not scheduled? Add it to the day, or take off what you will not do.
 
 ### 🔁 Logging
 
-- **Step by step**, with every movement animated, or **Only track**: the whole
-  session on one page, to just write it down.
-- Reps and weight are picked from a strip of numbers that opens at last session's,
-  and one tap repeats the whole set. Any other number can be typed.
-- **Metric or US units:** kg, km and metres, or lb, miles and yards, everywhere.
-  The log is kept in metric, so changing units rewrites nothing.
-- Exercise lists follow the P90X and P90X2 worksheets, **in the order they are done**:
-  swapped pairs, trios done twice, legs between pull-ups. Optional sets do not
-  count against you.
-- Times are logged in seconds, and one-sided exercises right and left.
-- **Cardio** sessions take the activity (rowing, running, cycling, elliptical,
-  swimming, walking or other), minutes and distance.
+- **Go** leads a session one set at a time: the movement in 3D, your reps and weight right under it, a dial to spin
+  them, and a bar you hold to mark the set done. Over 250 exercises are drawn and animated by the app, with the
+  working muscles in the colour of the session. There are no videos or pictures from the program.
+- **The animation is optional.** The **3D** badge turns the figures off, and the choice is remembered.
+- **Notes for next time:** *less* or *more* beside the reps and the weight. Next session the figure carries it.
+- Reps and weight are picked from a strip of numbers that opens at last session's, and one tap repeats the set.
+  Any other number can be typed.
+- **Metric or US units:** kg, km and metres, or lb, miles and yards, everywhere. The log is kept in metric, so
+  changing units rewrites nothing.
+- Exercise lists follow the P90X and P90X2 worksheets **in the order they are done**: swapped pairs, trios done
+  twice, legs between pull-ups. Optional sets do not count against you. Times are logged in seconds, and
+  one-sided exercises right and left.
+- **Cardio** sessions take the activity (rowing, running, cycling, elliptical, swimming, walking or other),
+  minutes and distance.
 
 ### ⚖️ Body and habits
 
-- Weight, fat, muscle and water, on any date. All optional.
+- Weight, fat, muscle and water, on any date, all optional, with a chart you can set to 12 weeks, a year or
+  everything, and the entries by month with how far the weight moved each time.
 - A photo with any entry, kept in the app's private storage.
-- A score out of ten from your height, sex and measurements. A rough guide from
-  general adult ranges, not medical advice.
+- A score out of ten from your height, sex and measurements. A rough guide from general adult ranges, not medical
+  advice.
 - Two questions a day: did you eat well, and was it alcohol-free?
 
 ### 📈 Progress
 
 - One training block, 12 weeks, a year or the whole log.
-- Share of the plan done, sessions, reps and weight per exercise.
+- Share of the plan done, sessions, reps and weight per exercise, with a volume chart.
 - Cardio minutes, and distance for each activity.
-- Body measurements, habit streaks and a week-by-week table.
+- Body measurements, streaks for training, eating well and no alcohol, and a week-by-week table.
 
 ### 🔔 And also
 
-- **Quiet reminders:** silent notifications at the hours you choose, only on
-  training days and only while the session is not done.
-- **Dark by design**, with streaks for training, eating well and no alcohol in Progress.
+- **Quiet reminders:** silent notifications at the hours you choose, only on training days and only while the
+  session is not done.
+- **Dark by design**, with a background of its own for every place.
 - **Phone or tablet**, upright or lying down.
 - **No server, no account, no ads.** Everything works offline.
+
+<p align="center"><img src="docs/tablet.png" alt="Home on a tablet lying down" width="760"></p>
 
 ## 📋 Plans
 
@@ -222,6 +101,10 @@ and you can work in **kg and km or lb and miles**.
 | **P90X Lean** | 13 weeks | More Cardio X and core, less heavy lifting |
 | **P90X Doubles** | 13 weeks | Classic, plus Cardio X in the morning from week 5 |
 | **P90X2** | 13 weeks | Foundation, Strength and Performance, each followed by a recovery week as in the Classic plan |
+
+The **Plans** page puts what is running first: *Active now* with the week and how far along it is, then *Coming up*,
+and *Finished* at the end. **Start a plan** opens a row of plans to swipe through, the one in the middle being the
+one created, and the date proposed is the Monday after your last block.
 
 **Make your own** by copying any of them. A plan is a few *types of week* (A, B,
 C…) and the order they are done in, so changing week A changes every week that
