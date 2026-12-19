@@ -3,6 +3,7 @@ package app.noventa
 import androidx.compose.ui.unit.Dp
 import app.noventa.res.*
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.gestures.Orientation
@@ -21,7 +22,6 @@ import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.animateFloatAsState
-import android.provider.Settings
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.infiniteRepeatable
@@ -67,9 +67,6 @@ import kotlin.math.roundToInt
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.ui.platform.LocalConfiguration
-import java.time.format.TextStyle
-import androidx.compose.ui.platform.LocalContext
 import org.jetbrains.compose.resources.stringResource
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -646,7 +643,6 @@ private fun DayCell(data: AppData, date: LocalDate, isToday: Boolean, tall: Dp, 
     val ids = data.workoutsOn(date)
     val day = data.day(date)
     val done = day.done
-    val context = LocalContext.current
     val vocab = LocalNames.current
     val colors = MaterialTheme.colorScheme
     val color = mainWorkout(ids)?.let(::workoutColor) ?: colors.outline
@@ -692,7 +688,7 @@ private fun DayCell(data: AppData, date: LocalDate, isToday: Boolean, tall: Dp, 
     val short = tall < 62.dp
     // Under this, the two dots go down the corner instead of taking a line.
     val tight = tall < 78.dp
-    val roomy = tall >= 96.dp && LocalConfiguration.current.smallestScreenWidthDp >= 600
+    val roomy = tall >= 96.dp && LocalWindowInfo.current.containerSize.let { minOf(it.width, it.height) } / LocalDensity.current.density >= 600
     val text = colors.onSurface
     val size = if (roomy) 13.sp else if (tight) 9.5.sp else 11.sp
     val head = if (roomy) 14.dp else if (tight) 7.dp else 9.dp
@@ -758,7 +754,6 @@ private fun HabitLegend() {
 private fun WeekPage(data: AppData, date: LocalDate, isToday: Boolean, side: Dp, height: Dp, onGo: () -> Unit, onClick: () -> Unit) {
     val ids = data.workoutsOn(date)
     val day = data.day(date)
-    val context = LocalContext.current
     val vocab = LocalNames.current
     val colors = MaterialTheme.colorScheme
     val color = mainWorkout(ids)?.let(::workoutColor) ?: colors.outline
@@ -964,7 +959,7 @@ private fun WeekPage(data: AppData, date: LocalDate, isToday: Boolean, side: Dp,
         // A finished day says so at the foot, where today's way in would be.
         if (complete) GoldBanner(stringResource(Res.string.completed).upper(), golden, Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 16.dp))
         // Today: the exercises of all its sessions, mixed, drifting past between what is to do and the way in.
-        if (isToday && ids.isNotEmpty()) ExerciseDrift(ids, context)
+        if (isToday && ids.isNotEmpty()) ExerciseDrift(ids)
         // Today's way in, on the leaf itself: just silver lettering, no button.
         if (beating && roomy) {
             Spacer(Modifier.height(8.dp))
@@ -1091,7 +1086,7 @@ private fun GoldBanner(text: String, gold: Boolean, modifier: Modifier = Modifie
 /** The angle, 0 to 360 and round again, of the glint on the gold edge of a finished day. */
 @Composable
 private fun rememberSpin(active: Boolean): State<Float> {
-    if (!active || LocalContext.current.let { Settings.Global.getFloat(it.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f }) {
+    if (!active || animationsOff()) {
         return remember { mutableFloatStateOf(0f) }
     }
     return rememberInfiniteTransition(label = "glint").animateFloat(
@@ -1108,7 +1103,7 @@ private val SilverGlint = Color(0xFFF2F5FA)
 
 @Composable
 private fun rememberBreath(active: Boolean): State<Float> {
-    if (!active || LocalContext.current.let { Settings.Global.getFloat(it.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f }) {
+    if (!active || animationsOff()) {
         return remember { mutableFloatStateOf(0f) }
     }
     val phase = rememberInfiniteTransition(label = "breath").animateFloat(
@@ -1160,7 +1155,7 @@ internal fun ExerciseTile(name: String, color: Color, label: String) {
  * drifts by itself. It does not take touches, so a swipe over it still turns the leaves.
  */
 @Composable
-private fun ExerciseDrift(ids: List<String>, context: android.content.Context) {
+private fun ExerciseDrift(ids: List<String>) {
     val vocab = LocalNames.current
     val mixed = remember(ids) {
         val lists = ids.mapNotNull { WORKOUTS[it] }.map { w -> w.exercises.map { it.name to workoutColor(w.id) } }
@@ -1170,7 +1165,7 @@ private fun ExerciseDrift(ids: List<String>, context: android.content.Context) {
     }
     if (mixed.isEmpty()) return
     val state = rememberLazyListState()
-    val still = LocalContext.current.let { Settings.Global.getFloat(it.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f }
+    val still = animationsOff()
     val speed = with(LocalDensity.current) { 26.dp.toPx() }
     LaunchedEffect(mixed, still) {
         if (still) return@LaunchedEffect
@@ -1217,7 +1212,7 @@ private fun HabitNote(text: String, good: Boolean) {
 /** Seconds into a twenty-second loop; every motion below repeats a whole number of times in it. */
 @Composable
 private fun rememberClock(active: Boolean): State<Float> {
-    if (!active || LocalContext.current.let { Settings.Global.getFloat(it.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f }) {
+    if (!active || animationsOff()) {
         return remember { mutableFloatStateOf(0f) }
     }
     return rememberInfiniteTransition(label = "clock").animateFloat(

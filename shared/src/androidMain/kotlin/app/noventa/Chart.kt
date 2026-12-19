@@ -48,7 +48,7 @@ private fun seriesColors(): List<Color> =
     if (LocalDark.current) listOf(Color(0xFFE76624), Color(0xFF338CED))
     else listOf(Color(0xFFEB6834), Color(0xFF2A78D6))
 
-fun formatNumber(value: Double?): String =
+actual fun formatNumber(value: Double?): String =
     if (value == null) "—" else NumberFormat.getInstance(textLocale).apply { maximumFractionDigits = 1 }.format(value)
 
 /**

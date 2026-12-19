@@ -22,3 +22,49 @@ expect fun String.capitalized(): String
 
 /** Upper case in the language of the texts. */
 expect fun String.upper(): String
+
+/** Milliseconds from a clock that only goes forward. */
+expect fun elapsedMillis(): Long
+
+/** The moment the figure of the encouragement scene started moving. */
+internal var introStart = 0L
+
+/** A number with at most one decimal, written the way the language of the texts does. */
+expect fun formatNumber(value: Double?): String
+
+/** Whether this platform can show notifications at set times. */
+expect val remindersAvailable: Boolean
+
+@androidx.compose.runtime.Composable
+expect fun ReminderDialog(onDismiss: () -> Unit)
+
+/** The 3D figure of an exercise, or nothing if it has no scene. */
+@androidx.compose.runtime.Composable
+internal expect fun ExerciseFigure3D(exercise: String, color: androidx.compose.ui.graphics.Color, modifier: androidx.compose.ui.Modifier = androidx.compose.ui.Modifier, turnable: Boolean = true)
+
+/** True when the user has turned animations off in the system. */
+@androidx.compose.runtime.Composable
+expect fun animationsOff(): Boolean
+
+/** Keeps the screen on while this is shown. */
+@androidx.compose.runtime.Composable
+expect fun KeepScreenOn()
+
+/** Calls [onBack] when the user goes back (the system gesture or key). */
+@androidx.compose.runtime.Composable
+expect fun BackHandler(enabled: Boolean = true, onBack: () -> Unit)
+
+/** Small settings kept between runs. */
+interface Prefs {
+    fun getBoolean(key: String, default: Boolean): Boolean
+    fun putBoolean(key: String, value: Boolean)
+}
+
+@androidx.compose.runtime.Composable
+expect fun rememberPrefs(name: String): Prefs
+
+/** A square picture from its pixels, as 0xAARRGGBB. */
+expect fun imageOfPixels(pixels: IntArray, side: Int): androidx.compose.ui.graphics.ImageBitmap
+
+/** Whether a blurred copy of what is behind a panel can be drawn. */
+expect val blurSupported: Boolean

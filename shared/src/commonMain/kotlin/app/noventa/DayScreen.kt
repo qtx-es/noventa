@@ -6,9 +6,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.material3.AlertDialog
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.ui.platform.LocalContext
 import org.jetbrains.compose.resources.stringResource
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -45,7 +43,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.dp
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -83,11 +80,7 @@ import androidx.compose.ui.unit.sp
 @Composable
 fun DayScreen(model: TrackViewModel, date: LocalDate, onBack: () -> Unit, start: String? = null) {
     // The phone usually sits next to the video while training.
-    val view = LocalView.current
-    DisposableEffect(view) {
-        view.keepScreenOn = true
-        onDispose { view.keepScreenOn = false }
-    }
+    KeepScreenOn()
 
     val data = model.data
     val ids = data.workoutsOn(date)
@@ -284,7 +277,7 @@ private fun DoneButton(done: Boolean, label: String, onToggle: () -> Unit) {
 
 @Composable
 private fun WorkoutCard(model: TrackViewModel, date: LocalDate, workout: Workout, drift: Float, onTrack: () -> Unit) {
-    val context = LocalContext.current
+    val still = animationsOff()
     val vocab = LocalNames.current
     val data = model.data
     val done = workout.id in data.day(date).done
@@ -354,7 +347,6 @@ private fun WorkoutCard(model: TrackViewModel, date: LocalDate, workout: Workout
                 // It goes round without end: a long run of repeats, started in the middle so it can go either way.
                 val loop = names.size * 1000
                 val state = androidx.compose.foundation.lazy.rememberLazyListState(initialFirstVisibleItemIndex = loop)
-                val still = android.provider.Settings.Global.getFloat(context.contentResolver, android.provider.Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f
                 val speed = with(androidx.compose.ui.platform.LocalDensity.current) { 26.dp.toPx() }
                 LaunchedEffect(names, still, drift) {
                     if (still) return@LaunchedEffect
@@ -458,7 +450,6 @@ fun SetRow(model: TrackViewModel, date: LocalDate, key: String, exercise: Exerci
 
 @Composable
 private fun AddWorkout(exclude: List<String>, onAdd: (Workout) -> Unit) {
-    val context = LocalContext.current
     val vocab = LocalNames.current
     var open by remember { mutableStateOf(false) }
     OutlinedButton(onClick = { open = true }, Modifier.fillMaxWidth()) { Text(stringResource(Res.string.add_workout)) }

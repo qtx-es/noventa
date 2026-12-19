@@ -33,7 +33,7 @@ private class Orbit {
 }
 
 @Composable
-internal fun ExerciseFigure3D(exercise: String, color: Color, modifier: Modifier = Modifier, turnable: Boolean = true) {
+internal actual fun ExerciseFigure3D(exercise: String, color: Color, modifier: Modifier, turnable: Boolean) {
     val scene = SCENES[exercise] ?: return
     val orbit = remember(exercise) { Orbit() }
     // The picture is transparent where there is nothing: the air, and the floor between its lines.
@@ -111,7 +111,7 @@ private class Painter(val view: TextureView, val scene: Scene, val work: Color, 
             GLES30.glUniform3f(at("target"), scene.target.x, scene.target.y, scene.target.z)
             GLES30.glUniform1f(at("height"), scene.height)
             GLES30.glUniform1f(at("zoom"), scene.zoom)
-            val start = SystemClock.elapsedRealtime()
+            val start = elapsedMillis()
             if (scene.shot != null) introStart = start
             var frames = 0
             var since = start
@@ -341,6 +341,3 @@ void main() {
 }
 """
 
-/** When the picture of a scene that moves its own camera began, so that whatever goes over it keeps time with it. */
-@Volatile
-internal var introStart = 0L

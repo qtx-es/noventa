@@ -1,6 +1,7 @@
 package app.noventa
 
 import kotlinx.datetime.number
+import androidx.compose.ui.graphics.toComposeImageBitmap
 
 private fun browserLanguage(): String = js("navigator.language || ''")
 
@@ -39,3 +40,55 @@ actual suspend fun httpRequest(method: String, url: String, token: String?, body
     throw ServerError(0, "The web version does not sync yet")
 
 actual fun deviceName(): String = "Web"
+
+private fun now(): Double = js("performance.now()")
+
+actual fun elapsedMillis(): Long = now().toLong()
+
+actual val remindersAvailable: Boolean = false
+
+@androidx.compose.runtime.Composable
+actual fun ReminderDialog(onDismiss: () -> Unit) = onDismiss()
+
+private fun intlNumber(value: Double): String = js("new Intl.NumberFormat(undefined, { maximumFractionDigits: 1 }).format(value)")
+
+actual fun formatNumber(value: Double?): String = if (value == null) "—" else intlNumber(value)
+
+private fun reducedMotion(): Boolean = js("window.matchMedia('(prefers-reduced-motion: reduce)').matches")
+
+@androidx.compose.runtime.Composable
+actual fun animationsOff(): Boolean = reducedMotion()
+
+@androidx.compose.runtime.Composable
+actual fun KeepScreenOn() {}
+
+@androidx.compose.runtime.Composable
+actual fun BackHandler(enabled: Boolean, onBack: () -> Unit) {}
+
+private fun storageGet(key: String): String? = js("window.localStorage.getItem(key)")
+private fun storageSet(key: String, value: String) { js("window.localStorage.setItem(key, value)") }
+
+@androidx.compose.runtime.Composable
+actual fun rememberPrefs(name: String): Prefs = androidx.compose.runtime.remember(name) {
+    object : Prefs {
+        override fun getBoolean(key: String, default: Boolean) = storageGet("$name.$key")?.let { it == "true" } ?: default
+        override fun putBoolean(key: String, value: Boolean) = storageSet("$name.$key", value.toString())
+    }
+}
+
+actual fun imageOfPixels(pixels: IntArray, side: Int): androidx.compose.ui.graphics.ImageBitmap {
+    val bitmap = org.jetbrains.skia.Bitmap()
+    bitmap.allocPixels(org.jetbrains.skia.ImageInfo.makeN32(side, side, org.jetbrains.skia.ColorAlphaType.PREMUL))
+    val bytes = ByteArray(pixels.size * 4)
+    pixels.forEachIndexed { i, argb ->
+        // N32 is blue, green, red, alpha in memory.
+        bytes[i * 4] = argb.toByte()
+        bytes[i * 4 + 1] = (argb shr 8).toByte()
+        bytes[i * 4 + 2] = (argb shr 16).toByte()
+        bytes[i * 4 + 3] = (argb shr 24).toByte()
+    }
+    bitmap.installPixels(bytes)
+    return org.jetbrains.skia.Image.makeFromBitmap(bitmap).toComposeImageBitmap()
+}
+
+actual val blurSupported: Boolean = true

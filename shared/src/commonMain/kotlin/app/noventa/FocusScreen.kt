@@ -1,6 +1,5 @@
 package app.noventa
 
-import androidx.activity.compose.BackHandler
 import app.noventa.res.*
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
@@ -87,7 +86,6 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.layout
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -121,14 +119,11 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.layer.drawLayer
 
 internal val Amber = Color(0xFFFFA23A)
-internal val Lime = Color(0xFF9BF05A)
-internal val Mint = Color(0xFF2EDC6E)
 
 /** One figure of a set that can be changed. */
 private enum class Field { RIGHT, LEFT, WEIGHT }
@@ -190,10 +185,9 @@ private val NOISE: androidx.compose.ui.graphics.ShaderBrush by lazy {
     val side = 96
     val random = Random(7)
     val pixels = IntArray(side * side) { val g = random.nextInt(256); (0xFF shl 24) or (g shl 16) or (g shl 8) or g }
-    val bitmap = android.graphics.Bitmap.createBitmap(pixels, side, side, android.graphics.Bitmap.Config.ARGB_8888)
     androidx.compose.ui.graphics.ShaderBrush(
         androidx.compose.ui.graphics.ImageShader(
-            bitmap.asImageBitmap(), androidx.compose.ui.graphics.TileMode.Repeated, androidx.compose.ui.graphics.TileMode.Repeated,
+            imageOfPixels(pixels, side), androidx.compose.ui.graphics.TileMode.Repeated, androidx.compose.ui.graphics.TileMode.Repeated,
         ),
     )
 }
@@ -204,13 +198,12 @@ private val NOISE: androidx.compose.ui.graphics.ShaderBrush by lazy {
  */
 @Composable
 fun FocusScreen(model: TrackViewModel, date: LocalDate, workout: Workout, onClose: () -> Unit) {
-    val context = LocalContext.current
     val vocab = LocalNames.current
     val steps = workout.steps
     val color = workoutColor(workout.id)
     fun filled(i: Int) = model.data.entry(date, setKey(workout, steps[i].exercise, steps[i].round)).isDone
     // The figure moving inside the ring, on or off for every set.
-    val prefs = remember { context.getSharedPreferences("ui", android.content.Context.MODE_PRIVATE) }
+    val prefs = rememberPrefs("ui")
     var animated by remember { mutableStateOf(prefs.getBoolean("focus_anim", true)) }
     var start by rememberSaveable(date.toString(), workout.id) {
         mutableIntStateOf(steps.indices.firstOrNull { !filled(it) } ?: 0)
@@ -303,7 +296,7 @@ fun FocusScreen(model: TrackViewModel, date: LocalDate, workout: Workout, onClos
                     glow = { glow.value },
                     register = { saver.run = it },
                     animated = animated,
-                    onAnimated = { animated = it; prefs.edit().putBoolean("focus_anim", it).apply() },
+                    onAnimated = { animated = it; prefs.putBoolean("focus_anim", it) },
                 )
             }
         }
@@ -465,7 +458,6 @@ private fun StepPage(
     animated: Boolean,
     onAnimated: (Boolean) -> Unit,
 ) {
-    val context = LocalContext.current
     val vocab = LocalNames.current
     val (exercise, round) = step
     val key = setKey(workout, exercise, round)
@@ -910,7 +902,6 @@ private fun DialSheet(
     val before = last(field)?.let(::parseNumber)
     val delta = if (now != null && before != null) now - before else null
     val container = colors.surfaceContainerHigh
-    val context = LocalContext.current
     val vocab = LocalNames.current
     val rightName = stringResource(Res.string.side_right)
     val leftName = stringResource(Res.string.side_left)
@@ -1080,7 +1071,7 @@ private fun DialSheet(
                     // a base of the screen's own colour hides it first.
                     if (behind != null) drawRect(ground)
                     if (behind != null) {
-                        frosted.renderEffect = if (android.os.Build.VERSION.SDK_INT >= 31) {
+                        frosted.renderEffect = if (blurSupported) {
                             androidx.compose.ui.graphics.BlurEffect(48f, 48f, androidx.compose.ui.graphics.TileMode.Clamp)
                         } else null
                         frosted.record(androidx.compose.ui.unit.IntSize(size.width.toInt(), size.height.toInt())) {

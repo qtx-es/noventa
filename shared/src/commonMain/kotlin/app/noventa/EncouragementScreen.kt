@@ -111,7 +111,7 @@ internal fun Encouragement(color: Color, onDone: () -> Unit) {
             withFrameNanos { }
             // The clock is the picture's own, which starts a moment after this does.
             val began = introStart
-            t = if (began == 0L) 0f else (android.os.SystemClock.elapsedRealtime() - began) / 1000f
+            t = if (began == 0L) 0f else (elapsedMillis() - began) / 1000f
         }
         onDone()
     }

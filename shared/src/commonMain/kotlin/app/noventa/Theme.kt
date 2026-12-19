@@ -38,6 +38,8 @@ import androidx.compose.ui.unit.sp
 
 /** The app is dark only; charts read this to pick their colours. */
 internal val Red = Color(0xFFFF4B2B)
+internal val Lime = Color(0xFF9BF05A)
+internal val Mint = Color(0xFF2EDC6E)
 internal val Ember = Color(0xFFFF8F3D)
 
 val LocalDark = staticCompositionLocalOf { true }

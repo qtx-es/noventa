@@ -1,6 +1,5 @@
 package app.noventa
 
-import androidx.activity.compose.BackHandler
 import app.noventa.res.*
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -30,14 +29,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.unit.dp
 
 /** A whole session to write down, every exercise in sight and nothing moving. */
 @Composable
 fun TrackScreen(model: TrackViewModel, date: LocalDate, workout: Workout, onClose: () -> Unit) {
-    val context = LocalContext.current
     val vocab = LocalNames.current
     val color = workoutColor(workout.id)
     val cardio = workout.id in CARDIO

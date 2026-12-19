@@ -13,7 +13,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.unit.dp
 
@@ -21,7 +20,6 @@ import androidx.compose.ui.unit.dp
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun CardioRows(model: TrackViewModel, date: LocalDate, workout: Workout) {
-    val context = LocalContext.current
     val vocab = LocalNames.current
     val data = model.data
     val activity = data.activityFor(date, workout.id)

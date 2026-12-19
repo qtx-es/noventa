@@ -29,7 +29,7 @@ import androidx.core.app.NotificationManagerCompat
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun ReminderDialog(onDismiss: () -> Unit) {
+actual fun ReminderDialog(onDismiss: () -> Unit) {
     val context = LocalContext.current
     val settings = remember { ReminderSettings(context) }
     var enabled by remember { mutableStateOf(settings.enabled) }

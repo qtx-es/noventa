@@ -35,12 +35,13 @@ private fun bytesOf(values: FloatArray): ByteArray {
 
 /** The figures in three dimensions, in the browser: the shader of the app, drawn by Skia. */
 @Composable
-internal fun ExerciseFigure3D(exercise: String, color: Color, modifier: Modifier = Modifier, turnable: Boolean = true) {
+internal actual fun ExerciseFigure3D(exercise: String, color: Color, modifier: Modifier, turnable: Boolean) {
     val scene = SCENES[exercise] ?: return
     val ground = MaterialTheme.colorScheme.background
     var seconds by remember(exercise) { mutableFloatStateOf(0f) }
     var turned by remember(exercise) { mutableFloatStateOf(0f) }
     LaunchedEffect(exercise) {
+        if (scene.shot != null) introStart = elapsedMillis()
         var first = -1L
         while (true) {
             androidx.compose.runtime.withFrameNanos { now ->
