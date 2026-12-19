@@ -21,7 +21,6 @@
     <string name="before_after">Antes e depois</string>
     <string name="block_week">%1$s · semana %2$d de %3$d</string>
     <string name="body_empty">Ainda não há registos. Adicione o primeiro para começar o histórico.</string>
-    <string name="body_title">PESO E MEDIDAS</string>
     <string name="bring_server">Trazer os do servidor para este telemóvel</string>
     <string name="cancel">Cancelar</string>
     <string name="cannot_undo">Não é possível anular.</string>

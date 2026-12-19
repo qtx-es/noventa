@@ -21,7 +21,6 @@
     <string name="before_after">До и после</string>
     <string name="block_week">%1$s · неделя %2$d из %3$d</string>
     <string name="body_empty">Записей пока нет. Добавьте первую, чтобы начать историю.</string>
-    <string name="body_title">ВЕС И ЗАМЕРЫ</string>
     <string name="bring_server">Загрузить данные сервера на телефон</string>
     <string name="cancel">Отмена</string>
     <string name="cannot_undo">Это нельзя отменить.</string>

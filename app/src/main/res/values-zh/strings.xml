@@ -21,7 +21,6 @@
     <string name="before_after">前后对比</string>
     <string name="block_week">%1$s · 第 %2$d 周，共 %3$d 周</string>
     <string name="body_empty">还没有记录。添加第一条，开始记录历史。</string>
-    <string name="body_title">体重与身体数据</string>
     <string name="bring_server">将服务器数据取到本机</string>
     <string name="cancel">取消</string>
     <string name="cannot_undo">此操作无法撤销。</string>

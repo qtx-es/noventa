@@ -21,7 +21,6 @@
     <string name="before_after">Avant et après</string>
     <string name="block_week">%1$s · semaine %2$d sur %3$d</string>
     <string name="body_empty">Aucune entrée. Ajoute la première pour commencer ton historique.</string>
-    <string name="body_title">POIDS ET MESURES</string>
     <string name="bring_server">Récupérer les données du serveur</string>
     <string name="cancel">Annuler</string>
     <string name="cannot_undo">Action irréversible.</string>

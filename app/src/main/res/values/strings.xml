@@ -21,7 +21,6 @@
     <string name="before_after">Before and after</string>
     <string name="block_week">%1$s · week %2$d of %3$d</string>
     <string name="body_empty">No entries yet. Add the first one to start your history.</string>
-    <string name="body_title">WEIGHT &amp; MEASUREMENTS</string>
     <string name="bring_server">Bring the server’s data to this phone</string>
     <string name="cancel">Cancel</string>
     <string name="cannot_undo">This cannot be undone.</string>

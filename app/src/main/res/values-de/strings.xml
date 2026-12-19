@@ -21,7 +21,6 @@
     <string name="before_after">Vorher und nachher</string>
     <string name="block_week">%1$s · Woche %2$d von %3$d</string>
     <string name="body_empty">Noch keine Einträge. Füge den ersten hinzu, um deinen Verlauf zu beginnen.</string>
-    <string name="body_title">GEWICHT &amp; MASSE</string>
     <string name="bring_server">Serverdaten auf dieses Handy holen</string>
     <string name="cancel">Abbrechen</string>
     <string name="cannot_undo">Das lässt sich nicht rückgängig machen.</string>

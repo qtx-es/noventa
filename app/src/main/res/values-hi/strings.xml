@@ -21,7 +21,6 @@
     <string name="before_after">पहले और बाद में</string>
     <string name="block_week">%1$s · सप्ताह %2$d/%3$d</string>
     <string name="body_empty">अभी कोई प्रविष्टि नहीं। इतिहास शुरू करने के लिए पहली जोड़ें।</string>
-    <string name="body_title">वज़न और माप</string>
     <string name="bring_server">सर्वर का डेटा इस फ़ोन पर लाएँ</string>
     <string name="cancel">रद्द करें</string>
     <string name="cannot_undo">इसे वापस नहीं किया जा सकता।</string>

@@ -89,6 +89,13 @@ private fun Metric.symbol(weight: Measured) = if (this == Metric.WEIGHT) weight.
 
 private fun LocalDate.long() = show("yMMMEd").capitalized()
 
+/** Under the heading of its month, so without the year. */
+private fun LocalDate.short() = show("MMMEd").capitalized()
+
+private enum class Span(@StringRes val label: Int, val days: Long?) {
+    QUARTER(R.string.range_12w, 83), YEAR(R.string.range_year, 364), ALL(R.string.range_all, null)
+}
+
 /** A stored figure written the way of the language; kept as typed if it is not a number. */
 private fun shown(text: String): String = parseNumber(text)?.let(::formatNumber) ?: text
 
@@ -107,6 +114,7 @@ fun MeasuresScreen(model: TrackViewModel) {
     val entries = model.data.inUnits(units).measures.entries.sortedBy { it.key }.map { LocalDate.parse(it.key) to it.value }
     var metric by rememberSaveable { mutableStateOf(Metric.WEIGHT) }
     var selected by rememberSaveable { mutableStateOf<String?>(null) }
+    var span by rememberSaveable { mutableStateOf(Span.ALL) }
 
     fun points(of: Metric) = entries.mapNotNull { (date, measure) -> of.of(measure)?.let { date to it } }
 
@@ -116,7 +124,7 @@ fun MeasuresScreen(model: TrackViewModel) {
         // Contour lines behind the figures, opening out as the weight comes down.
         ContourBackdrop(opening, Modifier.fillMaxSize())
         LazyPanes(bottom = 90, first = {
-            item { Text(stringResource(R.string.body_title), style = MaterialTheme.typography.headlineSmall) }
+            item { Text(stringResource(R.string.nav_body).uppercase(textLocale), style = MaterialTheme.typography.headlineSmall) }
             if (entries.isEmpty()) {
                 item { Text(stringResource(R.string.body_empty)) }
                 item { ScoreCard(model) }
@@ -130,9 +138,17 @@ fun MeasuresScreen(model: TrackViewModel) {
                     }
                 }
                 item {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Span.entries.forEach {
+                            FilterChip(selected = span == it, onClick = { span = it }, label = { Text(stringResource(it.label)) })
+                        }
+                    }
+                }
+                item {
+                    val since = span.days?.let { LocalDate.now().minusDays(it) }
                     DateChart(
-                        stringResource(R.string.full_history, stringResource(metric.label)),
-                        points(metric),
+                        if (span == Span.ALL) stringResource(R.string.full_history, stringResource(metric.label)) else stringResource(metric.label),
+                        points(metric).filter { since == null || it.first >= since },
                         metric.symbol(units.weight),
                         selected?.let(LocalDate::parse),
                     ) { selected = it.toString() }
@@ -145,11 +161,21 @@ fun MeasuresScreen(model: TrackViewModel) {
             if (entries.isNotEmpty()) {
                 item { SectionTitle(stringResource(R.string.entries)) }
                 val weighed = points(Metric.WEIGHT).toMap()
-                items(entries.asReversed(), key = { it.first.toString() }) { (date, measure) ->
-                    // How far the weight moved since the weighing before.
-                    val before = weighed.entries.lastOrNull { it.key < date }?.value
-                    val now = weighed[date]
-                    EntryRow(date, measure, units.weight, if (before != null && now != null) now - before else null) { editing = date.toString() }
+                // The newest first, each month under its own heading.
+                entries.asReversed().groupBy { it.first.withDayOfMonth(1) }.forEach { (month, rows) ->
+                    item(key = "month-$month") {
+                        Text(
+                            month.show("yMMMM").capitalized().uppercase(textLocale),
+                            style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(top = 6.dp),
+                        )
+                    }
+                    items(rows, key = { it.first.toString() }) { (date, measure) ->
+                        // How far the weight moved since the weighing before.
+                        val before = weighed.entries.lastOrNull { it.key < date }?.value
+                        val now = weighed[date]
+                        EntryRow(date, measure, units.weight, if (before != null && now != null) now - before else null) { editing = date.toString() }
+                    }
                 }
             }
         })
@@ -157,9 +183,10 @@ fun MeasuresScreen(model: TrackViewModel) {
         val add = stringResource(R.string.add).replace(Regex("^[+\\s]+"), "")
         Box(
             Modifier.align(Alignment.BottomEnd).padding(16.dp).size(58.dp)
-                .shadow(10.dp, CircleShape)
+                .shadow(6.dp, CircleShape)
                 .clip(CircleShape)
-                .background(Brush.linearGradient(listOf(Red, Ember)))
+                // A little see-through, so what passes under it still shows.
+                .background(Brush.linearGradient(listOf(Red.copy(alpha = 0.88f), Ember.copy(alpha = 0.88f))))
                 .clickable(onClickLabel = add) { editing = "new" }
                 .semantics { contentDescription = add },
             Alignment.Center,
@@ -210,7 +237,7 @@ private fun EntryRow(date: LocalDate, measure: Measure, unit: Measured, change: 
     NCard(Modifier.fillMaxWidth().clickable(onClick = onClick)) {
         Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text(date.long(), style = MaterialTheme.typography.titleMedium)
+                Text(date.short(), style = MaterialTheme.typography.titleMedium)
                 Text(
                     listOfNotNull(
                         measure.fat.takeIf { it.isNotBlank() }?.let { "${context.getString(R.string.fat)} ${shown(it)} %" },

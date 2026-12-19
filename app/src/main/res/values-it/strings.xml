@@ -21,7 +21,6 @@
     <string name="before_after">Prima e dopo</string>
     <string name="block_week">%1$s · settimana %2$d di %3$d</string>
     <string name="body_empty">Nessuna voce. Aggiungi la prima per iniziare lo storico.</string>
-    <string name="body_title">PESO E MISURE</string>
     <string name="bring_server">Scarica i dati del server su questo telefono</string>
     <string name="cancel">Annulla</string>
     <string name="cannot_undo">L’operazione non si può annullare.</string>

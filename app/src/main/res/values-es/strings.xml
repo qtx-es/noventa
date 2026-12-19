@@ -21,7 +21,6 @@
     <string name="before_after">Antes y después</string>
     <string name="block_week">%1$s · semana %2$d de %3$d</string>
     <string name="body_empty">Aún no hay entradas. Añade la primera para empezar tu historial.</string>
-    <string name="body_title">PESO Y MEDIDAS</string>
     <string name="bring_server">Traer los del servidor a este móvil</string>
     <string name="cancel">Cancelar</string>
     <string name="cannot_undo">No se puede deshacer.</string>

@@ -21,7 +21,6 @@
     <string name="before_after">Abans i després</string>
     <string name="block_week">%1$s · setmana %2$d de %3$d</string>
     <string name="body_empty">Encara no hi ha entrades. Afegeix la primera per començar l’historial.</string>
-    <string name="body_title">PES I MIDES</string>
     <string name="bring_server">Porta els del servidor a aquest mòbil</string>
     <string name="cancel">Cancel·la</string>
     <string name="cannot_undo">No es pot desfer.</string>
