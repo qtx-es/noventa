@@ -477,7 +477,7 @@ fun CalendarScreen(
                                 val side = (maxWidth * 0.70f).coerceAtMost(if (isShort()) 170.dp else if (landscape) 320.dp else 300.dp)
                                 val density = LocalDensity.current
                                 // As tall as the room allows, down to the boxes at the foot, with air above and below.
-                                val leafHeight = (if (landscape) fullHeight - 88.dp else fullHeight - above - 146.dp).coerceAtLeast(side * 1.3f)
+                                val leafHeight = (if (landscape) fullHeight - 88.dp else fullHeight - above - 170.dp).coerceAtLeast(side * 1.3f)
                                 val sidePx = with(density) { side.toPx() }
                                 HorizontalPager(
                                     pager,

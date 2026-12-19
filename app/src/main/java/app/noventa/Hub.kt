@@ -127,7 +127,7 @@ fun PageBar(current: Page, onGo: (Page) -> Unit, weeks: Int = 0, dayIndex: Int =
                         Modifier.align(Alignment.TopCenter).offset(y = (-20).dp).size(ring)
                             .drawBehind {
                                 // A halo that breathes while a session is waiting.
-                                if (pending || on) drawCircle(Brush.radialGradient(listOf(Ember.copy(alpha = (if (pending) 0.30f + 0.25f * breath else 0.25f)), Color.Transparent), center, size.minDimension * 0.95f), size.minDimension * 0.95f)
+                                if (pending || on) drawCircle(Brush.radialGradient(listOf(Ember.copy(alpha = (if (pending) 0.14f + 0.10f * breath else 0.10f)), Color.Transparent), center, size.minDimension * 0.68f), size.minDimension * 0.68f)
                             }
                             .clip(CircleShape)
                             .background(if (on) Brush.linearGradient(listOf(Red, Ember)) else Brush.linearGradient(listOf(colors.surfaceContainerHigh, colors.surfaceContainerHighest)), CircleShape),
