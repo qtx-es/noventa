@@ -763,8 +763,9 @@ private fun WeekPage(data: AppData, date: LocalDate, isToday: Boolean, side: Dp,
                     scaleY = 1f + 0.025f * b
                 }
                 .drawBehind {
-                    // The white edge gives off a halo that swells with the breath.
-                    val glow = 0.35f + 0.65f * beat.value
+                    // The rim gives off a warm halo that swells with the breath: faint and red at the top, where the card is
+                    // cool, hot orange at the foot, where the flames lick up from.
+                    val glow = 0.4f + 0.6f * beat.value
                     // Many thin rings, each fainter than the last, so it fades out rather than stepping.
                     val steps = 16
                     for (i in 0 until steps) {
@@ -772,7 +773,10 @@ private fun WeekPage(data: AppData, date: LocalDate, isToday: Boolean, side: Dp,
                         val grow = (1f + 15f * t).dp.toPx()
                         val fade = (1f - t) * (1f - t)
                         drawRoundRect(
-                            Color.White.copy(alpha = 0.16f * fade * glow),
+                            Brush.verticalGradient(
+                                listOf(Color(0xFFB3200A).copy(alpha = 0.10f * fade * glow), Color(0xFFFF6A1A).copy(alpha = 0.22f * fade * glow), Color(0xFFFFB030).copy(alpha = 0.34f * fade * glow)),
+                                -grow, size.height + grow,
+                            ),
                             Offset(-grow, -grow), Size(size.width + 2 * grow, size.height + 2 * grow),
                             CornerRadius(18.dp.toPx() + grow), style = Stroke(2.4.dp.toPx()),
                         )
@@ -806,7 +810,10 @@ private fun WeekPage(data: AppData, date: LocalDate, isToday: Boolean, side: Dp,
             if (complete || golden) drawGoldEdge(glint.value, 18.dp.toPx(), 2.dp.toPx())
         }
     if (partial) modifier = modifier.border(2.dp, color, shape)
-    if (isToday) modifier = modifier.border(2.5.dp, colors.onSurface, shape)
+    if (beating) {
+        // A day still to do burns: the rim is hot metal, dark red at the head and glowing yellow-orange at the foot.
+        modifier = modifier.border(2.dp, Brush.verticalGradient(listOf(Color(0xFF9E1E0A), Color(0xFFE5481A), Color(0xFFFF9A2E), Color(0xFFFFD36B))), shape)
+    } else if (isToday) modifier = modifier.border(2.5.dp, colors.onSurface, shape)
     Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
         // The head of the leaf, with two binding holes.
         Box(
@@ -1396,10 +1403,12 @@ private fun DrawScope.drawFire(t: Float) {
     val h = size.height
     // One row of flames per edge, each drawn growing "up" from its own baseline and turned to face inwards.
     val unit = h.coerceIn(150.dp.toPx(), 560.dp.toPx())
-    withTransform({ translate(0f, h) }) { drawFlameRow(t, w, unit, 0) }
-    withTransform({ translate(w, 0f); rotate(180f, Offset.Zero) }) { drawFlameRow(t, w, unit, 1) }
-    withTransform({ translate(w, h); rotate(-90f, Offset.Zero) }) { drawFlameRow(t, h, unit, 2) }
-    withTransform({ rotate(90f, Offset.Zero) }) { drawFlameRow(t, h, unit, 3) }
+    // The heat of the flames below rises through the leaf: warm at the foot, gone by the middle.
+    drawRect(Brush.verticalGradient(0f to Color.Transparent, 0.55f to Color.Transparent, 1f to Color(0xFFFF5A1A).copy(alpha = 0.22f)))
+    // The foot is where it burns; the sides only lick up low, and the head stays cool.
+    withTransform({ translate(0f, h) }) { drawFlameRow(t, w, unit * 1.7f, 0) }
+    withTransform({ translate(w, h); rotate(-90f, Offset.Zero) }) { drawFlameRow(t, h, unit * 0.32f, 2) }
+    withTransform({ rotate(90f, Offset.Zero) }) { drawFlameRow(t, h, unit * 0.32f, 3) }
 }
 
 /** Flames along the line y = 0 from x = 0 to [len], growing towards negative y; [unit] sets their size. */
