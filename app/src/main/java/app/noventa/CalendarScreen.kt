@@ -156,7 +156,7 @@ import java.time.LocalDate
 import java.time.YearMonth
 
 private const val MONTH_MID = 1200
-private val HUB_ROOM = 120.dp
+private val HUB_ROOM = 76.dp
 
 private fun monthCells(month: YearMonth): List<LocalDate?> =
     List(month.atDay(1).dayOfWeek.value - 1) { null } + (1..month.lengthOfMonth()).map { month.atDay(it) }
@@ -281,7 +281,7 @@ fun CalendarScreen(
         }
         // The month reaches the foot of the screen: its weeks share what is left, after
         // margins and the two heading rows. Too little, and it scrolls.
-        val room = maxHeight - (if (isPhone()) 60.dp else 72.dp) - if (landscape) 0.dp else above + 12.dp + 130.dp + 22.dp
+        val room = maxHeight - (if (isPhone()) 60.dp else 72.dp) - if (landscape) 0.dp else above + 12.dp + 76.dp + 22.dp
         // Each month is fitted to the room by its own number of weeks, so nothing is refitted when one comes to rest.
         val tallFor = { weeks: Int -> (room / weeks - 4.dp).coerceAtLeast(if (landscape) 44.dp else 52.dp) }
 
@@ -477,7 +477,7 @@ fun CalendarScreen(
                                 val side = (maxWidth * 0.70f).coerceAtMost(if (isShort()) 170.dp else if (landscape) 320.dp else 300.dp)
                                 val density = LocalDensity.current
                                 // As tall as the room allows, down to the boxes at the foot, with air above and below.
-                                val leafHeight = (if (landscape) fullHeight - 88.dp else fullHeight - above - 188.dp).coerceAtLeast(side * 1.3f)
+                                val leafHeight = (if (landscape) fullHeight - 88.dp else fullHeight - above - 146.dp).coerceAtLeast(side * 1.3f)
                                 val sidePx = with(density) { side.toPx() }
                                 HorizontalPager(
                                     pager,
@@ -581,22 +581,22 @@ fun CalendarScreen(
             if (!landscape) Spacer(Modifier.height(HUB_ROOM))
         })
         if (!landscape) {
-            Box(
-                Modifier.align(Alignment.BottomCenter).fillMaxWidth()
-                    .padding(top = 14.dp, bottom = 8.dp),
-                Alignment.BottomCenter,
-            ) {
-                Hub(onGo, columns = 4, modifier = Modifier.widthIn(max = 680.dp).padding(horizontal = 12.dp))
+            Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth(), Alignment.BottomCenter) {
+                val block = data.cycleOn(today)
+                PageBar(Page.HOME, onGo, block?.weeks ?: 0, block?.dayIndex(today) ?: 0, data.todayPending(today))
             }
         }
     }
 }
 
 /** Where the block stands: its name and week, and how far in. Without a block, the way to make one. */
+/** A session left to do today. */
+internal fun AppData.todayPending(today: LocalDate): Boolean = workoutsOn(today).let { it.isNotEmpty() && !day(today).done.containsAll(it) }
+
 /** The ring of the app's icon: [weeks] segments, those gone lit, the current one filling with the days of it. */
 @Composable
-private fun WeeksRing(weeks: Int, dayIndex: Int, modifier: Modifier = Modifier) {
-    val off = Color(0xFF3A3D47)
+internal fun WeeksRing(weeks: Int, dayIndex: Int, modifier: Modifier = Modifier, off: Color = Color(0xFF3A3D47), lit: Color? = null) {
+    val litColor = lit
     val current = dayIndex / 7
     val inWeek = (dayIndex % 7 + 1) / 7f
     Canvas(modifier) {
@@ -607,8 +607,8 @@ private fun WeeksRing(weeks: Int, dayIndex: Int, modifier: Modifier = Modifier) 
         for (i in 0 until weeks) {
             val start = -90f + i * 360f / weeks + gap / 2f
             drawArc(off, start, sweep, false, Offset(w / 2f, w / 2f), box, style = Stroke(w, cap = StrokeCap.Round))
-            val lit = if (i < current) 1f else if (i == current) inWeek else 0f
-            if (lit > 0f) drawArc(Brush.linearGradient(listOf(Ember, Red)), start, sweep * lit, false, Offset(w / 2f, w / 2f), box, style = Stroke(w, cap = StrokeCap.Round))
+            val part = if (i < current) 1f else if (i == current) inWeek else 0f
+            if (part > 0f) drawArc(if (litColor != null) androidx.compose.ui.graphics.SolidColor(litColor) else Brush.linearGradient(listOf(Ember, Red)), start, sweep * part, false, Offset(w / 2f, w / 2f), box, style = Stroke(w, cap = StrokeCap.Round))
         }
     }
 }

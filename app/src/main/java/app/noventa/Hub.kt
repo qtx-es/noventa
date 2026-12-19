@@ -16,6 +16,11 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.systemBars
@@ -81,14 +86,28 @@ val PAGE_BAR_HEIGHT = 64.dp
 /** The height of a bar the screen's background should run on under, besides the navigation bar. */
 val LocalUnderBar = androidx.compose.runtime.compositionLocalOf { 0.dp }
 
+/** The places in the order they sit in the bar: Home in the middle, the others spread round it like spokes. */
+val PAGE_ORDER = listOf(Page.BODY, Page.PROGRESS, Page.HOME, Page.PLANS, Page.SETTINGS)
+
 /**
- * The bar at the foot of every place but Home: the five places side by side, the one you are in lit, so going from one
- * to another never needs a stop at Home. It runs on under the navigation bar to the edge of the screen.
+ * The bar at the foot of every place: the five places side by side, the one you are in lit, and Home at the hub of it,
+ * a raised emblem ringed with the weeks of the block. It is see-through and runs on under the navigation bar.
+ * [pending] is a session left to do today, which makes the emblem breathe like an ember.
  */
 @Composable
-fun PageBar(current: Page, onGo: (Page) -> Unit) {
+fun PageBar(current: Page, onGo: (Page) -> Unit, weeks: Int = 0, dayIndex: Int = 0, pending: Boolean = false) {
     val colors = MaterialTheme.colorScheme
+    val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
     val foot = WindowInsets.systemBars.getBottom(LocalDensity.current).toFloat()
+    val breath by androidx.compose.animation.core.rememberInfiniteTransition(label = "hub").animateFloat(
+        0f, 1f,
+        androidx.compose.animation.core.infiniteRepeatable(androidx.compose.animation.core.tween(2600, easing = androidx.compose.animation.core.FastOutSlowInEasing), androidx.compose.animation.core.RepeatMode.Reverse),
+        label = "breath",
+    )
+    fun go(page: Page) {
+        haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove)
+        onGo(page)
+    }
     Row(
         Modifier.fillMaxWidth().height(PAGE_BAR_HEIGHT)
             .drawBehind {
@@ -96,21 +115,44 @@ fun PageBar(current: Page, onGo: (Page) -> Unit) {
                 drawRect(colors.surfaceContainer.copy(alpha = 0.55f), Offset.Zero, Size(size.width, size.height + foot))
                 drawRect(colors.outline.copy(alpha = 0.35f), Offset.Zero, Size(size.width, 1.dp.toPx()))
             }
-            .padding(horizontal = 6.dp, vertical = 6.dp),
+            .padding(horizontal = 6.dp),
         horizontalArrangement = Arrangement.SpaceEvenly,
     ) {
-        Page.entries.forEach { page ->
+        PAGE_ORDER.forEach { page ->
             val on = page == current
-            Column(
-                Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(16.dp))
-                    .background(if (on) Red.copy(alpha = 0.16f) else Color.Transparent)
-                    .clickable(enabled = !on) { onGo(page) }
-                    .semantics { selected = on }
-                    .padding(vertical = 4.dp),
-                Arrangement.spacedBy(2.dp, Alignment.CenterVertically), Alignment.CenterHorizontally,
-            ) {
-                Icon(painterResource(page.icon), contentDescription = null, Modifier.size(22.dp), tint = if (on) Ember else colors.onSurfaceVariant)
-                FitText(stringResource(page.label), color = if (on) Ember else colors.onSurfaceVariant, style = MaterialTheme.typography.labelMedium, minSize = 8f)
+            if (page == Page.HOME) {
+                Box(Modifier.weight(1f).fillMaxHeight().clickable(enabled = !on, indication = null, interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }) { go(page) }.semantics { selected = on }) {
+                    val ring = 62.dp
+                    Box(
+                        Modifier.align(Alignment.TopCenter).offset(y = (-20).dp).size(ring)
+                            .drawBehind {
+                                // A halo that breathes while a session is waiting.
+                                if (pending || on) drawCircle(Brush.radialGradient(listOf(Ember.copy(alpha = (if (pending) 0.30f + 0.25f * breath else 0.25f)), Color.Transparent), center, size.minDimension * 0.95f), size.minDimension * 0.95f)
+                            }
+                            .clip(CircleShape)
+                            .background(if (on) Brush.linearGradient(listOf(Red, Ember)) else Brush.linearGradient(listOf(colors.surfaceContainerHigh, colors.surfaceContainerHighest)), CircleShape),
+                        Alignment.Center,
+                    ) {
+                        if (weeks > 0) WeeksRing(weeks, dayIndex, Modifier.fillMaxSize().padding(3.dp), off = if (on) Color.White.copy(alpha = 0.28f) else Color(0xFF3A3D47), lit = if (on) Color.White else null)
+                        Icon(painterResource(page.icon), contentDescription = null, Modifier.size(24.dp), tint = if (on) Color.White else Ember)
+                    }
+                    FitText(
+                        stringResource(page.label), Modifier.align(Alignment.BottomCenter).padding(bottom = 5.dp),
+                        color = if (on) Ember else colors.onSurfaceVariant, style = MaterialTheme.typography.labelMedium, minSize = 8f,
+                    )
+                }
+            } else {
+                Column(
+                    Modifier.weight(1f).fillMaxHeight().padding(vertical = 4.dp).clip(RoundedCornerShape(16.dp))
+                        .background(if (on) Red.copy(alpha = 0.16f) else Color.Transparent)
+                        .clickable(enabled = !on) { go(page) }
+                        .semantics { selected = on }
+                        .padding(vertical = 4.dp),
+                    Arrangement.spacedBy(2.dp, Alignment.CenterVertically), Alignment.CenterHorizontally,
+                ) {
+                    Icon(painterResource(page.icon), contentDescription = null, Modifier.size(22.dp), tint = if (on) Ember else colors.onSurfaceVariant)
+                    FitText(stringResource(page.label), color = if (on) Ember else colors.onSurfaceVariant, style = MaterialTheme.typography.labelMedium, minSize = 8f)
+                }
             }
         }
     }

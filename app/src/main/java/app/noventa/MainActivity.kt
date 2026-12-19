@@ -25,6 +25,8 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.SizeTransform
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -102,7 +104,11 @@ private fun NoventaApp(model: TrackViewModel) {
                 // Not clipped: Home's flames and the backgrounds run on under the navigation bar, past the padding.
                 (if (into) (fadeIn(tween(320, delayMillis = 60)) + scaleIn(tween(380), initialScale = 0.94f)) togetherWith fadeOut(tween(220))
                 else if (out) (fadeIn(tween(320, delayMillis = 60)) + scaleIn(tween(380), initialScale = 1.05f)) togetherWith fadeOut(tween(220))
-                else fadeIn(tween(220)) togetherWith fadeOut(tween(160))) using SizeTransform(clip = false)
+                else {
+                    // Between places they travel like spokes of a hub: those left of Home come in from the left, those right of it from the right.
+                    val way = Integer.signum(PAGE_ORDER.indexOf(targetState.third) - PAGE_ORDER.indexOf(initialState.third))
+                    (fadeIn(tween(240)) + slideInHorizontally(tween(300)) { way * it / 8 }) togetherWith (fadeOut(tween(160)) + slideOutHorizontally(tween(300)) { -way * it / 8 })
+                }) using SizeTransform(clip = false)
             },
             label = "screen",
         ) { (serverNow, openNow, pageNow) ->
@@ -140,7 +146,9 @@ private fun NoventaApp(model: TrackViewModel) {
                                 }
                               }
                             }
-                            PageBar(pageNow) { page = it }
+                            val today = LocalDate.now()
+                            val block = model.data.cycleOn(today)
+                            PageBar(pageNow, { page = it }, block?.weeks ?: 0, block?.dayIndex(today) ?: 0, model.data.todayPending(today))
                         }
                     }
                 }
