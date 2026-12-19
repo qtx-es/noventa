@@ -1554,7 +1554,6 @@ private fun DrawScope.drawNight(t: Float) {
             tail, from, 1.4.dp.toPx(), StrokeCap.Round,
         )
     }
-    // The floor, and a dumbbell on it: dark steel, with the moon on its upper edges.
     // The floor.
     val floor = h * 0.93f
     drawRect(Brush.verticalGradient(listOf(Color(0xFF1B2638), Color(0xFF0A0F1A)), floor, h), Offset(0f, floor), Size(w, h - floor))
