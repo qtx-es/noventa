@@ -24,6 +24,7 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -93,18 +94,20 @@ private fun NoventaApp(model: TrackViewModel) {
         // Going into a day (or out of it) is a soft crossfade with a slight zoom, not a hard cut.
         AnimatedContent(
             targetState = Triple(server, open, page),
-            modifier = Modifier.padding(padding).consumeWindowInsets(padding),
+            // The fade works in a layer as big as the screen, so what runs on under the bars is not cut off while it lasts.
+            modifier = Modifier.fillMaxSize(),
             transitionSpec = {
                 val into = targetState.second != null && initialState.second == null
                 val out = targetState.second == null && initialState.second != null
-                if (into) (fadeIn(tween(320, delayMillis = 60)) + scaleIn(tween(380), initialScale = 0.94f)) togetherWith fadeOut(tween(220))
+                // Not clipped: Home's flames and the backgrounds run on under the navigation bar, past the padding.
+                (if (into) (fadeIn(tween(320, delayMillis = 60)) + scaleIn(tween(380), initialScale = 0.94f)) togetherWith fadeOut(tween(220))
                 else if (out) (fadeIn(tween(320, delayMillis = 60)) + scaleIn(tween(380), initialScale = 1.05f)) togetherWith fadeOut(tween(220))
-                else fadeIn(tween(220)) togetherWith fadeOut(tween(160))
+                else fadeIn(tween(220)) togetherWith fadeOut(tween(160))) using SizeTransform(clip = false)
             },
             label = "screen",
         ) { (serverNow, openNow, pageNow) ->
             val dateNow = openNow?.let(LocalDate::parse)
-            Box(Modifier.fillMaxSize()) {
+            Box(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding)) {
                 if (serverNow) {
                     BackHandler { server = false }
                     SyncScreen(model) { server = false }
