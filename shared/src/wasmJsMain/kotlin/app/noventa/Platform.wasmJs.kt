@@ -66,7 +66,49 @@ actual fun animationsOff(): Boolean = reducedMotion()
 actual fun KeepScreenOn() {}
 
 @androidx.compose.runtime.Composable
-actual fun BackHandler(enabled: Boolean, onBack: () -> Unit) {}
+actual fun BackHandler(enabled: Boolean, onBack: () -> Unit) {
+    val latest = androidx.compose.runtime.rememberUpdatedState(onBack)
+    androidx.compose.runtime.DisposableEffect(enabled) {
+        if (!enabled) return@DisposableEffect onDispose {}
+        val entry = BackEntry { latest.value() }
+        BackStack.add(entry)
+        onDispose { BackStack.remove(entry) }
+    }
+}
+
+private class BackEntry(val onBack: () -> Unit)
+
+private fun historyPush() { js("history.pushState({ noventa: true }, '')") }
+private fun historyBack() { js("history.back()") }
+private fun listenPop(callback: () -> Unit) { js("window.addEventListener('popstate', () => callback())") }
+
+/**
+ * Back in the browser (and the iOS gesture) must go back inside the app, not leave it. While some screen wants
+ * the back press, one extra history entry sits on top; going back consumes it and the newest screen is told.
+ */
+private object BackStack {
+    private val entries = mutableListOf<BackEntry>()
+    private var sentinel = false
+    private var silent = false
+
+    init {
+        listenPop {
+            if (silent) { silent = false; return@listenPop }
+            sentinel = false
+            entries.lastOrNull()?.onBack?.invoke()
+            // The screen that was told may still be there (it can refuse to go back): keep a place for the next press.
+            sync()
+        }
+    }
+
+    fun add(entry: BackEntry) { entries += entry; sync() }
+    fun remove(entry: BackEntry) { entries.remove(entry); sync() }
+
+    private fun sync() {
+        if (entries.isNotEmpty() && !sentinel) { historyPush(); sentinel = true }
+        else if (entries.isEmpty() && sentinel) { sentinel = false; silent = true; historyBack() }
+    }
+}
 
 private fun storageGet(key: String): String? = js("window.localStorage.getItem(key)")
 private fun storageSet(key: String, value: String) { js("window.localStorage.setItem(key, value)") }

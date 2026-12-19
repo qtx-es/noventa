@@ -69,3 +69,8 @@ compose.resources {
     packageOfResClass = "app.noventa.res"
     publicResClass = false
 }
+
+// The service worker's cache name changes with every build, so a new version replaces the old one.
+tasks.named<ProcessResources>("wasmJsProcessResources") {
+    filesMatching("sw.js") { filter { it.replace("__BUILD__", System.currentTimeMillis().toString()) } }
+}

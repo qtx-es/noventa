@@ -2,10 +2,42 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="theme-color" content="#0E0F13">
+<meta name="color-scheme" content="dark">
+<meta name="description" content="A training diary for P90X and your own plans. Works offline.">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Noventa">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <title>Noventa</title>
-<style>html,body{margin:0;height:100%;background:#0E0F13;overflow:hidden}</style>
+<style>
+html,body{margin:0;height:100%;background:#0E0F13;overflow:hidden;overscroll-behavior:none;-webkit-tap-highlight-color:transparent}
+#app{position:fixed;top:env(safe-area-inset-top);right:env(safe-area-inset-right);bottom:env(safe-area-inset-bottom);left:env(safe-area-inset-left)}
+#splash{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:28px;background:#0E0F13;z-index:10;transition:opacity .35s ease;font:600 15px system-ui,sans-serif;color:#A6A9B4}
+#splash img{width:112px;height:112px;border-radius:26px;animation:pulse 1.6s ease-in-out infinite}
+#splash.done{opacity:0;pointer-events:none}
+@keyframes pulse{0%,100%{transform:scale(1);filter:drop-shadow(0 0 0 rgba(255,90,54,0))}50%{transform:scale(1.04);filter:drop-shadow(0 0 22px rgba(255,90,54,.45))}}
+#unsupported{display:none;position:fixed;inset:0;z-index:11;background:#0E0F13;color:#fff;font:16px/1.5 system-ui,sans-serif;align-items:center;justify-content:center;text-align:center;padding:32px}
+#unsupported div{max-width:420px}
+#unsupported h1{font-size:26px;margin:0 0 12px}
+#unsupported a{color:#FF5A36}
+#update{display:none;position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:12;background:#23262E;color:#fff;border:1px solid #30333D;border-radius:16px;padding:12px 14px;font:15px system-ui,sans-serif;align-items:center;gap:12px}
+#update button{margin-left:auto;background:#FF5A36;color:#fff;border:0;border-radius:12px;padding:8px 14px;font:600 15px system-ui,sans-serif}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="splash"><img src="icon-192.png" alt=""><span>Noventa</span></div>
+<div id="unsupported"><div>
+<h1>This browser is too old for Noventa</h1>
+<p>The web version needs Safari 18.2, Chrome 119 or Firefox 120 or newer. You can update your browser, or install the Android app instead.</p>
+<p><a href="https://noventa.qtx.es">noventa.qtx.es</a></p>
+</div></div>
+<div id="update"><span>A new version is ready.</span><button id="reload">Update</button></div>
 <script>
 // Storage and file helpers the browser build calls: IndexedDB for the diary and the photos, plus pickers.
 window.noventaDb = (() => {
@@ -76,7 +108,35 @@ window.noventaDb = (() => {
   };
 })();
 </script>
-<script src="noventa.js"></script>
-</head>
-<body></body>
+<script>
+// Called by the app once its first screen is drawn.
+window.noventaReady = () => { const s = document.getElementById('splash'); s.classList.add('done'); setTimeout(() => s.remove(), 500); };
+// WebAssembly GC is what the app needs; without it nothing would draw.
+const gc = () => { try { return WebAssembly.validate(new Uint8Array([0,97,115,109,1,0,0,0,1,5,1,95,1,120,0])); } catch (e) { return false; } };
+const unsupported = () => { document.getElementById('splash').remove(); document.getElementById('unsupported').style.display = 'flex'; };
+if (!gc()) unsupported();
+else {
+  const script = document.createElement('script');
+  script.src = 'noventa.js';
+  script.onerror = unsupported;
+  document.head.appendChild(script);
+}
+// Offline use. Not on the development server, where a cache would only get in the way.
+if ('serviceWorker' in navigator && (location.hostname !== 'localhost' || location.search.includes('sw'))) {
+  navigator.serviceWorker.register('sw.js').then((registration) => {
+    const offer = (worker) => {
+      document.getElementById('update').style.display = 'flex';
+      document.getElementById('reload').onclick = () => worker.postMessage('skip');
+    };
+    if (registration.waiting && navigator.serviceWorker.controller) offer(registration.waiting);
+    registration.addEventListener('updatefound', () => {
+      const worker = registration.installing;
+      worker.addEventListener('statechange', () => { if (worker.state === 'installed' && navigator.serviceWorker.controller) offer(worker); });
+    });
+  });
+  let reloading = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (!reloading) { reloading = true; location.reload(); } });
+}
+</script>
+</body>
 </html>
