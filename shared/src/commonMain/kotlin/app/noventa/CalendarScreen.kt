@@ -1665,7 +1665,9 @@ private fun DrawScope.drawEmbers(t: Float) {
         val r = (1.2f + 1.6f * noise(i, 13)).dp.toPx() * fine()
         // Dull red when it starts, orange at its brightest.
         val glow = Color(1f, 0.28f + 0.4f * lit, 0.08f + 0.1f * lit)
-        drawCircle(Brush.radialGradient(listOf(glow.copy(alpha = 0.65f * lit), Color.Transparent), Offset(x, y), r * 5f), r * 5f, Offset(x, y))
+        // A halo of two soft discs: no gradient is built per spark and frame.
+        drawCircle(glow.copy(alpha = 0.10f * lit), r * 5f, Offset(x, y))
+        drawCircle(glow.copy(alpha = 0.22f * lit), r * 2.6f, Offset(x, y))
         drawCircle(glow.copy(alpha = 0.25f + 0.65f * lit), r, Offset(x, y))
     }
 }
@@ -1683,6 +1685,14 @@ private fun DrawScope.drawFire(t: Float) {
     withTransform({ translate(w, h); rotate(-90f, Offset.Zero) }) { drawFlameRow(t, h, unit * 0.32f, 2) }
     withTransform({ rotate(90f, Offset.Zero) }) { drawFlameRow(t, h, unit * 0.32f, 3) }
 }
+
+/** One path and three brushes serve every flame of every frame: nothing is allocated while the fire burns. */
+private val scratchPath = Path()
+private val FLAME_BRUSHES = listOf(
+    Brush.verticalGradient(listOf(Color(0xFF8A1204).copy(alpha = 0f), Color(0xFFD42A0C).copy(alpha = 0.4f)), -1f, 0f),
+    Brush.verticalGradient(listOf(Color(0xFFFF4A10).copy(alpha = 0f), Color(0xFFFF8A1F).copy(alpha = 0.5f)), -1f, 0f),
+    Brush.verticalGradient(listOf(Color(0xFFFFB030).copy(alpha = 0f), Color(0xFFFFE08A).copy(alpha = 0.55f)), -1f, 0f),
+)
 
 /** Flames along the line y = 0 from x = 0 to [len], growing towards negative y; [unit] sets their size. */
 private fun DrawScope.drawFlameRow(t: Float, len: Float, unit: Float, edge: Int) {
@@ -1707,21 +1717,19 @@ private fun DrawScope.drawFlameRow(t: Float, len: Float, unit: Float, edge: Int)
             val fh = base * scaleH
             val bw = half * scaleW
             val tip = lean * (0.5f + 0.5f * scaleH)
-            val flame = Path().apply {
+            // Drawn in units of its own height, so that one gradient serves every flame and nothing is made per frame.
+            val flame = scratchPath.apply {
+                reset()
                 moveTo(cx - bw, 0f)
-                cubicTo(cx - bw * 1.05f, -fh * 0.42f, cx - bw * 0.25f + tip * 0.4f, -fh * 0.72f, cx + tip, -fh)
-                cubicTo(cx + bw * 0.3f + tip * 0.4f, -fh * 0.66f, cx + bw * 1.05f, -fh * 0.38f, cx + bw, 0f)
+                cubicTo(cx - bw * 1.05f, -0.42f, cx - bw * 0.25f + tip * 0.4f, -0.72f, cx + tip, -1f)
+                cubicTo(cx + bw * 0.3f + tip * 0.4f, -0.66f, cx + bw * 1.05f, -0.38f, cx + bw, 0f)
                 close()
             }
-            val (low, high) = when (layer) {
-                0 -> Color(0xFFD42A0C).copy(alpha = 0.4f) to Color(0xFF8A1204).copy(alpha = 0.0f)
-                1 -> Color(0xFFFF8A1F).copy(alpha = 0.5f) to Color(0xFFFF4A10).copy(alpha = 0.0f)
-                else -> Color(0xFFFFE08A).copy(alpha = 0.55f) to Color(0xFFFFB030).copy(alpha = 0.0f)
-            }
-            drawPath(
-                flame, Brush.verticalGradient(listOf(high, low), -fh, 0f),
-                blendMode = if (layer == 0) androidx.compose.ui.graphics.BlendMode.SrcOver else androidx.compose.ui.graphics.BlendMode.Plus,
-            )
+            val canvas = drawContext.canvas
+            canvas.save()
+            canvas.scale(1f, fh)
+            drawPath(flame, FLAME_BRUSHES[layer], blendMode = if (layer == 0) androidx.compose.ui.graphics.BlendMode.SrcOver else androidx.compose.ui.graphics.BlendMode.Plus)
+            canvas.restore()
         }
     }
 }
@@ -1834,7 +1842,8 @@ private fun DrawScope.drawFireFall(t: Float) {
         val a = (life * (1f - p) * flicker).coerceIn(0f, 1f)
         val glow = Color(1f, 0.22f + 0.55f * heat, 0.05f + 0.2f * heat * heat)
         val r = (1.4f + 1.8f * noise(i, 47)).dp.toPx()
-        drawCircle(Brush.radialGradient(listOf(glow.copy(alpha = 0.35f * a), Color.Transparent), Offset(x, y), r * 5f), r * 5f, Offset(x, y))
+        drawCircle(glow.copy(alpha = 0.07f * a), r * 5f, Offset(x, y))
+        drawCircle(glow.copy(alpha = 0.14f * a), r * 2.6f, Offset(x, y))
         if (i % 3 == 0) {
             // A sliver of wood, turning slowly as it burns.
             val len = (4f + 5f * noise(i, 48)).dp.toPx()
