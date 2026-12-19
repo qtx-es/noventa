@@ -37,6 +37,7 @@ import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.runtime.derivedStateOf
 import kotlin.math.PI
@@ -153,6 +154,9 @@ import androidx.compose.ui.unit.em
 private const val MONTH_MID = 1200
 private val HUB_ROOM = 76.dp
 
+/** How much of the top a wide window leaves to the heading, before the leaves and the month begin. */
+private val HEAD_ROOM = 84.dp
+
 private fun monthCells(month: YearMonth): List<LocalDate?> =
     List(month.atDay(1).dayOfWeek.value - 1) { null } + (1..month.lengthOfMonth()).map { month.atDay(it) }
 
@@ -219,6 +223,8 @@ fun CalendarScreen(
         if (expanded && page != monthPager.currentPage) monthPager.scrollToPage(page)
     }
     val landscape = isLandscape()
+    // A tablet or desktop window lying down.
+    val wideHome = landscape && !isShort()
     val density = LocalDensity.current
     // What is over the month when upright.
     var above by remember { mutableStateOf(0.dp) }
@@ -276,12 +282,12 @@ fun CalendarScreen(
         }
         // The month reaches the foot of the screen: its weeks share what is left, after
         // margins and the two heading rows. Too little, and it scrolls.
-        val room = maxHeight - (if (isPhone()) 60.dp else 72.dp) - if (landscape) PAGE_BAR_HEIGHT else above + 12.dp + 76.dp + 22.dp
+        val room = maxHeight - (if (isPhone()) 60.dp else 72.dp) - if (wideHome) HEAD_ROOM + PAGE_BAR_HEIGHT else if (landscape) PAGE_BAR_HEIGHT else above + 12.dp + 76.dp + 22.dp
         // Each month is fitted to the room by its own number of weeks, so nothing is refitted when one comes to rest.
         val tallFor = { weeks: Int -> (room / weeks - 4.dp).coerceAtLeast(if (landscape) 44.dp else 52.dp) }
 
         // Home is made to fit the screen, week or month, so it never scrolls.
-        Panes(firstWeight = if (isShort()) 0.75f else 0.33f, firstMax = if (isShort()) Dp.Unspecified else 360.dp, widest = 4000.dp, spacing = if (isShort()) 6 else 12, scrollable = false, first = {
+        val firstPane: @Composable ColumnScope.() -> Unit = {
             Column(
                 Modifier.onSizeChanged { above = with(density) { it.height.toDp() } },
                 verticalArrangement = Arrangement.spacedBy(if (isShort()) 6.dp else 12.dp),
@@ -345,7 +351,8 @@ fun CalendarScreen(
                 BlockProgress(data, today, onNewCycle)
                 }
             }
-        }, second = {
+        }
+        val secondPane: @Composable ColumnScope.() -> Unit = {
             // Week and month both float on the background, as leaves, and are not clipped: the leaves run on past the margins.
             Box {
                 Column(Modifier.padding(if (expanded) 8.dp else 0.dp)) {
@@ -476,10 +483,10 @@ fun CalendarScreen(
                                         )
                                     },
                             ) {
-                                val side = (maxWidth * 0.70f).coerceAtMost(if (isShort()) 170.dp else if (landscape) 320.dp else 300.dp)
+                                val side = if (wideHome) maxWidth * 0.26f else (maxWidth * 0.70f).coerceAtMost(if (isShort()) 170.dp else if (landscape) 320.dp else 300.dp)
                                 val density = LocalDensity.current
                                 // As tall as the room allows, down to the boxes at the foot, with air above and below.
-                                val leafHeight = (if (landscape) fullHeight - 88.dp - PAGE_BAR_HEIGHT else fullHeight - above - 170.dp).coerceAtLeast(side * 1.3f)
+                                val leafHeight = (if (wideHome) fullHeight - HEAD_ROOM - 24.dp - PAGE_BAR_HEIGHT - 40.dp else if (landscape) fullHeight - 88.dp - PAGE_BAR_HEIGHT else fullHeight - above - 170.dp).coerceAtLeast(side * 1.3f)
                                 val sidePx = with(density) { side.toPx() }
                                 HorizontalPager(
                                     pager,
@@ -581,7 +588,19 @@ fun CalendarScreen(
             }
             // Upright, the boxes to the other places are fixed to the foot; this leaves them room at the end.
             if (!landscape) Spacer(Modifier.height(HUB_ROOM))
-        })
+        }
+        if (wideHome) {
+            // A wide window: the heading sits in the corner, and the leaves run from one side of the window to the other.
+            Box(Modifier.fillMaxSize()) {
+                Column(Modifier.align(Alignment.TopStart).width(360.dp).padding(12.dp), content = firstPane)
+                Column(
+                    Modifier.fillMaxSize().padding(top = HEAD_ROOM, bottom = 0.dp).then(if (expanded) Modifier.widthIn(max = 1200.dp).align(Alignment.TopCenter) else Modifier),
+                    content = secondPane,
+                )
+            }
+        } else {
+            Panes(firstWeight = if (isShort()) 0.75f else 0.33f, spacing = if (isShort()) 6 else 12, scrollable = false, first = firstPane, second = secondPane)
+        }
         // The bar of places is at the foot upright and lying down alike, as on every other page.
         Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth(), Alignment.BottomCenter) {
             val block = data.cycleOn(today)
