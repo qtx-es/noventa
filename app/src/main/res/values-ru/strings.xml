@@ -249,4 +249,12 @@
     <string name="server_off">Нет подключения</string>
     <string name="habit_food">Питание</string>
     <string name="reset_set">Сбросить</string>
+    <string name="plans_active">Идёт сейчас</string>
+    <string name="plans_next">Скоро</string>
+    <string name="plans_done">Завершены</string>
+    <string name="plans_empty">Сейчас ничего не идёт. Выберите план и запустите его.</string>
+    <string name="plans_start">Начать план</string>
+    <string name="plans_start_hint">Выберите план, понедельник старта — и вперёд.</string>
+    <string name="own_plans_hint">Скопируйте план, чтобы сделать его своим, или загрузите из файла.</string>
+    <string name="week_n_of">Неделя %1$d из %2$d</string>
 </resources>

@@ -249,4 +249,12 @@
     <string name="server_off">연결 안 됨</string>
     <string name="habit_food">잘 먹기</string>
     <string name="reset_set">초기화</string>
+    <string name="plans_active">진행 중</string>
+    <string name="plans_next">예정</string>
+    <string name="plans_done">완료</string>
+    <string name="plans_empty">진행 중인 계획이 없어요. 계획을 골라 시작해 보세요.</string>
+    <string name="plans_start">계획 시작하기</string>
+    <string name="plans_start_hint">계획을 고르고 시작할 월요일을 정하면 끝.</string>
+    <string name="own_plans_hint">하나를 복사해 내 것으로 만들거나 파일에서 가져오세요.</string>
+    <string name="week_n_of">%2$d주 중 %1$d주차</string>
 </resources>

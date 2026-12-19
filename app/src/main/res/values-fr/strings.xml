@@ -249,4 +249,12 @@
     <string name="server_off">Non connecté</string>
     <string name="habit_food">Bien manger</string>
     <string name="reset_set">Réinitialiser</string>
+    <string name="plans_active">En cours</string>
+    <string name="plans_next">À venir</string>
+    <string name="plans_done">Terminés</string>
+    <string name="plans_empty">Rien en cours. Choisis un plan et lance-le.</string>
+    <string name="plans_start">Démarrer un plan</string>
+    <string name="plans_start_hint">Choisis-en un, prends le lundi de départ, et c\'est parti.</string>
+    <string name="own_plans_hint">Copie-en un pour le faire tien, ou importe-en un depuis un fichier.</string>
+    <string name="week_n_of">Semaine %1$d sur %2$d</string>
 </resources>

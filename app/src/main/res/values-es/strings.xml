@@ -249,4 +249,12 @@
     <string name="habit_food">Comer bien</string>
     <string name="completed">Completado</string>
     <string name="reset_set">Reiniciar</string>
+    <string name="plans_active">En marcha</string>
+    <string name="plans_next">Próximos</string>
+    <string name="plans_done">Terminados</string>
+    <string name="plans_empty">No hay nada en marcha. Elige un plan y échalo a andar.</string>
+    <string name="plans_start">Empezar un plan</string>
+    <string name="plans_start_hint">Elige uno, escoge el lunes en que empieza y listo.</string>
+    <string name="own_plans_hint">Copia uno para hacerlo tuyo, o trae uno desde un archivo.</string>
+    <string name="week_n_of">Semana %1$d de %2$d</string>
 </resources>

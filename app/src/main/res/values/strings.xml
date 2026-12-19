@@ -253,4 +253,12 @@
     <string name="habit_food">Eat well</string>
     <string name="completed">Completed</string>
     <string name="reset_set">Reset</string>
+    <string name="plans_active">Active now</string>
+    <string name="plans_next">Coming up</string>
+    <string name="plans_done">Finished</string>
+    <string name="plans_empty">Nothing running right now. Pick a plan and set it going.</string>
+    <string name="plans_start">Start a plan</string>
+    <string name="plans_start_hint">Pick one, choose the Monday it begins, and go.</string>
+    <string name="own_plans_hint">Copy one to make it yours, or bring one in from a file.</string>
+    <string name="week_n_of">Week %1$d of %2$d</string>
 </resources>

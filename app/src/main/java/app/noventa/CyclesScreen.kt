@@ -77,7 +77,7 @@ fun CyclesScreen(model: TrackViewModel) {
     var programId by rememberSaveable { mutableStateOf(PROGRAMS.first().id) }
     // The plan being edited, as JSON.
     var draft by rememberSaveable { mutableStateOf<String?>(null) }
-    var startText by rememberSaveable { mutableStateOf(comingMonday(LocalDate.now()).toString()) }
+    var startText by rememberSaveable { mutableStateOf(comingMonday(maxOf(LocalDate.now(), data.cycles.maxOfOrNull { it.last.plusDays(1) } ?: LocalDate.now())).toString()) }
     var picking by rememberSaveable { mutableStateOf(false) }
     var deleting by rememberSaveable { mutableStateOf<Int?>(null) }
     var renaming by rememberSaveable { mutableStateOf<Int?>(null) }
@@ -93,61 +93,62 @@ fun CyclesScreen(model: TrackViewModel) {
     Box(Modifier.fillMaxSize()) {
     // The seven days of the chosen plan, as lanes of light behind the list.
     WeekLanesBackdrop(program.weeks[program.order.first()], Modifier.fillMaxSize())
-    Panes(spacing = 8, first = {
+    val today = LocalDate.now()
+    val running = data.cycles.filter { it.dayIndex(today) != null }
+    val coming = data.cycles.filter { it.first > today }.sortedBy { it.first }
+    val finished = data.cycles.filter { it.last < today }.sortedByDescending { it.first }
+    // Starting a plan is the rare thing: with something already planned the form stays folded until asked for.
+    var asking by rememberSaveable { mutableStateOf(false) }
+    val creating = asking || data.cycles.isEmpty()
+    Panes(spacing = 12, first = {
         Text(stringResource(R.string.plans_title), style = MaterialTheme.typography.headlineSmall)
-        SectionTitle(stringResource(R.string.new_block))
-        TextBox(name, { name = it.take(40) }, stringResource(R.string.name_optional), Modifier.fillMaxWidth())
-        // Each plan is a card with its name and the days of its first week; the chosen one is lit.
-        data.programs.forEach {
-            PlanChoice(context.programName(it), it.weeks[it.order.first()], it.id == program.id) { programId = it.id }
+        if (running.isNotEmpty()) {
+            SectionTitle(stringResource(R.string.plans_active))
+            running.forEach { BlockCard(it, today, BlockState.RUNNING, { renaming = it.id }, { deleting = it.id }) }
         }
-        SelectField(stringResource(R.string.starts_monday, start.pretty()), { picking = true }, icon = R.drawable.ic_calendar)
-        if (clash != null) {
-            Text(stringResource(R.string.overlaps, clash.name), color = MaterialTheme.colorScheme.error)
+        if (coming.isNotEmpty()) {
+            SectionTitle(stringResource(R.string.plans_next))
+            coming.forEach { BlockCard(it, today, BlockState.COMING, { renaming = it.id }, { deleting = it.id }) }
         }
-        NButton(
-            onClick = {
-                model.update { all ->
-                    all.addCycle(name, program.id, start) { context.getString(R.string.default_block, it) }
-                }
-                name = ""
-            },
-            enabled = clash == null,
-            modifier = Modifier.fillMaxWidth().height(54.dp),
-        ) { Text(stringResource(R.string.create), style = MaterialTheme.typography.titleMedium) }
-
-    }, second = {
-        if (data.cycles.isNotEmpty()) SectionTitle(stringResource(R.string.my_blocks))
-        val today = LocalDate.now()
-        data.cycles.asReversed().forEach { cycle ->
-            val elapsed = cycle.dayIndex(today)?.plus(1) ?: if (today < cycle.first) 0 else cycle.program.days.size
-            NCard(Modifier.fillMaxWidth()) {
-                Column(Modifier.padding(horizontal = 16.dp, vertical = 14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Column {
-                        Text(cycle.name, style = MaterialTheme.typography.titleLarge)
-                        Text(context.programName(cycle.program), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelMedium)
+        if (data.cycles.isEmpty()) {
+            Text(stringResource(R.string.plans_empty), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyLarge)
+        }
+        if (!creating) {
+            NButton(onClick = { asking = true }, modifier = Modifier.fillMaxWidth().height(54.dp)) {
+                Text("+  " + stringResource(R.string.plans_start), style = MaterialTheme.typography.titleMedium)
+            }
+        } else {
+            SectionTitle(stringResource(R.string.plans_start))
+            Text(stringResource(R.string.plans_start_hint), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
+            // Each plan is a card with its name and the days of its first week; the chosen one is lit.
+            data.programs.forEach {
+                PlanChoice(context.programName(it), it.weeks[it.order.first()], it.id == program.id) { programId = it.id }
+            }
+            SelectField(stringResource(R.string.starts_monday, start.pretty()), { picking = true }, icon = R.drawable.ic_calendar)
+            TextBox(name, { name = it.take(40) }, stringResource(R.string.name_optional), Modifier.fillMaxWidth())
+            if (clash != null) {
+                Text(stringResource(R.string.overlaps, clash.name), color = MaterialTheme.colorScheme.error)
+            }
+            NButton(
+                onClick = {
+                    model.update { all ->
+                        all.addCycle(name, program.id, start) { context.getString(R.string.default_block, it) }
                     }
-                    DayStrip(cycle.program.weeks[cycle.program.order.first()])
-                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Text(
-                            "${cycle.first.pretty()} – ${cycle.last.pretty()}",
-                            color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium,
-                        )
-                        Box(Modifier.fillMaxWidth().height(6.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceVariant)) {
-                            Box(
-                                Modifier.fillMaxWidth((elapsed.toFloat() / cycle.program.days.size).coerceIn(0f, 1f)).height(6.dp)
-                                    .background(Brush.horizontalGradient(listOf(Red, Ember)), CircleShape),
-                            )
-                        }
-                    }
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        ActionPill(stringResource(R.string.rename), { renaming = cycle.id })
-                        ActionPill(stringResource(R.string.delete), { deleting = cycle.id }, danger = true)
-                    }
-                }
+                    name = ""
+                    asking = false
+                },
+                enabled = clash == null,
+                modifier = Modifier.fillMaxWidth().height(54.dp),
+            ) { Text(stringResource(R.string.create), style = MaterialTheme.typography.titleMedium) }
+            if (data.cycles.isNotEmpty()) {
+                TextButton(onClick = { asking = false }, Modifier.fillMaxWidth()) { Text(stringResource(R.string.cancel)) }
             }
         }
-
+    }, second = {
+        if (finished.isNotEmpty()) {
+            SectionTitle(stringResource(R.string.plans_done))
+            finished.forEach { BlockCard(it, today, BlockState.DONE, { renaming = it.id }, { deleting = it.id }) }
+        }
         MyPlans(model) { draft = it.toJson() }
     })
     }
@@ -191,6 +192,62 @@ fun CyclesScreen(model: TrackViewModel) {
             },
             dismissButton = { TextButton(onClick = { deleting = null }) { Text(stringResource(R.string.cancel)) } },
         )
+    }
+}
+
+private enum class BlockState { RUNNING, COMING, DONE }
+
+/** A block of the calendar: a plan with its dates. The one running is lit and shows how far along it is; the ones gone by are small. */
+@Composable
+private fun BlockCard(cycle: Cycle, today: LocalDate, state: BlockState, onRename: () -> Unit, onDelete: () -> Unit) {
+    val context = LocalContext.current
+    val colors = MaterialTheme.colorScheme
+    val shape = RoundedCornerShape(26.dp)
+    val planName = context.programName(cycle.program).substringBefore('(').substringBefore('（').trim()
+    val dates = "${cycle.first.pretty()} – ${cycle.last.pretty()}"
+    val weeks = cycle.program.days.size / 7
+    val index = cycle.dayIndex(today)
+    Box(
+        Modifier.fillMaxWidth().clip(shape)
+            .background(colors.surfaceContainerHigh)
+            .then(if (state == BlockState.RUNNING) Modifier.background(Brush.verticalGradient(listOf(Red.copy(alpha = 0.16f), Red.copy(alpha = 0.05f)))) else Modifier)
+            .border(if (state == BlockState.RUNNING) 2.dp else 1.dp, if (state == BlockState.RUNNING) Ember else colors.outlineVariant.copy(alpha = 0.6f), shape),
+    ) {
+        if (state == BlockState.DONE) {
+            Row(Modifier.padding(start = 16.dp, end = 12.dp, top = 12.dp, bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text(cycle.name, style = MaterialTheme.typography.titleMedium)
+                    Text("$planName · $dates", color = colors.onSurfaceVariant, style = MaterialTheme.typography.labelMedium)
+                }
+                ActionPill(stringResource(R.string.delete), onDelete, danger = true)
+            }
+        } else {
+            Column(Modifier.padding(horizontal = 16.dp, vertical = 14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Column {
+                    Text(cycle.name, style = MaterialTheme.typography.titleLarge)
+                    Text(
+                        if (index != null) stringResource(R.string.week_n_of, index / 7 + 1, weeks) + " · " + planName else planName,
+                        color = if (index != null) Ember else colors.onSurfaceVariant, style = MaterialTheme.typography.labelMedium,
+                    )
+                }
+                DayStrip(cycle.program.weeks[cycle.program.order.first()])
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(dates, color = colors.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
+                    if (index != null) {
+                        Box(Modifier.fillMaxWidth().height(6.dp).clip(CircleShape).background(colors.surfaceVariant)) {
+                            Box(
+                                Modifier.fillMaxWidth(((index + 1f) / cycle.program.days.size).coerceIn(0f, 1f)).height(6.dp)
+                                    .background(Brush.horizontalGradient(listOf(Red, Ember)), CircleShape),
+                            )
+                        }
+                    }
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    ActionPill(stringResource(R.string.rename), onRename)
+                    ActionPill(stringResource(R.string.delete), onDelete, danger = true)
+                }
+            }
+        }
     }
 }
 

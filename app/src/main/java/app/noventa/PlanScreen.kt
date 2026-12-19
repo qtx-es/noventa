@@ -90,6 +90,7 @@ fun MyPlans(model: TrackViewModel, onEdit: (Program) -> Unit) {
     }
 
     SectionTitle(stringResource(R.string.my_plans))
+    Text(stringResource(R.string.own_plans_hint), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
     plans.forEach { plan ->
         NCard(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(horizontal = 16.dp, vertical = 14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {

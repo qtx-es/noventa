@@ -249,4 +249,12 @@
     <string name="server_off">जुड़ा नहीं</string>
     <string name="habit_food">अच्छा खाना</string>
     <string name="reset_set">रीसेट</string>
+    <string name="plans_active">अभी चल रहे</string>
+    <string name="plans_next">आने वाले</string>
+    <string name="plans_done">पूरे हुए</string>
+    <string name="plans_empty">अभी कुछ नहीं चल रहा। एक प्लान चुनें और शुरू करें।</string>
+    <string name="plans_start">प्लान शुरू करें</string>
+    <string name="plans_start_hint">एक चुनें, शुरू होने वाला सोमवार चुनें, बस।</string>
+    <string name="own_plans_hint">किसी को कॉपी करके अपना बनाएँ, या फ़ाइल से लाएँ।</string>
+    <string name="week_n_of">सप्ताह %1$d / %2$d</string>
 </resources>

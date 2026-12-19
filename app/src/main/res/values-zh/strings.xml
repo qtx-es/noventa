@@ -249,4 +249,12 @@
     <string name="server_off">未连接</string>
     <string name="habit_food">吃得好</string>
     <string name="reset_set">重置</string>
+    <string name="plans_active">进行中</string>
+    <string name="plans_next">即将开始</string>
+    <string name="plans_done">已结束</string>
+    <string name="plans_empty">目前没有进行中的计划。选一个计划开始吧。</string>
+    <string name="plans_start">开始一个计划</string>
+    <string name="plans_start_hint">选一个计划，选定开始的星期一，就可以了。</string>
+    <string name="own_plans_hint">复制一个来改成自己的，或从文件导入。</string>
+    <string name="week_n_of">第 %1$d / %2$d 周</string>
 </resources>

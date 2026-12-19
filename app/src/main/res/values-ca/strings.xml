@@ -249,4 +249,12 @@
     <string name="server_off">Sense connexió</string>
     <string name="habit_food">Menja bé</string>
     <string name="reset_set">Reinicia</string>
+    <string name="plans_active">En marxa</string>
+    <string name="plans_next">Propers</string>
+    <string name="plans_done">Acabats</string>
+    <string name="plans_empty">No hi ha res en marxa. Tria un pla i posa\'l en marxa.</string>
+    <string name="plans_start">Començar un pla</string>
+    <string name="plans_start_hint">Tria\'n un, escull el dilluns en què comença i ja està.</string>
+    <string name="own_plans_hint">Copia\'n un per fer-lo teu, o porta\'n un des d\'un fitxer.</string>
+    <string name="week_n_of">Setmana %1$d de %2$d</string>
 </resources>
