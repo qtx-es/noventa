@@ -255,6 +255,6 @@
     <string name="plans_empty">Сейчас ничего не идёт. Выберите план и запустите его.</string>
     <string name="plans_start">Начать план</string>
     <string name="plans_start_hint">Выберите план, понедельник старта — и вперёд.</string>
-    <string name="own_plans_hint">Скопируйте план, чтобы сделать его своим, или загрузите из файла.</string>
+    <string name="own_plans_hint">Скопируйте план, чтобы сделать его своим. «Экспорт» сохраняет план в файл, чтобы хранить или делиться, а «Импорт» возвращает его.</string>
     <string name="week_n_of">Неделя %1$d из %2$d</string>
 </resources>

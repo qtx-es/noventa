@@ -255,6 +255,6 @@
     <string name="plans_empty">Niente in corso. Scegli un piano e mettilo in moto.</string>
     <string name="plans_start">Inizia un piano</string>
     <string name="plans_start_hint">Scegline uno, scegli il lunedì di inizio e via.</string>
-    <string name="own_plans_hint">Copiane uno per farlo tuo, o portane uno da un file.</string>
+    <string name="own_plans_hint">Copiane uno per farlo tuo. Esporta salva un piano in un file da conservare o condividere, e Importa lo riporta.</string>
     <string name="week_n_of">Settimana %1$d di %2$d</string>
 </resources>

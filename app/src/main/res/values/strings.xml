@@ -259,6 +259,6 @@
     <string name="plans_empty">Nothing running right now. Pick a plan and set it going.</string>
     <string name="plans_start">Start a plan</string>
     <string name="plans_start_hint">Pick one, choose the Monday it begins, and go.</string>
-    <string name="own_plans_hint">Copy one to make it yours, or bring one in from a file.</string>
+    <string name="own_plans_hint">Copy one to make it yours. Export saves a plan as a file to keep or share, and Import brings one back.</string>
     <string name="week_n_of">Week %1$d of %2$d</string>
 </resources>

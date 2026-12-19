@@ -255,6 +255,6 @@
     <string name="plans_empty">Gerade läuft nichts. Wähle einen Plan und leg los.</string>
     <string name="plans_start">Plan starten</string>
     <string name="plans_start_hint">Such einen aus, wähle den Montag zum Start – fertig.</string>
-    <string name="own_plans_hint">Kopiere einen, um ihn zu deinem zu machen, oder hol einen aus einer Datei.</string>
+    <string name="own_plans_hint">Kopiere einen, um ihn zu deinem zu machen. Exportieren speichert einen Plan als Datei zum Aufbewahren oder Teilen, Importieren holt ihn zurück.</string>
     <string name="week_n_of">Woche %1$d von %2$d</string>
 </resources>
