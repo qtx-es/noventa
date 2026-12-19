@@ -68,3 +68,22 @@ expect fun imageOfPixels(pixels: IntArray, side: Int): androidx.compose.ui.graph
 
 /** Whether a blurred copy of what is behind a panel can be drawn. */
 expect val blurSupported: Boolean
+
+/** Opens the picker of the device and hands the chosen image to [onPicked]; the result is what starts it. */
+@androidx.compose.runtime.Composable
+expect fun rememberPhotoPicker(onPicked: (PhotoSource) -> Unit): () -> Unit
+
+/** Loads a stored progress photo, or null if it cannot be read. */
+@androidx.compose.runtime.Composable
+expect fun rememberPhotoLoader(): suspend (String) -> androidx.compose.ui.graphics.ImageBitmap?
+
+/** Writes a file the user names, through the system's save dialog; the result is what starts it. */
+@androidx.compose.runtime.Composable
+expect fun rememberFileExporter(): (name: String, content: ByteArray) -> Unit
+
+/** Asks the user for a file and hands its text (at most [limit] bytes) to [onText]; null if it could not be read. */
+@androidx.compose.runtime.Composable
+expect fun rememberFileImporter(limit: Int, onText: (String?) -> Unit): () -> Unit
+
+/** A moment, in epoch milliseconds, as a date and time in the language of the texts. */
+expect fun dateTimeText(epochMillis: Long): String

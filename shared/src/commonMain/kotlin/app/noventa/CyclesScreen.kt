@@ -10,9 +10,6 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.Dispatchers
 import androidx.compose.foundation.layout.Row
-import androidx.activity.result.contract.ActivityResultContracts
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.compose.ui.platform.LocalContext
 import org.jetbrains.compose.resources.stringResource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -71,7 +68,6 @@ fun <T> Picker(current: String, options: List<T>, label: (T) -> String, onPick: 
 
 @Composable
 fun CyclesScreen(model: TrackViewModel) {
-    val context = LocalContext.current
     val vocab = LocalNames.current
     val data = model.data
     var name by rememberSaveable { mutableStateOf("") }
@@ -227,7 +223,6 @@ private enum class BlockState { RUNNING, COMING, DONE }
 /** A block of the calendar: a plan with its dates. The one running is lit and shows how far along it is; the ones gone by are small. */
 @Composable
 private fun BlockCard(cycle: Cycle, today: LocalDate, state: BlockState, onRename: () -> Unit, onDelete: () -> Unit) {
-    val context = LocalContext.current
     val vocab = LocalNames.current
     val colors = MaterialTheme.colorScheme
     val shape = RoundedCornerShape(26.dp)

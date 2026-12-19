@@ -92,3 +92,21 @@ actual fun imageOfPixels(pixels: IntArray, side: Int): androidx.compose.ui.graph
 }
 
 actual val blurSupported: Boolean = true
+
+// Photos in the browser come with its storage, still to be done.
+@androidx.compose.runtime.Composable
+actual fun rememberPhotoPicker(onPicked: (PhotoSource) -> Unit): () -> Unit = {}
+
+@androidx.compose.runtime.Composable
+actual fun rememberPhotoLoader(): suspend (String) -> androidx.compose.ui.graphics.ImageBitmap? = { null }
+
+// Files in the browser go through download and an input element, still to be done.
+@androidx.compose.runtime.Composable
+actual fun rememberFileExporter(): (name: String, content: ByteArray) -> Unit = { _, _ -> }
+
+@androidx.compose.runtime.Composable
+actual fun rememberFileImporter(limit: Int, onText: (String?) -> Unit): () -> Unit = {}
+
+private fun intlDateTime(millis: Double): String = js("new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(millis))")
+
+actual fun dateTimeText(epochMillis: Long): String = intlDateTime(epochMillis.toDouble())

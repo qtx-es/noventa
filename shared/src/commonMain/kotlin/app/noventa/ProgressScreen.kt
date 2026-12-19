@@ -4,7 +4,6 @@ import androidx.compose.foundation.layout.FlowRow
 import app.noventa.res.*
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import org.jetbrains.compose.resources.StringResource
-import androidx.compose.ui.platform.LocalContext
 import org.jetbrains.compose.resources.stringResource
 import androidx.compose.foundation.background
 import androidx.compose.ui.graphics.Brush
@@ -45,7 +44,6 @@ private enum class Range(val label: StringResource) {
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun ProgressScreen(model: TrackViewModel) {
-    val context = LocalContext.current
     val vocab = LocalNames.current
     val units = model.data.unitSystem
     // Everything here is only read, so it is worked out in the units chosen.

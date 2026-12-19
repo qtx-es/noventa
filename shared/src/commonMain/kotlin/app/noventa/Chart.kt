@@ -1,6 +1,5 @@
 package app.noventa
 
-import androidx.compose.ui.platform.LocalContext
 import app.noventa.res.*
 import org.jetbrains.compose.resources.stringResource
 import androidx.compose.foundation.Canvas
@@ -36,7 +35,6 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
-import java.text.NumberFormat
 import kotlin.math.abs
 import kotlin.math.max
 
@@ -48,8 +46,6 @@ private fun seriesColors(): List<Color> =
     if (LocalDark.current) listOf(Color(0xFFE76624), Color(0xFF338CED))
     else listOf(Color(0xFFEB6834), Color(0xFF2A78D6))
 
-actual fun formatNumber(value: Double?): String =
-    if (value == null) "—" else NumberFormat.getInstance(textLocale).apply { maximumFractionDigits = 1 }.format(value)
 
 /**
  * Values per period on a single axis: bars from zero for amounts, a line for levels such as weight.

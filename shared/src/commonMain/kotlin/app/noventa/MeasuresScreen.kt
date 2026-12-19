@@ -18,10 +18,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.BorderStroke
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
-import android.graphics.Bitmap
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.PickVisualMediaRequest
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -56,6 +52,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -67,9 +64,7 @@ import androidx.compose.foundation.background
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -232,7 +227,6 @@ private fun MetricTile(
 
 @Composable
 private fun EntryRow(date: LocalDate, measure: Measure, unit: Measured, change: Double?, onClick: () -> Unit) {
-    val context = LocalContext.current
     val fatLabel = stringResource(Res.string.fat)
     val muscleLabel = stringResource(Res.string.muscle)
     val waterLabel = stringResource(Res.string.water)
@@ -254,7 +248,7 @@ private fun EntryRow(date: LocalDate, measure: Measure, unit: Measured, change: 
                 // The figure in white, and what it moved underneath: the orange is kept for what is chosen or can be pressed.
                 Column(horizontalAlignment = Alignment.End) {
                     Text("${shown(measure.weight)} ${unit.symbol}", style = MaterialTheme.typography.headlineSmall)
-                    val step = change?.let { Math.round(it * 10) / 10.0 }?.takeIf { it != 0.0 }
+                    val step = change?.let { kotlin.math.round(it * 10) / 10.0 }?.takeIf { it != 0.0 }
                     if (step != null) {
                         Text(
                             (if (step > 0) "▲ +" else "▼ ") + formatNumber(step),
@@ -327,12 +321,10 @@ private fun MeasureEditor(model: TrackViewModel, original: LocalDate?, onClose: 
     }
     BackHandler { cancel() }
 
-    val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
-        uri?.let {
-            model.importPhoto(date, PhotoSource(it)) { name ->
-                dropUnsaved()
-                photo = name
-            }
+    val picker = rememberPhotoPicker { source ->
+        model.importPhoto(date, source) { name ->
+            dropUnsaved()
+            photo = name
         }
     }
 
@@ -340,7 +332,7 @@ private fun MeasureEditor(model: TrackViewModel, original: LocalDate?, onClose: 
     @Composable
     fun Picture() {
         photo?.let { Photo(it, Modifier.fillMaxWidth().heightIn(max = if (side) 260.dp else 420.dp)) }
-        fun choose() = picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+        fun choose() = picker()
         if (photo == null) {
             // An empty frame, waiting for the picture.
             val line = MaterialTheme.colorScheme.outline
@@ -372,7 +364,7 @@ private fun MeasureEditor(model: TrackViewModel, original: LocalDate?, onClose: 
         }
         // What was last written down before this day, to start from.
         val earlier = model.data.measures.filterKeys { it < dateText && it != original?.toString() }
-            .toSortedMap().values
+            .entries.sortedBy { it.key }.map { it.value }
         fun last(of: (Measure) -> String) = earlier.map(of).lastOrNull { it.isNotBlank() }
         Figure(
             stringResource(Res.string.weight), weight, unit.symbol, last { it.weight }?.let(unit::shown),
@@ -520,10 +512,8 @@ private fun PastDatePicker(initial: LocalDate, onDismiss: () -> Unit, onPick: (L
 
 @Composable
 fun Photo(name: String, modifier: Modifier = Modifier) {
-    val context = LocalContext.current
+    val load = rememberPhotoLoader()
     val description = stringResource(Res.string.photo)
-    val bitmap by produceState<Bitmap?>(null, name) {
-        value = withContext(Dispatchers.IO) { Photos.load(context, name) }
-    }
-    bitmap?.let { Image(it.asImageBitmap(), description, modifier, contentScale = ContentScale.Fit) }
+    val bitmap by produceState<ImageBitmap?>(null, name) { value = load(name) }
+    bitmap?.let { Image(it, description, modifier, contentScale = ContentScale.Fit) }
 }

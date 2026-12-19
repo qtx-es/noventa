@@ -1,9 +1,6 @@
 package app.noventa
 
-import android.net.Uri
 import app.noventa.res.*
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -32,10 +29,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.unit.dp
-import java.time.format.TextStyle
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -47,39 +42,16 @@ private fun letter(week: Int) = "${'A' + week}"
 /** One's own plans: copy one to start, edit, pass it on as a file or bring one in. */
 @Composable
 fun MyPlans(model: TrackViewModel, onEdit: (Program) -> Unit) {
-    val context = LocalContext.current
     val vocab = LocalNames.current
     val scope = rememberCoroutineScope()
     val plans = model.data.plans
     var deleting by rememberSaveable { mutableStateOf<String?>(null) }
-    var exporting by rememberSaveable { mutableStateOf<String?>(null) }
     var failed by rememberSaveable { mutableStateOf(false) }
 
-    val export = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
-        val plan = model.data.plans.firstOrNull { it.id == exporting }
-        if (uri != null && plan != null) {
-            scope.launch(Dispatchers.IO) {
-                runCatching { context.contentResolver.openOutputStream(uri, "wt")?.use { it.write(plan.toJson().encodeToByteArray()) } }
-            }
-        }
-    }
-    val import = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
-        if (uri == null) return@rememberLauncherForActivityResult
+    val export = rememberFileExporter()
+    val import = rememberFileImporter(MAX_FILE) { text ->
         scope.launch {
-            val plan = withContext(Dispatchers.IO) {
-                runCatching {
-                    context.contentResolver.openInputStream(uri)?.use { input ->
-                        val buffer = ByteArray(MAX_FILE)
-                        var size = 0
-                        while (size < MAX_FILE) {
-                            val read = input.read(buffer, size, MAX_FILE - size)
-                            if (read < 0) break
-                            size += read
-                        }
-                        parsePlan(buffer.decodeToString(0, size))
-                    }
-                }.getOrNull()
-            }
+            val plan = text?.let { runCatching { parsePlan(it) }.getOrNull() }
             // A file cannot take the place of a plan that comes with the app.
             val own = plan?.takeIf { p -> PROGRAMS.none { it.id == p.id } }
                 ?: plan?.copyAs(plan.name, model.data.programs)
@@ -101,8 +73,7 @@ fun MyPlans(model: TrackViewModel, onEdit: (Program) -> Unit) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     ActionPill(stringResource(Res.string.edit), { onEdit(plan.copy(name = vocab.programName(plan))) })
                     ActionPill(stringResource(Res.string.export), {
-                        exporting = plan.id
-                        export.launch("${vocab.programName(plan).replace(':', ' ')}.plan.json")
+                        export("${vocab.programName(plan).replace(':', ' ')}.plan.json", plan.toJson().encodeToByteArray())
                     })
                     ActionPill(stringResource(Res.string.delete), { deleting = plan.id }, danger = true)
                 }
@@ -117,7 +88,7 @@ fun MyPlans(model: TrackViewModel, onEdit: (Program) -> Unit) {
         if (it in PROGRAMS) name = name.substringBefore('(').substringBefore('（').trim()
         onEdit(it.copyAs(copyOf.format(name).take(60), model.data.programs))
     }
-    OutlinedButton(onClick = { import.launch(arrayOf("*/*")) }, Modifier.fillMaxWidth()) {
+    OutlinedButton(onClick = { import() }, Modifier.fillMaxWidth()) {
         Text(stringResource(Res.string.import_plan))
     }
     if (failed) Text(stringResource(Res.string.import_error), color = MaterialTheme.colorScheme.error)
@@ -142,7 +113,6 @@ fun MyPlans(model: TrackViewModel, onEdit: (Program) -> Unit) {
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun PlanEditor(model: TrackViewModel, plan: Program, onChange: (Program) -> Unit, onClose: () -> Unit) {
-    val context = LocalContext.current
     val vocab = LocalNames.current
     var shown by rememberSaveable { mutableStateOf(0) }
     var editingDay by rememberSaveable { mutableStateOf<Int?>(null) }
@@ -238,7 +208,6 @@ private fun dayName(index: Int) = dayOfWeekOf(index + 1).localizedName(DayStyle.
 /** The sessions of a day, kept in the order they are ticked. */
 @Composable
 private fun DayDialog(title: String, ids: List<String>, onDismiss: () -> Unit, onChange: (List<String>) -> Unit) {
-    val context = LocalContext.current
     val vocab = LocalNames.current
     ChoiceSheet(
         title,
