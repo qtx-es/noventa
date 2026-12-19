@@ -82,6 +82,8 @@ class MainActivity : ComponentActivity() {
 private fun NoventaApp(model: TrackViewModel) {
     var page by rememberSaveable { mutableStateOf(Page.HOME) }
     var open by rememberSaveable { mutableStateOf<String?>(null) }
+    // The session to go straight into when the day is opened, if there is only one left to do.
+    var straight by rememberSaveable { mutableStateOf<String?>(null) }
     var server by rememberSaveable { mutableStateOf(false) }
 
     Scaffold(
@@ -107,14 +109,24 @@ private fun NoventaApp(model: TrackViewModel) {
                     BackHandler { server = false }
                     SyncScreen(model) { server = false }
                 } else if (dateNow != null) {
-                    BackHandler { open = null }
-                    DayScreen(model, dateNow, onBack = { open = null })
+                    BackHandler { open = null; straight = null }
+                    DayScreen(model, dateNow, onBack = { open = null; straight = null }, start = straight)
                 } else {
                     BackHandler(enabled = pageNow != Page.HOME) { page = Page.HOME }
                     when (pageNow) {
-                        Page.HOME -> CalendarScreen(model, { open = it.toString() }, { page = Page.PLANS }, { page = it })
+                        Page.HOME -> CalendarScreen(
+                            model,
+                            onOpen = { straight = null; open = it.toString() },
+                            onStart = { day ->
+                                val left = model.data.workoutsOn(day).filter { it !in model.data.day(day).done }
+                                // Only worth going straight in when there is something to log; a session with no sets is just ticked off in the day.
+                                straight = left.singleOrNull()?.takeIf { WORKOUTS[it]?.exercises?.isNotEmpty() == true }
+                                open = day.toString()
+                            },
+                            onNewCycle = { page = Page.PLANS },
+                            onGo = { page = it },
+                        )
                         else -> Column(Modifier.fillMaxSize()) {
-                            BackToHome { page = Page.HOME }
                             Box(Modifier.weight(1f)) {
                                 when (pageNow) {
                                     Page.BODY -> MeasuresScreen(model)
@@ -123,6 +135,7 @@ private fun NoventaApp(model: TrackViewModel) {
                                     else -> SettingsScreen(model) { server = true }
                                 }
                             }
+                            PageBar(pageNow) { page = it }
                         }
                     }
                 }

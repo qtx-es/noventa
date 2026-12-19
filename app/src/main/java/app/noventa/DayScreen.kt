@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
@@ -80,7 +81,7 @@ import androidx.compose.ui.unit.sp
 import java.time.LocalDate
 
 @Composable
-fun DayScreen(model: TrackViewModel, date: LocalDate, onBack: () -> Unit) {
+fun DayScreen(model: TrackViewModel, date: LocalDate, onBack: () -> Unit, start: String? = null) {
     // The phone usually sits next to the video while training.
     val view = LocalView.current
     DisposableEffect(view) {
@@ -91,7 +92,7 @@ fun DayScreen(model: TrackViewModel, date: LocalDate, onBack: () -> Unit) {
     val data = model.data
     val ids = data.workoutsOn(date)
 
-    var track by rememberSaveable(date.toString(), "track") { mutableStateOf<String?>(null) }
+    var track by rememberSaveable(date.toString(), "track") { mutableStateOf(start) }
     WORKOUTS[track]?.let {
         TrackScreen(model, date, it) { track = null }
         return
@@ -109,7 +110,7 @@ fun DayScreen(model: TrackViewModel, date: LocalDate, onBack: () -> Unit) {
     if (burning) FireFallBackdrop(Modifier.fillMaxSize())
     LazyPanes(firstWeight = if (isShort()) 0.72f else 0.5f, first = {
         item {
-            TextButton(onClick = onBack, if (isPhone()) Modifier.height(36.dp) else Modifier) { Text("‹ " + stringResource(R.string.nav_calendar)) }
+            TextButton(onClick = onBack, Modifier.heightIn(min = 48.dp)) { Text("‹ " + stringResource(R.string.nav_calendar)) }
             DayHeader(model, date, ids)
         }
         item { HabitsCard(model, date) }

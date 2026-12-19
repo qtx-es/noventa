@@ -165,6 +165,8 @@ private fun monthCells(month: YearMonth): List<LocalDate?> =
 fun CalendarScreen(
     model: TrackViewModel,
     onOpen: (LocalDate) -> Unit,
+    /** The way in on today's leaf: straight to the session when only one is left to do. */
+    onStart: (LocalDate) -> Unit,
     onNewCycle: () -> Unit,
     onGo: (Page) -> Unit,
 ) {
@@ -279,7 +281,7 @@ fun CalendarScreen(
         }
         // The month reaches the foot of the screen: its weeks share what is left, after
         // margins and the two heading rows. Too little, and it scrolls.
-        val room = maxHeight - (if (isPhone()) 60.dp else 72.dp) - if (landscape) 0.dp else above + 12.dp + 130.dp
+        val room = maxHeight - (if (isPhone()) 60.dp else 72.dp) - if (landscape) 0.dp else above + 12.dp + 130.dp + 22.dp
         // Each month is fitted to the room by its own number of weeks, so nothing is refitted when one comes to rest.
         val tallFor = { weeks: Int -> (room / weeks - 4.dp).coerceAtLeast(if (landscape) 44.dp else 52.dp) }
 
@@ -325,12 +327,15 @@ fun CalendarScreen(
                     )
                     Box(Modifier.weight(1f))
                     // Which week or month is shown, at the far right of the name's line; touching it opens or closes the month.
-                    Row(Modifier.clip(CircleShape).clickable(onClick = toggle).padding(horizontal = 6.dp, vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Row(
+                        Modifier.heightIn(min = 44.dp).clip(CircleShape).clickable(onClick = toggle).padding(horizontal = 6.dp, vertical = 2.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
                         FitText(
                             (if (expanded) month.atDay(1).show("yLLLL") else weekStart.show("dMMM") + " – " + weekStart.plusDays(6).show("dMMM"))
                                 .uppercase(textLocale),
                         )
-                        Text(if (expanded) "  ▴" else "  ▾", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.titleMedium)
+                        Text(if (expanded) "  ▴" else "  ▾", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.titleLarge)
                     }
                     }
                 BlockProgress(data, today, onNewCycle)
@@ -430,6 +435,7 @@ fun CalendarScreen(
                                         }
                                     }
                                 }
+                                HabitLegend()
                             }
                         }
                       }
@@ -521,7 +527,7 @@ fun CalendarScreen(
                                                 drawRoundRect(night.copy(alpha = 0.5f * (1f - near)), cornerRadius = CornerRadius(18.dp.toPx()))
                                             },
                                     ) {
-                                        WeekPage(data, days[page], days[page] == today, side, leafHeight, onGo = { onOpen(days[page]) }) {
+                                        WeekPage(data, days[page], days[page] == today, side, leafHeight, onGo = { onStart(days[page]) }) {
                                             if (page == pager.currentPage) onOpen(days[page])
                                             else scope.launch { pager.animateScrollToPage(page) }
                                         }
@@ -587,28 +593,42 @@ fun CalendarScreen(
 }
 
 /** Where the block stands: its name and week, and how far in. Without a block, the way to make one. */
+/** The ring of the app's icon: [weeks] segments, those gone lit, the current one filling with the days of it. */
+@Composable
+private fun WeeksRing(weeks: Int, dayIndex: Int, modifier: Modifier = Modifier) {
+    val off = Color(0xFF3A3D47)
+    val current = dayIndex / 7
+    val inWeek = (dayIndex % 7 + 1) / 7f
+    Canvas(modifier) {
+        val w = 3.5.dp.toPx()
+        val box = Size(size.width - w, size.height - w)
+        val gap = 360f / weeks * 0.36f
+        val sweep = 360f / weeks - gap
+        for (i in 0 until weeks) {
+            val start = -90f + i * 360f / weeks + gap / 2f
+            drawArc(off, start, sweep, false, Offset(w / 2f, w / 2f), box, style = Stroke(w, cap = StrokeCap.Round))
+            val lit = if (i < current) 1f else if (i == current) inWeek else 0f
+            if (lit > 0f) drawArc(Brush.linearGradient(listOf(Ember, Red)), start, sweep * lit, false, Offset(w / 2f, w / 2f), box, style = Stroke(w, cap = StrokeCap.Round))
+        }
+    }
+}
+
 @Composable
 private fun BlockProgress(data: AppData, today: LocalDate, onNewCycle: () -> Unit, trailing: @Composable () -> Unit = {}) {
     val colors = MaterialTheme.colorScheme
     val cycle = data.cycleOn(today)
     if (cycle != null) {
         val day = cycle.dayIndex(today)!!
-        Column(Modifier.fillMaxWidth()) {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom) {
-                Text(
-                    stringResource(R.string.block_week, cycle.name, day / 7 + 1, cycle.weeks),
-                    Modifier.weight(1f).padding(bottom = 4.dp),
-                    maxLines = 1, overflow = TextOverflow.Ellipsis,
-                    style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant,
-                )
-                trailing()
-            }
-            Box(Modifier.fillMaxWidth().padding(top = 5.dp).height(5.dp).clip(CircleShape).background(colors.surfaceContainerHigh)) {
-                Box(
-                    Modifier.fillMaxWidth((day + 1f) / cycle.program.days.size).height(5.dp)
-                        .background(Brush.horizontalGradient(listOf(Red, Ember)), CircleShape),
-                )
-            }
+        // The ring of the icon, one segment to a week: the weeks gone are lit, the week in hand fills day by day.
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            WeeksRing(cycle.weeks, day, Modifier.size(36.dp))
+            Text(
+                stringResource(R.string.block_week, cycle.name, day / 7 + 1, cycle.weeks),
+                Modifier.weight(1f),
+                maxLines = 1, overflow = TextOverflow.Ellipsis,
+                style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant,
+            )
+            trailing()
         }
     } else if (data.cycles.isEmpty()) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) { trailing() }
@@ -619,6 +639,9 @@ private fun BlockProgress(data: AppData, today: LocalDate, onNewCycle: () -> Uni
         ) { Text(stringResource(R.string.create_block), style = MaterialTheme.typography.titleMedium, color = Color.White) }
     }
 }
+
+/** A fixed moment of the twenty-second loop, for what is not to move. */
+private const val STILL = 3f
 
 @Composable
 private fun DayCell(data: AppData, date: LocalDate, isToday: Boolean, tall: Dp, clock: State<Float>, onClick: () -> Unit) {
@@ -643,7 +666,8 @@ private fun DayCell(data: AppData, date: LocalDate, isToday: Boolean, tall: Dp, 
         .background(colors.surface)
         .background(if (complete) Brush.verticalGradient(listOf(color.copy(alpha = 0.30f), color.copy(alpha = 0.12f))) else Brush.verticalGradient(listOf(color.copy(alpha = if (ids.isEmpty()) 0f else 0.20f), color.copy(alpha = if (ids.isEmpty()) 0f else 0.08f))))
         .drawBehind {
-            val t = clock.value
+            // Only today and the perfect days keep moving; the rest of the month rests, so the eye has somewhere to go.
+            val t = if (isToday || golden) clock.value else STILL
             when {
                 ids.isEmpty() -> if (planned) drawSky(t) else drawNight(t)
                 complete -> drawConfetti(t, silver = !golden)
@@ -658,10 +682,12 @@ private fun DayCell(data: AppData, date: LocalDate, isToday: Boolean, tall: Dp, 
         .drawWithContent {
             drawContent()
             if (golden) { drawGoldSheen(clock.value); drawGoldSheen(clock.value) }
-            if (complete || golden) drawGoldEdge(clock.value * 90f, 12.dp.toPx(), (if (golden) 2.5.dp else 1.5.dp).toPx(), silver = !golden)
+            if (complete || golden) drawGoldEdge(if (golden) clock.value * 90f else 40f, 12.dp.toPx(), (if (golden) 2.5.dp else 1.5.dp).toPx(), silver = !golden)
         }
     if (partial) modifier = modifier.border(2.dp, color, shape)
-    if (isToday) modifier = modifier.border(2.5.dp, colors.onSurface, shape)
+    // Today still to do burns like hot metal, as in the week, so it is never mistaken for a silver finished day.
+    if (isToday && ids.isNotEmpty() && !complete) modifier = modifier.border(2.5.dp, Brush.verticalGradient(listOf(Color(0xFF9E1E0A), Color(0xFFE5481A), Color(0xFFFF9A2E), Color(0xFFFFD36B))), shape)
+    else if (isToday) modifier = modifier.border(2.5.dp, colors.onSurface, shape)
 
     // How much a cell says depends on its size.
     val short = tall < 62.dp
@@ -708,6 +734,20 @@ private fun DayCell(data: AppData, date: LocalDate, isToday: Boolean, tall: Dp, 
             Row(Modifier.align(Alignment.BottomCenter).padding(bottom = if (roomy) 9.dp else 6.dp), horizontalArrangement = Arrangement.spacedBy(if (tight) 4.dp else 5.dp)) {
                 HabitDot(day.food, if (roomy) 12 else if (tight) 7 else 8)
                 HabitDot(day.alcoholFree, if (roomy) 12 else if (tight) 7 else 8)
+            }
+        }
+    }
+}
+
+/** What the two dots at the foot of a cell mean: the first is food, the second alcohol. */
+@Composable
+private fun HabitLegend() {
+    val quiet = MaterialTheme.colorScheme.onSurfaceVariant
+    Row(Modifier.fillMaxWidth().padding(top = 6.dp, start = 4.dp, end = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+        listOf(true to R.string.ate_well, false to R.string.ate_badly, true to R.string.no_alcohol, false to R.string.drank).forEach { (good, label) ->
+            Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+                HabitDot(good, 8)
+                FitText(stringResource(label), Modifier.weight(1f), color = quiet, style = MaterialTheme.typography.labelSmall, minSize = 7f)
             }
         }
     }

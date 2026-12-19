@@ -82,4 +82,9 @@
         <path android:fillColor="#FFFF7A45" android:pathData="M-12.8 -3.8h0.400a1.2 1.2 0 0 1 1.2 1.2v5.200a1.2 1.2 0 0 1 -1.2 1.2h-0.400a1.2 1.2 0 0 1 -1.2 -1.2v-5.200a1.2 1.2 0 0 1 1.2 -1.2z" />
         <path android:fillColor="#FFFF7A45" android:pathData="M12.400 -3.8h0.400a1.2 1.2 0 0 1 1.2 1.2v5.200a1.2 1.2 0 0 1 -1.2 1.2h-0.400a1.2 1.2 0 0 1 -1.2 -1.2v-5.200a1.2 1.2 0 0 1 1.2 -1.2z" />
     </group>
+    <!-- The flame that crowns the 90 -->
+    <group android:translateX="54" android:translateY="36.8" android:scaleX="1.15" android:scaleY="1.15">
+        <path android:fillColor="#FFFF7A45" android:pathData="M0 0C-3.2 0 -4.6 -2.4 -4.4 -4.6C-4.2 -6.4 -2.6 -7.2 -2.2 -9C-1.4 -7.8 -0.6 -7.4 -0.2 -10.4C2.6 -8.2 4.6 -5.2 4.4 -3.2C4.2 -1 2.8 0 0 0Z" />
+        <path android:fillColor="#FFFFD36B" android:pathData="M0 0C-1.6 0 -2.2 -1.4 -1.9 -2.6C-1.5 -3.8 -0.6 -4.2 -0.4 -5.6C1.2 -4.4 2.2 -2.6 1.9 -1.4C1.7 -0.4 1 0 0 0Z" />
+    </group>
 </vector>

@@ -16,6 +16,16 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.systemBars
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -65,11 +75,37 @@ fun Hub(onGo: (Page) -> Unit, columns: Int, modifier: Modifier = Modifier) {
     }
 }
 
-/** The way back to Home from the places reached from it, the same line as the day screen has. */
+/**
+ * The bar at the foot of every place but Home: the five places side by side, the one you are in lit, so going from one
+ * to another never needs a stop at Home. It runs on under the navigation bar to the edge of the screen.
+ */
 @Composable
-fun BackToHome(onBack: () -> Unit) {
-    TextButton(onClick = onBack, if (isPhone()) Modifier.height(36.dp) else Modifier) {
-        Text("‹ " + stringResource(R.string.nav_calendar))
+fun PageBar(current: Page, onGo: (Page) -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    val foot = WindowInsets.systemBars.getBottom(LocalDensity.current).toFloat()
+    Row(
+        Modifier.fillMaxWidth()
+            .drawBehind {
+                drawRect(colors.surfaceContainer, Offset.Zero, Size(size.width, size.height + foot))
+                drawRect(colors.outline.copy(alpha = 0.35f), Offset.Zero, Size(size.width, 1.dp.toPx()))
+            }
+            .padding(horizontal = 6.dp, vertical = 6.dp),
+        horizontalArrangement = Arrangement.SpaceEvenly,
+    ) {
+        Page.entries.forEach { page ->
+            val on = page == current
+            Column(
+                Modifier.weight(1f).heightIn(min = 52.dp).clip(RoundedCornerShape(16.dp))
+                    .background(if (on) Red.copy(alpha = 0.16f) else Color.Transparent)
+                    .clickable(enabled = !on) { onGo(page) }
+                    .semantics { selected = on }
+                    .padding(vertical = 6.dp),
+                Arrangement.spacedBy(2.dp, Alignment.CenterVertically), Alignment.CenterHorizontally,
+            ) {
+                Icon(painterResource(page.icon), contentDescription = null, Modifier.size(22.dp), tint = if (on) Ember else colors.onSurfaceVariant)
+                FitText(stringResource(page.label), color = if (on) Ember else colors.onSurfaceVariant, style = MaterialTheme.typography.labelMedium, minSize = 8f)
+            }
+        }
     }
 }
 

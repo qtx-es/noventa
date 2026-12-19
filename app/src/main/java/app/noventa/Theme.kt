@@ -124,10 +124,10 @@ fun workoutColor(id: String): Color = when (id) {
     "bb" -> Color(0xFF7B52D9)
     "sa" -> Color(0xFFD9368B)
     "lb" -> Color(0xFF1F9D55)
-    "arx", "core" -> Color(0xFFC98500)
+    "arx", "core" -> Color(0xFF8FB339)
     "plyo", "kenpo", "cardiox" -> Color(0xFF2274D6)
     "hiit", "liss", "x2bp", "x2pl", "x2pu" -> Color(0xFF0E94A8)
-    "x2core", "x2ar" -> Color(0xFFC98500)
+    "x2core", "x2ar" -> Color(0xFF8FB339)
     "x2cbb", "x2cst" -> Color(0xFFE5431C)
     "x2base", "x2vs" -> Color(0xFF7B52D9)
     "x2sa" -> Color(0xFFD9368B)
@@ -139,7 +139,7 @@ fun workoutColor(id: String): Color = when (id) {
     "x3cvx", "x3inc", "x3mmx" -> Color(0xFF0E94A8)
     "x3warrior", "x3trio" -> Color(0xFFD9368B)
     "x3iso" -> Color(0xFF7B52D9)
-    "x3pilates", "x3dynamix" -> Color(0xFFC98500)
+    "x3pilates", "x3dynamix" -> Color(0xFF8FB339)
     else -> Color(0xFF5B6CCF)
 }
 
