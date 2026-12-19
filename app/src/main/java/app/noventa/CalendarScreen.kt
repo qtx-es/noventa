@@ -1234,7 +1234,8 @@ internal fun FireFallBackdrop(modifier: Modifier = Modifier) {
 /** As tall as asked, but drawn on under the navigation bar to the very edge of the screen. */
 @Composable
 private fun Modifier.beneathBars(): Modifier {
-    val foot = WindowInsets.systemBars.getBottom(LocalDensity.current)
+    // Under the navigation bar, and under the bar of places if there is one.
+    val foot = WindowInsets.systemBars.getBottom(LocalDensity.current) + with(LocalDensity.current) { LocalUnderBar.current.roundToPx() }
     return layout { measurable, constraints ->
         val placeable = measurable.measure(androidx.compose.ui.unit.Constraints.fixed(constraints.maxWidth, constraints.maxHeight + foot))
         layout(constraints.maxWidth, constraints.maxHeight) { placeable.place(0, 0) }

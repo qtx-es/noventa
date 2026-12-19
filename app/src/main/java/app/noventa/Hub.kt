@@ -17,7 +17,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
@@ -75,6 +75,12 @@ fun Hub(onGo: (Page) -> Unit, columns: Int, modifier: Modifier = Modifier) {
     }
 }
 
+/** How tall the bar of places is; the backgrounds run on under it. */
+val PAGE_BAR_HEIGHT = 64.dp
+
+/** The height of a bar the screen's background should run on under, besides the navigation bar. */
+val LocalUnderBar = androidx.compose.runtime.compositionLocalOf { 0.dp }
+
 /**
  * The bar at the foot of every place but Home: the five places side by side, the one you are in lit, so going from one
  * to another never needs a stop at Home. It runs on under the navigation bar to the edge of the screen.
@@ -84,9 +90,10 @@ fun PageBar(current: Page, onGo: (Page) -> Unit) {
     val colors = MaterialTheme.colorScheme
     val foot = WindowInsets.systemBars.getBottom(LocalDensity.current).toFloat()
     Row(
-        Modifier.fillMaxWidth()
+        Modifier.fillMaxWidth().height(PAGE_BAR_HEIGHT)
             .drawBehind {
-                drawRect(colors.surfaceContainer, Offset.Zero, Size(size.width, size.height + foot))
+                // See-through, so the background of the place shows behind it.
+                drawRect(colors.surfaceContainer.copy(alpha = 0.55f), Offset.Zero, Size(size.width, size.height + foot))
                 drawRect(colors.outline.copy(alpha = 0.35f), Offset.Zero, Size(size.width, 1.dp.toPx()))
             }
             .padding(horizontal = 6.dp, vertical = 6.dp),
@@ -95,11 +102,11 @@ fun PageBar(current: Page, onGo: (Page) -> Unit) {
         Page.entries.forEach { page ->
             val on = page == current
             Column(
-                Modifier.weight(1f).heightIn(min = 52.dp).clip(RoundedCornerShape(16.dp))
+                Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(16.dp))
                     .background(if (on) Red.copy(alpha = 0.16f) else Color.Transparent)
                     .clickable(enabled = !on) { onGo(page) }
                     .semantics { selected = on }
-                    .padding(vertical = 6.dp),
+                    .padding(vertical = 4.dp),
                 Arrangement.spacedBy(2.dp, Alignment.CenterVertically), Alignment.CenterHorizontally,
             ) {
                 Icon(painterResource(page.icon), contentDescription = null, Modifier.size(22.dp), tint = if (on) Ember else colors.onSurfaceVariant)

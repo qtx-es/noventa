@@ -131,12 +131,14 @@ private fun NoventaApp(model: TrackViewModel) {
                         )
                         else -> Column(Modifier.fillMaxSize()) {
                             Box(Modifier.weight(1f)) {
+                              androidx.compose.runtime.CompositionLocalProvider(LocalUnderBar provides PAGE_BAR_HEIGHT) {
                                 when (pageNow) {
                                     Page.BODY -> MeasuresScreen(model)
                                     Page.PROGRESS -> ProgressScreen(model)
                                     Page.PLANS -> CyclesScreen(model)
                                     else -> SettingsScreen(model) { server = true }
                                 }
+                              }
                             }
                             PageBar(pageNow) { page = it }
                         }
