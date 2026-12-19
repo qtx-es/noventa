@@ -8,7 +8,7 @@
 what you did last time and tells you whether it is working. It works offline, and can keep a copy on a server of
 your own.</p>
 
-<p align="center"><a href="https://github.com/qtx-es/noventa/releases/latest/download/noventa.apk"><b>⬇ Download noventa.apk</b></a></p>
+<p align="center"><a href="https://github.com/qtx-es/noventa/releases/latest/download/noventa.apk"><b>⬇ Download noventa.apk</b></a> · <a href="https://noventa.qtx.es/app/"><b>Open the web app</b></a></p>
 
 <p align="center"><sub>Android 9 and later · works offline · no account, no ads · 11 languages · MIT or Apache-2.0</sub><br>
 <a href="#-install">Install</a> · <a href="#-plans">Plans</a> · <a href="#%EF%B8%8F-your-own-server-optional">Your own server</a> · <a href="https://github.com/qtx-es/noventa/releases/latest">Releases</a></p>

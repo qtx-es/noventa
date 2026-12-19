@@ -330,7 +330,16 @@ fun CalendarScreen(
                             (if (expanded) month.atDay(1).show("yLLLL") else weekStart.show("dMMM") + " – " + weekStart.plusDays(6).show("dMMM"))
                                 .upper(),
                         )
-                        Text(if (expanded) "  ▲" else "  ▼", fontSize = 12.sp, color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.titleLarge)
+                        // Drawn, not written: the heading font has no triangle, and a missing glyph shows as a box on the web.
+                        val tint = MaterialTheme.colorScheme.primary
+                        androidx.compose.foundation.Canvas(Modifier.padding(start = 8.dp).size(width = 11.dp, height = 7.dp)) {
+                            val triangle = androidx.compose.ui.graphics.Path().apply {
+                                if (expanded) { moveTo(0f, size.height); lineTo(size.width, size.height); lineTo(size.width / 2, 0f) }
+                                else { moveTo(0f, 0f); lineTo(size.width, 0f); lineTo(size.width / 2, size.height) }
+                                close()
+                            }
+                            drawPath(triangle, tint)
+                        }
                     }
                     }
                 BlockProgress(data, today, onNewCycle)

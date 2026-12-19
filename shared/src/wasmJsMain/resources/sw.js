@@ -1,6 +1,6 @@
 // Offline use: what the app is made of is kept the first time it is loaded, and served from there.
 const CACHE = 'noventa-__BUILD__';
-const BASE = ['./', 'index.html', 'noventa.js', 'manifest.webmanifest', 'favicon.svg', 'icon-192.png', 'icon-512.png'];
+const BASE = ['app.css', 'loader.js', './', 'index.html', 'noventa.js', 'manifest.webmanifest', 'favicon.svg', 'icon-192.png', 'icon-512.png'];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(BASE.map((u) => new Request(u, { cache: 'reload' })))));
