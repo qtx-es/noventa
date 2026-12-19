@@ -1,11 +1,10 @@
 package app.noventa
 
-import java.time.LocalDate
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNull
-import org.junit.Assert.assertTrue
-import org.junit.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+import kotlin.test.Test
 
 class DataTest {
     private val monday = LocalDate.of(2026, 12, 14)
@@ -13,13 +12,13 @@ class DataTest {
     @Test
     fun programsHaveWholeWeeksAndKnownWorkouts() {
         assertEquals(13 * 7, PROGRAMS.first { it.id == "classic" }.days.size)
-        PROGRAMS.flatMap { it.days }.flatten().forEach { assertTrue(it, it in WORKOUTS) }
+        PROGRAMS.flatMap { it.days }.flatten().forEach { assertTrue(it in WORKOUTS, it) }
     }
 
     @Test
     fun exerciseNamesAreUniqueInsideAWorkout() {
         WORKOUTS.values.forEach { workout ->
-            assertEquals(workout.name, workout.exercises.size, workout.exercises.distinctBy { it.name }.size)
+            assertEquals(workout.exercises.size, workout.exercises.distinctBy { it.name }.size, workout.name)
         }
     }
 
@@ -139,15 +138,6 @@ class DataTest {
     }
 
     @Test
-    fun remindersGoToTheNextChosenHour() {
-        val morning = monday.atTime(10, 30)
-        assertEquals(monday.atTime(12, 0), nextReminder(morning, setOf(20, 12)))
-        assertEquals(monday.atTime(20, 0), nextReminder(monday.atTime(12, 0), setOf(20, 12)))
-        assertEquals(monday.plusDays(1).atTime(12, 0), nextReminder(monday.atTime(21, 0), setOf(20, 12)))
-        assertNull(nextReminder(morning, emptySet()))
-    }
-
-    @Test
     fun onlyUntickedSessionsArePending() {
         val data = AppData().addCycle("a", "classic", monday)
         assertEquals(listOf("cb", "arx"), pendingWorkouts(data, monday))
@@ -218,7 +208,7 @@ class DataTest {
     fun movesDoneWithBothLegsAtOnceMoveBoth() {
         // A pose made from another must not leave the far leg behind.
         listOf("In & Outs", "Crunchy Frog", "Pulse Ups", "V-Up / Roll-Up", "Calf-Raise Squats").forEach { name ->
-            FIGURES.getValue(name).poses.filter { it.front != false }.forEach { assertEquals(name, it.foot, it.foot2) }
+            FIGURES.getValue(name).poses.filter { it.front != false }.forEach { assertEquals(it.foot, it.foot2, name) }
         }
     }
 

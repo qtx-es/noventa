@@ -1,6 +1,6 @@
 package app.noventa
 
-import java.util.Locale
+import kotlin.math.abs
 import kotlin.math.roundToLong
 
 /*
@@ -38,7 +38,7 @@ enum class Units(val weight: Measured, val long: Measured, val short: Measured) 
 /** The one chosen, or the one of the country of the phone. */
 val AppData.unitSystem: Units
     get() = Units.entries.firstOrNull { it.name == units }
-        ?: if (Locale.getDefault().country in setOf("US", "LR", "MM")) Units.US else Units.METRIC
+        ?: if (deviceCountry() in setOf("US", "LR", "MM")) Units.US else Units.METRIC
 
 /** A copy of the log written in [units], only to be read: charts and tables. */
 fun AppData.inUnits(units: Units): AppData = if (units == Units.METRIC) this else copy(
@@ -61,5 +61,9 @@ fun AppData.inUnits(units: Units): AppData = if (units == Units.METRIC) this els
 fun plain(value: Double, per: Int = 100): String {
     val parts = (value * per).roundToLong()
     if (parts % per == 0L) return "${parts / per}"
-    return String.format(Locale.ROOT, "%.4f", parts.toDouble() / per).trimEnd('0')
+    // Four decimals, as "%.4f" writes them, and then without the zeros at the end.
+    val scaled = (parts.toDouble() / per * 10000).roundToLong()
+    val sign = if (scaled < 0) "-" else ""
+    val magnitude = abs(scaled)
+    return "$sign${magnitude / 10000}.${(magnitude % 10000).toString().padStart(4, '0')}".trimEnd('0')
 }

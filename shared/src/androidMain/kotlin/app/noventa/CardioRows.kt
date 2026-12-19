@@ -15,7 +15,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import java.time.LocalDate
 
 /** What it was done on, for how long and how far. Last time's figures are those of the same activity. */
 @OptIn(ExperimentalLayoutApi::class)

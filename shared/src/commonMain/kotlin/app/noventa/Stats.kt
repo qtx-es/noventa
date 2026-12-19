@@ -1,8 +1,5 @@
 package app.noventa
 
-import java.time.LocalDate
-import java.time.YearMonth
-import java.time.temporal.ChronoUnit
 
 enum class PeriodKind { PLAN_WEEK, WEEK, MONTH }
 
@@ -94,7 +91,7 @@ fun stats(data: AppData, periods: List<Period>, today: LocalDate): List<Stat> = 
             val value = parseNumber(set.reps)
             if (workout in CARDIO && value != null) {
                 if ("/Minutes/" in key) minutes = (minutes ?: 0) + value.toInt()
-                if ("/Meters/" in key) distance.merge(log.activity(workout), value, Double::plus)
+                if ("/Meters/" in key) log.activity(workout).let { distance[it] = (distance[it] ?: 0.0) + value }
             }
         }
     }

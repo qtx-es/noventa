@@ -1,8 +1,8 @@
 package app.noventa
 
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
-import org.junit.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNull
+import kotlin.test.Test
 
 class ScoreTest {
     private fun data(sex: Sex?, height: String, vararg measures: Pair<String, Measure>) =

@@ -1,4 +1,5 @@
 import java.util.Properties
+import org.jetbrains.kotlin.gradle.ExperimentalWasmDsl
 
 plugins {
     id("org.jetbrains.kotlin.multiplatform")
@@ -19,6 +20,8 @@ kotlin {
     androidTarget {
         compilerOptions { jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17) }
     }
+    @OptIn(ExperimentalWasmDsl::class)
+    wasmJs { browser() }
     sourceSets {
         commonMain.dependencies {
             implementation(compose.runtime)
@@ -26,6 +29,7 @@ kotlin {
             implementation(compose.material3)
             implementation(compose.ui)
             implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.9.0")
+            implementation("org.jetbrains.kotlinx:kotlinx-datetime:0.7.1")
         }
         androidMain.dependencies {
             implementation("androidx.activity:activity-compose:1.10.1")
@@ -33,7 +37,10 @@ kotlin {
             implementation("androidx.work:work-runtime-ktx:2.10.1")
         }
         androidUnitTest.dependencies {
-            implementation("junit:junit:4.13.2")
+            implementation(kotlin("test"))
+        }
+        commonTest.dependencies {
+            implementation(kotlin("test"))
         }
     }
 }

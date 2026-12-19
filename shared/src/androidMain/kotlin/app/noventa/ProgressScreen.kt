@@ -36,7 +36,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import java.time.LocalDate
 
 private enum class Range(@StringRes val label: Int) {
     PLAN(R.string.range_plan), QUARTER(R.string.range_12w), YEAR(R.string.range_year), ALL(R.string.range_all)

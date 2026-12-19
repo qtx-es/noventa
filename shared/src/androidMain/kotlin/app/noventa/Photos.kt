@@ -6,7 +6,6 @@ import android.graphics.ImageDecoder
 import android.net.Uri
 import android.util.Log
 import java.io.File
-import java.time.LocalDate
 
 /** Progress photos, kept as downscaled copies in the app's private storage. */
 object Photos {

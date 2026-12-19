@@ -12,7 +12,6 @@ import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import java.time.Duration
-import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.ZonedDateTime
 import java.util.concurrent.TimeUnit
@@ -25,10 +24,6 @@ fun nextReminder(now: LocalDateTime, hours: Set<Int>): LocalDateTime? =
     listOf(now.toLocalDate(), now.toLocalDate().plusDays(1))
         .flatMap { day -> hours.sorted().map { day.atTime(it, 0) } }
         .firstOrNull { it > now }
-
-/** Sessions of [date] not ticked yet; none on rest days. */
-fun pendingWorkouts(data: AppData, date: LocalDate): List<String> =
-    data.workoutsOn(date).filter { it !in data.day(date).done }
 
 /** Kept apart from the data: each phone has its own reminders. */
 class ReminderSettings(context: Context) {
@@ -93,7 +88,7 @@ object Reminders {
                 .setAutoCancel(true)
                 .setOnlyAlertOnce(true)
                 // Yesterday's reminder is of no use today.
-                .setTimeoutAfter(Duration.between(LocalDateTime.now(), LocalDate.now().plusDays(1).atStartOfDay()).toMillis())
+                .setTimeoutAfter(Duration.between(LocalDateTime.now(), LocalDate.now().plusDays(1).toJava().atStartOfDay()).toMillis())
                 .build(),
         )
     }

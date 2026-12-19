@@ -30,7 +30,7 @@ internal fun x3Stand(muscles: Set<Muscle>, period: Float, keys: List<Pair<Float,
 /** The first half done on the left and the second on the right. */
 internal fun x3BothSides(bodies: List<Pair<Float, Body>>): List<Pair<Float, Body>> {
     // A body given twice stays the same body when mirrored, so that a rest is still a rest.
-    val flipped = java.util.IdentityHashMap<Body, Body>()
+    val flipped = IdentityMap<Body, Body>()
     return bodies.map { it.first * 0.5f to it.second } + bodies.map { 0.5f + it.first * 0.5f to flipped.getOrPut(it.second) { mirrored(it.second) } }
 }
 

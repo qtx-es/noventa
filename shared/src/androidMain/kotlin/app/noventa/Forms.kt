@@ -179,7 +179,7 @@ fun DayStrip(week: List<List<String>>, modifier: Modifier = Modifier) {
                 Alignment.Center,
             ) {
                 Text(
-                    java.time.DayOfWeek.of(i % 7 + 1).getDisplayName(java.time.format.TextStyle.NARROW_STANDALONE, textLocale),
+                    dayOfWeekOf(i % 7 + 1).localizedName(DayStyle.NARROW),
                     color = if (color != null) Color.White else colors.onSurfaceVariant,
                     style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
                 )

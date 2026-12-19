@@ -19,7 +19,8 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.unit.dp
 
 /*
@@ -30,16 +31,24 @@ import androidx.compose.ui.unit.dp
 private val READING = 680.dp
 private val GAP = 12.dp
 
+/** The window, in dp: width, then height. */
 @Composable
-fun isLandscape(): Boolean = LocalConfiguration.current.let { it.screenWidthDp > it.screenHeightDp }
+private fun windowDp(): Pair<Float, Float> {
+    val size = LocalWindowInfo.current.containerSize
+    val density = LocalDensity.current.density
+    return size.width / density to size.height / density
+}
+
+@Composable
+fun isLandscape(): Boolean = windowDp().let { it.first > it.second }
 
 /** A phone lying down: everything has to be lower. */
 @Composable
-fun isShort(): Boolean = LocalConfiguration.current.screenHeightDp < 500
+fun isShort(): Boolean = windowDp().second < 500
 
 /** A phone either way up, as opposed to a tablet. */
 @Composable
-fun isPhone(): Boolean = LocalConfiguration.current.smallestScreenWidthDp < 600
+fun isPhone(): Boolean = windowDp().let { minOf(it.first, it.second) < 600 }
 
 @Composable
 fun Panes(

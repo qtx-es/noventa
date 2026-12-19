@@ -1,9 +1,5 @@
 package app.noventa
 
-import java.time.DayOfWeek
-import java.time.LocalDate
-import java.time.temporal.ChronoUnit
-import java.time.temporal.TemporalAdjusters
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
@@ -102,10 +98,10 @@ data class Measure(
     val isEmpty get() = photo == null && listOf(weight, fat, water, muscle).all { it.isBlank() }
 }
 
-fun mondayOf(date: LocalDate): LocalDate = date.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
+fun mondayOf(date: LocalDate): LocalDate = date.minusDays(date.dayOfWeek.value - 1)
 
 /** The first Monday that is not in the past: where a new block is suggested to start. */
-fun comingMonday(today: LocalDate): LocalDate = today.with(TemporalAdjusters.nextOrSame(DayOfWeek.MONDAY))
+fun comingMonday(today: LocalDate): LocalDate = today.plusDays((8 - today.dayOfWeek.value) % 7)
 
 /** Everything the app stores. Dates are ISO strings, which sort chronologically. */
 @Serializable

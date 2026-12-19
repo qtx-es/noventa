@@ -1,14 +1,14 @@
 package app.noventa
 
-import org.junit.Assert.assertTrue
-import org.junit.Test
+import kotlin.test.assertTrue
+import kotlin.test.Test
 
 class Movements3DTest {
     @Test
     fun everyExerciseHasAScene() {
         val missing = WORKOUTS.values.filter { it.id != "hiit" && it.id != "liss" && it.id !in UNDRAWN }
             .flatMap { it.exercises }.map { it.name }.distinct().filter { it !in SCENES }
-        assertTrue("Without a figure: $missing", missing.isEmpty())
+        assertTrue(missing.isEmpty(), "Without a figure: $missing")
     }
 
     @Test
@@ -16,14 +16,14 @@ class Movements3DTest {
         val sunk = mutableMapOf<String, String>()
         SCENES.forEach { (name, scene) ->
             // The opening message has a figure of its own, with no exercise behind it.
-            assertTrue("$name has no flat figure", name == ENCOURAGEMENT || hasFigure(name))
+            assertTrue(name == ENCOURAGEMENT || hasFigure(name), "$name has no flat figure")
             for (i in 0..200) {
                 val parts = scene.at(i * scene.period / 200)
                 for (n in 0 until parts.count) for (end in listOf(parts.a, parts.b)) {
                     val x = end[n * 4]
                     val y = end[n * 4 + 1]
                     val z = end[n * 4 + 2]
-                    assertTrue("$name: not a number", x.isFinite() && y.isFinite() && z.isFinite())
+                    assertTrue(x.isFinite() && y.isFinite() && z.isFinite(), "$name: not a number")
                     // Posts and legs of a stool stand on the floor; nothing goes through it.
                     // A disc (group 4) is wide only across its axis.
                     val reach = if (parts.paint[n * 4 + 3] == 4f && name == "Floor Flys") 0f else end[n * 4 + 3]
@@ -31,6 +31,6 @@ class Movements3DTest {
                 }
             }
         }
-        assertTrue("Below the floor: $sunk", sunk.isEmpty())
+        assertTrue(sunk.isEmpty(), "Below the floor: $sunk")
     }
 }

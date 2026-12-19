@@ -1,10 +1,9 @@
 package app.noventa
 
-import java.time.LocalDate
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
-import org.junit.Assert.assertTrue
-import org.junit.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+import kotlin.test.Test
 
 class PlansTest {
     private val monday = LocalDate.of(2026, 12, 14)
@@ -129,9 +128,9 @@ class PlansTest {
     @Test
     fun everyPlanUsesKnownSessionsAndFillsThirteenWeeks() {
         for (plan in PROGRAMS) {
-            assertEquals(plan.id, 13, plan.order.size)
-            assertTrue(plan.id, plan.days.flatten().all { it in WORKOUTS })
-            assertTrue(plan.id, parsePlan(plan.toJson()) == plan)
+            assertEquals(13, plan.order.size, plan.id)
+            assertTrue(plan.days.flatten().all { it in WORKOUTS }, plan.id)
+            assertTrue(parsePlan(plan.toJson()) == plan, plan.id)
         }
     }
 

@@ -78,7 +78,6 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
-import java.time.LocalDate
 
 @Composable
 fun DayScreen(model: TrackViewModel, date: LocalDate, onBack: () -> Unit, start: String? = null) {

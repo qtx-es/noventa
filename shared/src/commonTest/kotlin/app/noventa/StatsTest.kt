@@ -1,9 +1,8 @@
 package app.noventa
 
-import java.time.LocalDate
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
-import org.junit.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNull
+import kotlin.test.Test
 
 class StatsTest {
     private val monday = LocalDate.of(2026, 12, 14)

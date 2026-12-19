@@ -344,7 +344,7 @@ private val sideRisePunch = run {
     // One side: up on the hand, the dumbbell from the hip out ahead and back twice, and down again.
     val first = hold(0f, onTheSide) + hold(0.08f, low) + hold(0.16f, far) + (0.205f to chest) + hold(0.24f, low) + hold(0.32f, far) + (0.365f to chest) + hold(0.39f, low) + hold(0.425f, onTheSide)
     val other = mirrored(onTheSide)
-    val mirror = java.util.IdentityHashMap<Body, Body>().also { it[onTheSide] = other }
+    val mirror = IdentityMap<Body, Body>().also { it[onTheSide] = other }
     val second = first.map { 0.5f + it.first to mirror.getOrPut(it.second) { mirrored(it.second) } }
     // Between the sides the whole body rolls over, as one piece, the same way going and coming back.
     val over = (1 until steps).map { 0.44f + spread * it / steps to rolled(onTheSide, PI_F * it / steps) }

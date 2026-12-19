@@ -1,6 +1,5 @@
 package app.noventa
 
-import java.time.LocalDate
 
 /** Sessions logged as minutes and distance, on whatever one likes. */
 val CARDIO = setOf("hiit", "liss")

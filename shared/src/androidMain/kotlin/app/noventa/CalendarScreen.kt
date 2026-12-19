@@ -68,7 +68,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.ui.platform.LocalConfiguration
 import java.time.format.TextStyle
-import java.time.DayOfWeek
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.BorderStroke
@@ -152,8 +151,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.unit.em
-import java.time.LocalDate
-import java.time.YearMonth
 
 private const val MONTH_MID = 1200
 private val HUB_ROOM = 76.dp
@@ -182,7 +179,7 @@ fun CalendarScreen(
     val cells = monthCells(month)
     // The month is a pager of its own: dragging it goes to the previous or next month.
     val thisMonth = YearMonth.from(today)
-    val monthPager = rememberPagerState(initialPage = MONTH_MID + java.time.temporal.ChronoUnit.MONTHS.between(thisMonth, month).toInt()) { MONTH_MID * 2 }
+    val monthPager = rememberPagerState(initialPage = MONTH_MID + ChronoUnit.MONTHS.between(thisMonth, month).toInt()) { MONTH_MID * 2 }
     val monthScope = rememberCoroutineScope()
     // Past the last day of a week, the week turns: the leaves slide away and the next ones slide in.
     val slide = remember { Animatable(0f) }
@@ -220,7 +217,7 @@ fun CalendarScreen(
         if (m.toString() != monthText) monthText = m.toString()
     }
     LaunchedEffect(monthText, expanded) {
-        val page = MONTH_MID + java.time.temporal.ChronoUnit.MONTHS.between(thisMonth, YearMonth.parse(monthText)).toInt()
+        val page = MONTH_MID + ChronoUnit.MONTHS.between(thisMonth, YearMonth.parse(monthText)).toInt()
         if (expanded && page != monthPager.currentPage) monthPager.scrollToPage(page)
     }
     val landscape = isLandscape()
@@ -392,7 +389,7 @@ fun CalendarScreen(
                         Row(Modifier.fillMaxWidth()) {
                             DayOfWeek.entries.forEach {
                                 Text(
-                                    it.getDisplayName(TextStyle.NARROW_STANDALONE, textLocale),
+                                    it.localizedName(DayStyle.NARROW),
                                     Modifier.weight(1f),
                                     textAlign = TextAlign.Center,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -545,7 +542,7 @@ fun CalendarScreen(
                                         val centre = goal ?: if (towards > 0) weekStart.minusDays(1) else weekStart.plusDays(7)
                                         val date = if (towards > 0) centre.minusDays(k - 1L) else centre.plusDays(k - 1L)
                                         // The further away, the longer the run in.
-                                        val far = goal?.let { kotlin.math.abs(java.time.temporal.ChronoUnit.WEEKS.between(weekStart, it.with(DayOfWeek.MONDAY))).toInt().coerceIn(1, 4) } ?: 1
+                                        val far = goal?.let { kotlin.math.abs(ChronoUnit.WEEKS.between(weekStart, it.with(DayOfWeek.MONDAY))).toInt().coerceIn(1, 4) } ?: 1
                                         Box(
                                             Modifier.align(Alignment.CenterStart)
                                                 .offset { IntOffset((((maxWidth - side) / 2).toPx() - side.toPx() * towards * (k - turn.value)).roundToInt(), 0) }
@@ -876,7 +873,7 @@ private fun WeekPage(data: AppData, date: LocalDate, isToday: Boolean, side: Dp,
             Alignment.Center,
         ) {
             Text(
-                date.dayOfWeek.getDisplayName(TextStyle.SHORT, textLocale).uppercase(textLocale),
+                date.dayOfWeek.localizedName(DayStyle.SHORT_FORMAT).uppercase(textLocale),
                 color = if (ids.isEmpty() && !complete) colors.onSurfaceVariant else Color.White,
                 style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold, letterSpacing = 1.sp),
             )

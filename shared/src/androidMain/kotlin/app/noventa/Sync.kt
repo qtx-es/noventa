@@ -28,47 +28,6 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
 
-/**
- * Whether a change is worth uploading by itself: a session finished or data about
- * a day. Filling in reps is not, they travel with the next upload.
- */
-fun needsSync(old: AppData, new: AppData): Boolean {
-    fun AppData.daily() = days.mapValues { Triple(it.value.done, it.value.food, it.value.alcoholFree) }
-        .filterValues { (done, food, alcohol) -> done.isNotEmpty() || food != null || alcohol != null }
-    return old.cycles != new.cycles || old.plans != new.plans || old.measures != new.measures || old.daily() != new.daily()
-}
-
-/** True when there is nothing worth keeping, so it must not replace what the server has. */
-val AppData.isEmpty get() = cycles.isEmpty() && plans.all { it == EXAMPLE_PLAN } && measures.isEmpty() && days.values.all { it.isBlank }
-
-val AppData.photoNames get() = measures.values.mapNotNull { it.photo }.toSet()
-
-/** The names the web page needs to read the data. */
-fun catalog(): JsonObject = buildJsonObject {
-    put("workouts", buildJsonObject {
-        WORKOUTS.values.forEach { workout ->
-            put(workout.id, buildJsonObject {
-                put("name", workout.name)
-                put("short", workout.short)
-                // The exercises whose figures are a time, not reps.
-                val timed = workout.exercises.filter { it.seconds }
-                if (timed.isNotEmpty()) put("seconds", buildJsonArray { timed.forEach { add(JsonPrimitive(it.name)) } })
-            })
-        }
-    })
-    put("programs", buildJsonObject {
-        // Blocks from before plans of one's own may still point at the example.
-        (PROGRAMS + EXAMPLE_PLAN).forEach { program ->
-            put(program.id, buildJsonObject {
-                put("name", program.name)
-                put("days", buildJsonArray {
-                    program.days.forEach { day -> add(buildJsonArray { day.forEach { add(it) } }) }
-                })
-            })
-        }
-    })
-}
-
 /** Where to upload to. The token is not part of the app data, so it is never uploaded or backed up. */
 class SyncSettings(context: Context) {
     val prefs = context.getSharedPreferences("sync", Context.MODE_PRIVATE)

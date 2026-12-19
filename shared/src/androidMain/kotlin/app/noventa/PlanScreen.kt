@@ -35,8 +35,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import java.time.DayOfWeek
-import java.time.LocalDate
 import java.time.format.TextStyle
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -232,7 +230,7 @@ fun PlanEditor(model: TrackViewModel, plan: Program, onChange: (Program) -> Unit
     }
 }
 
-private fun dayName(index: Int) = DayOfWeek.of(index + 1).getDisplayName(TextStyle.SHORT_STANDALONE, textLocale).capitalized()
+private fun dayName(index: Int) = dayOfWeekOf(index + 1).localizedName(DayStyle.SHORT).capitalized()
 
 /** The sessions of a day, kept in the order they are ticked. */
 @Composable
