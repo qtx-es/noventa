@@ -28,6 +28,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -120,17 +121,34 @@ fun CyclesScreen(model: TrackViewModel) {
         } else {
             SectionTitle(stringResource(R.string.plans_start))
             Text(stringResource(R.string.plans_start_hint), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
-            // Each plan is a card with its name and the days of its first week; the chosen one is lit.
-            data.programs.forEach {
+            // The plans go side by side: the one in the middle is the one that will be created, the others peek in from the sides.
+            val pager = androidx.compose.foundation.pager.rememberPagerState(
+                initialPage = data.programs.indexOfFirst { it.id == programId }.coerceAtLeast(0),
+            ) { data.programs.size }
+            val scope = rememberCoroutineScope()
+            androidx.compose.runtime.LaunchedEffect(pager) {
+                androidx.compose.runtime.snapshotFlow { pager.currentPage }.collect { i -> data.programs.getOrNull(i)?.let { programId = it.id } }
+            }
+            androidx.compose.foundation.pager.HorizontalPager(
+                pager, Modifier.fillMaxWidth(),
+                contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 28.dp), pageSpacing = 10.dp,
+                verticalAlignment = Alignment.Top,
+            ) { i ->
+                val it = data.programs[i]
                 val own = data.plans.any { p -> p.id == it.id }
-                // The ones made or brought in by the user come apart from those that come with the app, under their own label.
-                if (own && it.id == data.plans.first().id) {
-                    Text(stringResource(R.string.my_plans).uppercase(), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(top = 6.dp))
-                }
                 PlanChoice(
-                    context.programName(it), it.weeks[it.order.first()], it.id == program.id,
+                    context.programName(it), it.weeks[it.order.first()], pager.currentPage == i,
                     detail = if (own) stringResource(R.string.plan_size, it.order.size) else null, own = own,
-                ) { programId = it.id }
+                ) { scope.launch { pager.animateScrollToPage(i) } }
+            }
+            Row(Modifier.fillMaxWidth(), Arrangement.Center, Alignment.CenterVertically) {
+                data.programs.forEachIndexed { i, _ ->
+                    val on = pager.currentPage == i
+                    Box(
+                        Modifier.padding(horizontal = 3.dp).height(7.dp).width(if (on) 20.dp else 7.dp).clip(CircleShape)
+                            .background(if (on) Ember else MaterialTheme.colorScheme.outline.copy(alpha = 0.5f)),
+                    )
+                }
             }
             SelectField(stringResource(R.string.starts_monday, start.pretty()), { picking = true }, icon = R.drawable.ic_calendar)
             TextBox(name, { name = it.take(40) }, stringResource(R.string.name_optional), Modifier.fillMaxWidth())
