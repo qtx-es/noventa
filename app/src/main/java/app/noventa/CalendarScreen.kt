@@ -256,7 +256,7 @@ fun CalendarScreen(
                         layout(constraints.maxWidth, constraints.maxHeight) { placeable.place(0, -top) }
                     }
                     // The sea of a day off is meant to stay far behind.
-                    .graphicsLayer { alpha = if (kind == Weather.SKY) 0.15f else 0.3f },
+                    .graphicsLayer { alpha = when (kind) { Weather.SKY -> 0.15f; Weather.CONFETTI -> 0.55f; else -> 0.3f } },
             ) { drawWeather(kind, monthClock.value, wide = true) }
         }
         // Today's session still to do: flames rise from the foot of the screen, under the boxes, up to the leaf.
@@ -1298,6 +1298,25 @@ private fun DrawScope.drawNight(t: Float) {
 }
 
 /** A finished day: a few scraps of confetti, falling very slowly and turning as they go. */
+/** The screen behind a finished day: a warm pool of gold that breathes slowly, and a few glints twinkling in it. */
+private fun DrawScope.drawGoldHaze(t: Float) {
+    val w = size.width
+    val h = size.height
+    val tau = 2f * PI.toFloat()
+    val breath = 0.5f + 0.5f * sin(tau * t / 7f)
+    drawRect(Brush.radialGradient(listOf(Color(0xFFFFC83D).copy(alpha = 0.85f + 0.15f * breath), Color(0xFFB8801A).copy(alpha = 0.45f), Color.Transparent), Offset(w * 0.5f, h * 0.42f), h * (0.62f + 0.06f * breath)))
+    drawRect(Brush.verticalGradient(listOf(Color.Transparent, Color(0xFFE2AE2B).copy(alpha = 0.35f)), h * 0.6f, h))
+    for (i in 0 until 16) {
+        val tw = (0.5f + 0.5f * sin(tau * (t / (2.5f + 2f * noise(i, 80)) + noise(i, 81)))).let { it * it }
+        val c = Offset(w * (0.1f + 0.8f * noise(i, 82)), h * (0.08f + 0.8f * noise(i, 83)))
+        val r = (3f + 5f * noise(i, 84)) * density * tw
+        val gold = Color(0xFFFFF0B3).copy(alpha = 0.9f * tw)
+        drawLine(gold, Offset(c.x - r, c.y), Offset(c.x + r, c.y), 1.2f * density)
+        drawLine(gold, Offset(c.x, c.y - r), Offset(c.x, c.y + r), 1.2f * density)
+        drawCircle(gold, r * 0.25f, c)
+    }
+}
+
 private fun DrawScope.drawConfetti(t: Float) {
     val w = size.width
     val h = size.height
@@ -1504,7 +1523,7 @@ private fun weatherOf(data: AppData, date: LocalDate, today: LocalDate): Weather
 private fun DrawScope.drawWeather(weather: Weather, t: Float, wide: Boolean = false) = when (weather) {
     Weather.SKY -> drawSky(t)
     Weather.NIGHT -> drawNight(t)
-    Weather.CONFETTI -> drawConfetti(t)
+    Weather.CONFETTI -> { if (wide) drawGoldHaze(t); drawConfetti(t) }
     Weather.SLEEP -> drawSleep(t)
     Weather.FIRE -> if (wide) drawFireFall(t) else drawFire(t)
     Weather.EMBERS -> drawEmbers(t)
