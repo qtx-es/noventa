@@ -243,20 +243,22 @@ fun CalendarScreen(
         val fullHeight = maxHeight
         // The weather of the day in the middle, a haze behind everything else, changing as the leaves turn.
         val haze = if (expanded) today else centre
-        Crossfade(haze, Modifier.fillMaxSize(), animationSpec = tween(700), label = "haze") { day ->
+        // The fade holds its layers to their bounds, so the bounds themselves reach under the bars.
+        val bars = WindowInsets.systemBars
+        val top = bars.getTop(density)
+        val foot = bars.getBottom(density)
+        Crossfade(
+            haze,
+            Modifier.fillMaxSize().layout { measurable, constraints ->
+                val placeable = measurable.measure(androidx.compose.ui.unit.Constraints.fixed(constraints.maxWidth, constraints.maxHeight + top + foot))
+                layout(constraints.maxWidth, constraints.maxHeight) { placeable.place(0, -top) }
+            },
+            animationSpec = tween(700), label = "haze",
+        ) { day ->
             val kind = weatherOf(data, day, today)
-            // It reaches under the status bar and the navigation bar, so it covers the whole screen.
-            val bars = WindowInsets.systemBars
-            val top = bars.getTop(density)
-            val foot = bars.getBottom(density)
             Canvas(
-                Modifier.fillMaxSize()
-                    .layout { measurable, constraints ->
-                        val placeable = measurable.measure(androidx.compose.ui.unit.Constraints.fixed(constraints.maxWidth, constraints.maxHeight + top + foot))
-                        layout(constraints.maxWidth, constraints.maxHeight) { placeable.place(0, -top) }
-                    }
-                    // The sea of a day off is meant to stay far behind.
-                    .graphicsLayer { alpha = when (kind) { Weather.SKY -> 0.15f; Weather.CONFETTI -> 0.55f; else -> 0.3f } },
+                // The sea of a day off is meant to stay far behind.
+                Modifier.fillMaxSize().graphicsLayer { alpha = when (kind) { Weather.SKY -> 0.15f; Weather.CONFETTI -> 0.55f; else -> 0.3f } },
             ) { drawWeather(kind, monthClock.value, wide = true) }
         }
         // Today's session still to do: flames rise from the foot of the screen, under the boxes, up to the leaf.
