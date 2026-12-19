@@ -13,4 +13,4 @@ dependencyResolutionManagement {
     }
 }
 rootProject.name = "noventa"
-include(":app")
+include(":app", ":shared")

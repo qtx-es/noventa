@@ -3,8 +3,6 @@ import java.util.Properties
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
-    id("org.jetbrains.kotlin.plugin.compose")
-    id("org.jetbrains.kotlin.plugin.serialization")
 }
 
 // The release key lives outside the repository.
@@ -21,7 +19,7 @@ val server = providers.gradleProperty("server").orNull ?: Properties().apply {
 }.getProperty("SERVER", "")
 
 android {
-    namespace = "app.noventa"
+    namespace = "app.noventa.app"
     compileSdk = 35
     defaultConfig {
         applicationId = "app.noventa"
@@ -29,7 +27,6 @@ android {
         targetSdk = 35
         versionCode = 16
         versionName = "3.3"
-        resValue("string", "server_url", if (server.isEmpty()) "" else "https://$server")
         // Lets that web page know the app is already installed.
         val quote = "\\\""
         resValue(
@@ -53,7 +50,7 @@ android {
     buildTypes {
         release { signingConfig = signingConfigs.findByName("release") }
     }
-    buildFeatures { compose = true }
+    buildFeatures { resValues = true }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
@@ -63,11 +60,5 @@ android {
 kotlin { compilerOptions { jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17) } }
 
 dependencies {
-    implementation(platform("androidx.compose:compose-bom:2025.06.00"))
-    implementation("androidx.compose.material3:material3")
-    implementation("androidx.activity:activity-compose:1.10.1")
-    implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.9.1")
-    implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.9.0")
-    implementation("androidx.work:work-runtime-ktx:2.10.1")
-    testImplementation("junit:junit:4.13.2")
+    implementation(project(":shared"))
 }
