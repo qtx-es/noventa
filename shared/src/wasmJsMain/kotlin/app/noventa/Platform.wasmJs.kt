@@ -1,6 +1,7 @@
 package app.noventa
 
 import app.noventa.res.Res
+import kotlinx.coroutines.launch
 import kotlinx.datetime.number
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.graphics.toComposeImageBitmap
@@ -95,19 +96,7 @@ actual fun imageOfPixels(pixels: IntArray, side: Int): androidx.compose.ui.graph
 
 actual val blurSupported: Boolean = true
 
-// Photos in the browser come with its storage, still to be done.
-@androidx.compose.runtime.Composable
-actual fun rememberPhotoPicker(onPicked: (PhotoSource) -> Unit): () -> Unit = {}
 
-@androidx.compose.runtime.Composable
-actual fun rememberPhotoLoader(): suspend (String) -> androidx.compose.ui.graphics.ImageBitmap? = { null }
-
-// Files in the browser go through download and an input element, still to be done.
-@androidx.compose.runtime.Composable
-actual fun rememberFileExporter(): (name: String, content: ByteArray) -> Unit = { _, _ -> }
-
-@androidx.compose.runtime.Composable
-actual fun rememberFileImporter(limit: Int, onText: (String?) -> Unit): () -> Unit = {}
 
 private fun intlDateTime(millis: Double): String = js("new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(millis))")
 
@@ -129,4 +118,26 @@ actual fun scriptFont(tag: String, heading: Boolean): androidx.compose.ui.text.f
             listOf(400, 500, 600, 700, 800).map { androidx.compose.ui.text.platform.Font(file, data, androidx.compose.ui.text.font.FontWeight(it)) },
         )
     }
+}
+
+@androidx.compose.runtime.Composable
+actual fun rememberPhotoPicker(onPicked: (PhotoSource) -> Unit): () -> Unit {
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    val latest = androidx.compose.runtime.rememberUpdatedState(onPicked)
+    return { scope.launch { WebStorage.pickPhoto()?.let { latest.value(PhotoSource(it)) } } }
+}
+
+@androidx.compose.runtime.Composable
+actual fun rememberPhotoLoader(): suspend (String) -> androidx.compose.ui.graphics.ImageBitmap? = { name ->
+    WebStorage.photo(name)?.let { runCatching { org.jetbrains.skia.Image.makeFromEncoded(it).toComposeImageBitmap() }.getOrNull() }
+}
+
+@androidx.compose.runtime.Composable
+actual fun rememberFileExporter(): (name: String, content: ByteArray) -> Unit = { name, content -> WebStorage.download(name, content.decodeToString()) }
+
+@androidx.compose.runtime.Composable
+actual fun rememberFileImporter(limit: Int, onText: (String?) -> Unit): () -> Unit {
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    val latest = androidx.compose.runtime.rememberUpdatedState(onText)
+    return { scope.launch { latest.value(WebStorage.pickText(limit)) } }
 }

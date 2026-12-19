@@ -24,8 +24,8 @@ class AndroidEnv(context: Context) : Env {
         withContext(Dispatchers.IO) { Photos.import(app, source.raw as Uri, date) }
     override fun deletePhoto(name: String) { Photos.file(app, name).delete() }
     override fun deleteAllPhotos() = Photos.deleteAll(app)
-    override fun photoBytes(name: String): ByteArray? = Photos.file(app, name).takeIf { it.exists() }?.readBytes()
-    override fun savePhoto(name: String, bytes: ByteArray) {
+    override suspend fun photoBytes(name: String): ByteArray? = Photos.file(app, name).takeIf { it.exists() }?.readBytes()
+    override suspend fun savePhoto(name: String, bytes: ByteArray) {
         val target = Photos.file(app, name)
         target.parentFile?.mkdirs()
         val part = target.resolveSibling("$name.part")

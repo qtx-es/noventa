@@ -31,8 +31,8 @@ interface Env {
     suspend fun importPhoto(date: LocalDate, source: PhotoSource): String?
     fun deletePhoto(name: String)
     fun deleteAllPhotos()
-    fun photoBytes(name: String): ByteArray?
-    fun savePhoto(name: String, bytes: ByteArray)
+    suspend fun photoBytes(name: String): ByteArray?
+    suspend fun savePhoto(name: String, bytes: ByteArray)
     /** Queues an upload of what is stored; the platform retries it until it works. */
     fun scheduleSync(delaySeconds: Long = 5)
     fun cancelSync()

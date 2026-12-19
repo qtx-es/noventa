@@ -1,11 +1,13 @@
 package app.noventa
 
-private fun storageGet(key: String): String? = js("window.localStorage.getItem(key)")
-private fun storageSet(key: String, value: String) { js("window.localStorage.setItem(key, value)") }
-private fun storageRemove(key: String) { js("window.localStorage.removeItem(key)") }
+import kotlinx.coroutines.DelicateCoroutinesApi
+import kotlinx.coroutines.GlobalScope
+import kotlinx.coroutines.launch
+import kotlin.time.Clock
 
-/** The browser side of the app. For now the data lives in localStorage and nothing is synced. */
-class WebEnv : Env {
+/** The browser side of the app. The diary and the photos live in IndexedDB; nothing is synced yet. */
+@OptIn(DelicateCoroutinesApi::class)
+class WebEnv(private val loaded: AppData?) : Env {
     override val settings: SyncSettings = object : SyncSettings {
         override var url = ""
         override var token: String? = null
@@ -19,18 +21,22 @@ class WebEnv : Env {
         override fun observe(onChange: () -> Unit): () -> Unit = {}
     }
 
-    override fun readData(): AppData? = storageGet(KEY)?.let { runCatching { AppData.fromJson(it) }.getOrNull() }
-    override fun writeData(data: AppData) = storageSet(KEY, data.toJson())
-    override fun deleteBrokenData() = storageRemove("$KEY.broken")
-    override suspend fun importPhoto(date: LocalDate, source: PhotoSource): String? = null
-    override fun deletePhoto(name: String) {}
-    override fun deleteAllPhotos() {}
-    override fun photoBytes(name: String): ByteArray? = null
-    override fun savePhoto(name: String, bytes: ByteArray) {}
+    override fun readData(): AppData? = loaded
+    override fun writeData(data: AppData) { GlobalScope.launch { WebStorage.writeData(data) } }
+    override fun deleteBrokenData() { GlobalScope.launch { WebStorage.removeBroken() } }
+
+    override suspend fun importPhoto(date: LocalDate, source: PhotoSource): String? {
+        val bytes = source.raw as? ByteArray ?: return null
+        val name = "$date-${Clock.System.now().toEpochMilliseconds()}.jpg"
+        return runCatching { WebStorage.putPhoto(name, bytes); name }.getOrNull()
+    }
+
+    override fun deletePhoto(name: String) { GlobalScope.launch { WebStorage.deletePhoto(name) } }
+    override fun deleteAllPhotos() { GlobalScope.launch { WebStorage.clearPhotos() } }
+    override suspend fun photoBytes(name: String): ByteArray? = WebStorage.photo(name)
+    override suspend fun savePhoto(name: String, bytes: ByteArray) = WebStorage.putPhoto(name, bytes)
     override fun scheduleSync(delaySeconds: Long) {}
     override fun cancelSync() {}
     override fun scheduleReminders() {}
     override fun dismissReminder() {}
-
-    private companion object { const val KEY = "noventa.json" }
 }

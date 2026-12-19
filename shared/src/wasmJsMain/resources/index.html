@@ -6,6 +6,76 @@
 <meta name="theme-color" content="#0E0F13">
 <title>Noventa</title>
 <style>html,body{margin:0;height:100%;background:#0E0F13;overflow:hidden}</style>
+<script>
+// Storage and file helpers the browser build calls: IndexedDB for the diary and the photos, plus pickers.
+window.noventaDb = (() => {
+  let opened;
+  const db = () => opened ||= new Promise((resolve, reject) => {
+    const request = indexedDB.open('noventa', 1);
+    request.onupgradeneeded = () => { request.result.createObjectStore('kv'); request.result.createObjectStore('photos'); };
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error);
+  });
+  const run = async (store, mode, work) => {
+    const d = await db();
+    return new Promise((resolve, reject) => {
+      const t = d.transaction(store, mode);
+      const r = work(t.objectStore(store));
+      t.oncomplete = () => resolve(r && 'result' in r ? r.result : null);
+      t.onerror = () => reject(t.error);
+      t.onabort = () => reject(t.error);
+    });
+  };
+  const bytesToBase64 = async (blob) => {
+    const buffer = new Uint8Array(await blob.arrayBuffer());
+    let text = '';
+    for (let i = 0; i < buffer.length; i += 0x8000) text += String.fromCharCode.apply(null, buffer.subarray(i, i + 0x8000));
+    return btoa(text);
+  };
+  const choose = (accept) => new Promise((resolve) => {
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.accept = accept;
+    input.onchange = () => resolve(input.files[0] || null);
+    input.oncancel = () => resolve(null);
+    input.click();
+  });
+  return {
+    get: (key) => run('kv', 'readonly', s => s.get(key)),
+    put: (key, value) => run('kv', 'readwrite', s => s.put(value, key)),
+    remove: (key) => run('kv', 'readwrite', s => s.delete(key)),
+    photoGet: (name) => run('photos', 'readonly', s => s.get(name)),
+    photoPut: (name, base64) => run('photos', 'readwrite', s => s.put(base64, name)),
+    photoDelete: (name) => run('photos', 'readwrite', s => s.delete(name)),
+    photoClear: () => run('photos', 'readwrite', s => s.clear()),
+    // Asks for a picture and gives it back as a JPEG of at most `max` pixels on its side, in base64; null if none was chosen.
+    pickPhoto: async (max) => {
+      const file = await choose('image/*');
+      if (!file) return null;
+      const bitmap = await createImageBitmap(file, { imageOrientation: 'from-image' });
+      const scale = Math.min(1, max / Math.max(bitmap.width, bitmap.height));
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.round(bitmap.width * scale);
+      canvas.height = Math.round(bitmap.height * scale);
+      canvas.getContext('2d').drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+      const blob = await new Promise(r => canvas.toBlob(r, 'image/jpeg', 0.88));
+      return await bytesToBase64(blob);
+    },
+    // Asks for a text file; null if none was chosen or it is bigger than `limit` bytes.
+    pickText: async (limit) => {
+      const file = await choose('.json,application/json,text/plain,*/*');
+      if (!file || file.size > limit) return null;
+      return await file.text();
+    },
+    download: (name, text) => {
+      const url = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
+      const link = document.createElement('a');
+      link.href = url; link.download = name; link.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    },
+  };
+})();
+</script>
 <script src="noventa.js"></script>
 </head>
 <body></body>

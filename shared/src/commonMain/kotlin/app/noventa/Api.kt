@@ -63,7 +63,7 @@ class Api(private val base: String, private val token: String? = null) {
     suspend fun photo(name: String): ByteArray = request("GET", "/api/photos/$name").second
 
     /** Photos go first, so the data never points to one that is not there. */
-    suspend fun upload(data: AppData, allPhotos: Boolean = false, photoBytes: (String) -> ByteArray?) {
+    suspend fun upload(data: AppData, allPhotos: Boolean = false, photoBytes: suspend (String) -> ByteArray?) {
         val stored = if (allPhotos) emptySet() else photos()
         (data.photoNames - stored).forEach { name ->
             val bytes = photoBytes(name) ?: return@forEach
