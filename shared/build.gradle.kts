@@ -26,7 +26,14 @@ kotlin {
         browser { commonWebpackConfig { outputFileName = "noventa.js" } }
         binaries.executable()
     }
+    jvm("desktop") {
+        compilerOptions { jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17) }
+    }
     sourceSets {
+        // What the browser and the desktop share: both draw with Skia.
+        val skikoMain by creating { dependsOn(commonMain.get()) }
+        wasmJsMain.get().dependsOn(skikoMain)
+        val desktopMain by getting { dependsOn(skikoMain) }
         commonMain.dependencies {
             implementation(compose.runtime)
             implementation(compose.foundation)
@@ -41,6 +48,10 @@ kotlin {
             implementation("androidx.activity:activity-compose:1.10.1")
             implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.9.1")
             implementation("androidx.work:work-runtime-ktx:2.10.1")
+        }
+        desktopMain.dependencies {
+            implementation(compose.desktop.common)
+            implementation("org.jetbrains.kotlinx:kotlinx-coroutines-swing:1.10.2")
         }
         androidUnitTest.dependencies {
             implementation(kotlin("test"))

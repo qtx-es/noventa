@@ -39,6 +39,9 @@ private fun windowDp(): Pair<Float, Float> {
     return size.width / density to size.height / density
 }
 
+/** The widest the two-pane pages grow; beyond it (a desktop window) they stay in the middle. */
+private val WIDEST = 1400.dp
+
 @Composable
 fun isLandscape(): Boolean = windowDp().let { it.first > it.second }
 
@@ -61,7 +64,9 @@ fun Panes(
 ) {
     val apart = Arrangement.spacedBy(spacing.dp)
     if (isLandscape()) {
-        Row(Modifier.fillMaxSize().imePadding().padding(horizontal = GAP), horizontalArrangement = Arrangement.spacedBy(GAP)) {
+        // On a desktop window the two panes would be a metre wide: they stay together, in the middle.
+        Box(Modifier.fillMaxSize(), Alignment.TopCenter) {
+        Row(Modifier.widthIn(max = WIDEST).fillMaxSize().imePadding().padding(horizontal = GAP), horizontalArrangement = Arrangement.spacedBy(GAP)) {
             listOf(firstWeight to first, 1f to second).forEach { (weight, content) ->
                 Column(
                     Modifier.weight(weight).fillMaxHeight().then(if (scrollable) Modifier.verticalScroll(rememberScrollState()) else Modifier).padding(vertical = GAP),
@@ -69,6 +74,7 @@ fun Panes(
                     content = content,
                 )
             }
+        }
         }
     } else {
         Box(Modifier.fillMaxSize().imePadding().then(if (scrollable) Modifier.verticalScroll(rememberScrollState()) else Modifier), Alignment.TopCenter) {
@@ -95,9 +101,11 @@ fun LazyPanes(
     val whole = if (wrap) Modifier.fillMaxWidth() else Modifier.fillMaxSize()
     val column = if (wrap) Modifier else Modifier.fillMaxHeight()
     if (isLandscape()) {
-        Row(whole.imePadding().padding(horizontal = GAP), horizontalArrangement = Arrangement.spacedBy(GAP)) {
+        Box(whole, Alignment.TopCenter) {
+        Row(Modifier.widthIn(max = WIDEST).then(whole).imePadding().padding(horizontal = GAP), horizontalArrangement = Arrangement.spacedBy(GAP)) {
             LazyColumn(column.weight(firstWeight), contentPadding = padding, verticalArrangement = apart, content = first)
             LazyColumn(column.weight(1f), contentPadding = padding, verticalArrangement = apart, content = second)
+        }
         }
     } else {
         Box(whole.imePadding(), Alignment.TopCenter) {

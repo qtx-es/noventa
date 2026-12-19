@@ -1,13 +1,8 @@
 package app.noventa
 
-import app.noventa.res.*
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.DelicateCoroutinesApi
 import kotlinx.coroutines.GlobalScope
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import org.jetbrains.compose.resources.getString
 import kotlin.time.Clock
 
 /** The sync state, kept in localStorage so that it outlives the page. The token never leaves this browser. */
@@ -57,7 +52,6 @@ private class WebSyncSettings : SyncSettings {
 class WebEnv(private val loaded: AppData?) : Env {
     override val settings: SyncSettings = WebSyncSettings()
     private var latest: AppData? = loaded
-    private var syncJob: Job? = null
 
     override fun readData(): AppData? = loaded
     override fun writeData(data: AppData) { latest = data; GlobalScope.launch { WebStorage.writeData(data) } }
@@ -74,43 +68,9 @@ class WebEnv(private val loaded: AppData?) : Env {
     override suspend fun photoBytes(name: String): ByteArray? = WebStorage.photo(name)
     override suspend fun savePhoto(name: String, bytes: ByteArray) = WebStorage.putPhoto(name, bytes)
 
-    /** Like the Android worker: waits a moment, uploads what is stored, and tries again later if the network or the server says no. */
-    override fun scheduleSync(delaySeconds: Long) {
-        syncJob?.cancel()
-        syncJob = GlobalScope.launch {
-            delay(delaySeconds * 1000)
-            var wait = 30L
-            while (true) {
-                val token = settings.token
-                if (token == null || !settings.active) return@launch
-                try {
-                    val data = latest
-                    if (data != null && !data.isEmpty) {
-                        Api(settings.url, token).upload(data) { photoBytes(it) }
-                        settings.lastSync = Clock.System.now().toEpochMilliseconds()
-                        settings.error = null
-                        settings.pending = false
-                    }
-                    return@launch
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (e: Exception) {
-                    val code = (e as? ServerError)?.code
-                    if (code == 401) {
-                        settings.disconnect()
-                        settings.error = getString(Res.string.session_expired)
-                        return@launch
-                    }
-                    settings.error = if (code != null) getString(Res.string.err_code, code) else getString(Res.string.offline)
-                    if (code != null) return@launch
-                    delay(wait * 1000)
-                    wait = minOf(wait * 2, 600)
-                }
-            }
-        }
-    }
-
-    override fun cancelSync() { syncJob?.cancel(); syncJob = null }
+    private val uploader = Uploader(settings, { latest }) { photoBytes(it) }
+    override fun scheduleSync(delaySeconds: Long) = uploader.schedule(delaySeconds)
+    override fun cancelSync() = uploader.cancel()
     override fun scheduleReminders() {}
     override fun dismissReminder() {}
 }
