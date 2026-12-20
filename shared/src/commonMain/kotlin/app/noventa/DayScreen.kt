@@ -20,6 +20,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Button
@@ -101,6 +103,25 @@ fun DayScreen(model: TrackViewModel, date: LocalDate, onBack: () -> Unit, start:
     Box(Modifier.fillMaxSize()) {
     // Today's session still to do: the sparks of the fire fall behind it.
     if (burning) FireFallBackdrop(Modifier.fillMaxSize())
+    val head: LazyListScope.() -> Unit = {
+        item {
+            TextButton(onClick = onBack, Modifier.heightIn(min = 48.dp)) { Text("‹ " + stringResource(Res.string.nav_calendar)) }
+            DayHeader(model, date, ids)
+        }
+        item { HabitsCard(model, date) }
+        add()
+    }
+    if (side && ids.isEmpty() && !isShort()) {
+        // A day with nothing planned has only the one column: it is centred rather than left with a blank half beside it.
+        Box(Modifier.fillMaxSize(), Alignment.TopCenter) {
+            androidx.compose.foundation.lazy.LazyColumn(
+                Modifier.widthIn(max = 560.dp).fillMaxHeight().padding(horizontal = 12.dp),
+                contentPadding = androidx.compose.foundation.layout.PaddingValues(vertical = 12.dp),
+                verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(10.dp),
+                content = head,
+            )
+        }
+    } else
     LazyPanes(firstWeight = if (isShort()) 0.72f else 0.5f, first = {
         item {
             TextButton(onClick = onBack, Modifier.heightIn(min = 48.dp)) { Text("‹ " + stringResource(Res.string.nav_calendar)) }
