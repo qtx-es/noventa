@@ -23,7 +23,7 @@ compose.desktop {
             targetFormats(TargetFormat.Dmg, TargetFormat.Msi, TargetFormat.Deb, TargetFormat.AppImage)
             packageName = "Noventa"
             // The installers need three numbers, with the first above zero.
-            packageVersion = "3.3.0"
+            packageVersion = "4.0.0"
             description = "A training diary for P90X and your own plans."
             vendor = "Noventa"
             linux { iconFile.set(project.file("src/main/resources/icon.png")) }

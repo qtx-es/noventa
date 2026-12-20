@@ -25,8 +25,8 @@ android {
         applicationId = "app.noventa"
         minSdk = 28
         targetSdk = 35
-        versionCode = 16
-        versionName = "3.3"
+        versionCode = 17
+        versionName = "4.0"
         // Lets that web page know the app is already installed.
         val quote = "\\\""
         resValue(
