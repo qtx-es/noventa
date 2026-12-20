@@ -10,7 +10,7 @@ copy on a server of your own.</p>
 
 <p align="center"><a href="https://github.com/qtx-es/noventa/releases/latest/download/noventa.apk"><b>⬇ Download noventa.apk</b></a> · <a href="https://noventa.qtx.es/"><b>Open the web app</b></a></p>
 
-<p align="center"><sub>Android 9 and later · works offline · no account, no ads · 11 languages · MIT or Apache-2.0</sub><br>
+<p align="center"><sub>Android 9 and later, or any modern browser · works offline · no account, no ads · 11 languages · MIT or Apache-2.0</sub><br>
 <a href="#-install">Install</a> · <a href="#-in-the-browser-and-on-the-desktop">Browser and desktop</a> · <a href="#-plans">Plans</a> · <a href="#%EF%B8%8F-your-own-server-optional">Your own server</a> · <a href="https://github.com/qtx-es/noventa/releases/latest">Releases</a></p>
 
 <p align="center"><img src="docs/demo-three.webp" alt="Noventa in motion, on three phones: the month, a set with its dial, and the Plans page" width="760"></p>
@@ -173,6 +173,8 @@ works offline. The page about the project is at [noventa.qtx.es/info](https://no
   `./gradlew :desktop:packageDistributionForCurrentOS` for an installer. `desktop/desktop-workflow.yml` builds all three from
   GitHub Actions (copy it to `.github/workflows/`).
 - The web app is Kotlin/Wasm: `./gradlew :shared:wasmJsBrowserDistribution` builds it, and `./deploy-app.sh` publishes it.
+- To sync the web version with your own server, start it with `-web-origins https://noventa.qtx.es` (or the address you serve
+  the app from); see [Your own server](#️-your-own-server-optional).
 - Reminders are Android only for now.
 
 ## 🖥️ Your own server (optional)
@@ -207,6 +209,9 @@ a copy of each one's data and photos and shows them in a read-only web dashboard
 - You can **force an upload or a download**, for instance on a new phone.
 - **Reset** erases your data, on the phone and on the server.
 - Connecting a phone to a different account asks before uploading anything.
+- The web version can sync too (see [In the browser](#-in-the-browser-and-on-the-desktop)): start the server with
+  `-web-origins https://noventa.qtx.es` (a comma-separated list of the addresses the app is served from), or the browser will
+  not let the page talk to it. It is off by default, uses the same bearer sign-in and no cookies, and the server must be on https.
 
 **Dashboard**
 - The same charts, a day-by-day habit map, the log, and photos with a
@@ -250,6 +255,14 @@ Then:
 ```sh
 ./gradlew testDebugUnitTest assembleDebug     # app/build/outputs/apk/debug/
 ./gradlew assembleRelease -Pserver=           # an APK with no server address inside
+```
+
+The web and desktop versions share their code with the Android app (the `shared` module):
+
+```sh
+./gradlew :shared:testDebugUnitTest :shared:desktopTest :shared:wasmJsBrowserTest    # tests
+./gradlew :shared:wasmJsBrowserDistribution    # the web app: shared/build/dist/wasmJs/productionExecutable/
+./gradlew :desktop:run                         # the desktop app
 ```
 
 A release APK is signed if `~/.config/noventa/signing.properties` gives
