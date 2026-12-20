@@ -1,17 +1,17 @@
-<p align="center"><a href="https://noventa.qtx.es"><img src="docs/readme-head.svg" alt="noventa · visit noventa.qtx.es" width="560"></a></p>
+<p align="center"><a href="https://noventa.qtx.es/info/"><img src="docs/readme-head.svg" alt="noventa · visit noventa.qtx.es" width="560"></a></p>
 
 <h3 align="center">Ninety days, one rep at a time.</h3>
 
 <p align="center"><i>“Do your best and forget the rest.”</i></p>
 
-<p align="center">Noventa is a workout diary for following P90X and P90X2, on your Android phone. It knows what is due today, shows
-what you did last time and tells you whether it is working. It works offline, and can keep a copy on a server of
-your own.</p>
+<p align="center">Noventa is a workout diary for following P90X and P90X2, on your Android phone or in any modern browser. It knows
+what is due today, shows what you did last time and tells you whether it is working. It works offline, and can keep a
+copy on a server of your own.</p>
 
-<p align="center"><a href="https://github.com/qtx-es/noventa/releases/latest/download/noventa.apk"><b>⬇ Download noventa.apk</b></a> · <a href="https://noventa.qtx.es/app/"><b>Open the web app</b></a></p>
+<p align="center"><a href="https://github.com/qtx-es/noventa/releases/latest/download/noventa.apk"><b>⬇ Download noventa.apk</b></a> · <a href="https://noventa.qtx.es/"><b>Open the web app</b></a></p>
 
 <p align="center"><sub>Android 9 and later · works offline · no account, no ads · 11 languages · MIT or Apache-2.0</sub><br>
-<a href="#-install">Install</a> · <a href="#-plans">Plans</a> · <a href="#%EF%B8%8F-your-own-server-optional">Your own server</a> · <a href="https://github.com/qtx-es/noventa/releases/latest">Releases</a></p>
+<a href="#-install">Install</a> · <a href="#-in-the-browser-and-on-the-desktop">Browser and desktop</a> · <a href="#-plans">Plans</a> · <a href="#%EF%B8%8F-your-own-server-optional">Your own server</a> · <a href="https://github.com/qtx-es/noventa/releases/latest">Releases</a></p>
 
 <p align="center"><img src="docs/demo-three.webp" alt="Noventa in motion, on three phones: the month, a set with its dial, and the Plans page" width="760"></p>
 
@@ -158,6 +158,22 @@ allow your browser to install apps. If there is no release yet,
 [build it](#-build).
 
 Your data stays on the phone, and photos are left out of cloud backups.
+
+## 🌐 In the browser and on the desktop
+
+The same app runs at **[noventa.qtx.es](https://noventa.qtx.es/)**, with nothing to install: open it in Chrome, Edge, Firefox
+or Safari (iOS and macOS 18.2 or later) and use it. It can also be added to the home screen or the desktop, from the
+browser's menu or from the offer the app makes after you have used it for a while; it then opens in its own window and
+works offline. The page about the project is at [noventa.qtx.es/info](https://noventa.qtx.es/info/).
+
+- **Your data stays in your browser** (IndexedDB), on that device. Nothing is sent anywhere unless you connect your own
+  [server](#️-your-own-server-optional). Clearing the site's data in the browser removes it, so use the plan export or the
+  server copy as a backup.
+- **A desktop app** for Linux, Windows and macOS is in the `desktop` module: `./gradlew :desktop:run`, or
+  `./gradlew :desktop:packageDistributionForCurrentOS` for an installer. `desktop/desktop-workflow.yml` builds all three from
+  GitHub Actions (copy it to `.github/workflows/`).
+- The web app is Kotlin/Wasm: `./gradlew :shared:wasmJsBrowserDistribution` builds it, and `./deploy-app.sh` publishes it.
+- Reminders are Android only for now.
 
 ## 🖥️ Your own server (optional)
 

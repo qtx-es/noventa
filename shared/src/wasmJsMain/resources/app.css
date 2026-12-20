@@ -10,3 +10,11 @@ html,body{margin:0;height:100%;background:#0E0F13;overflow:hidden;overscroll-beh
 #unsupported a{color:#FF5A36}
 #update{display:none;position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:12;background:#23262E;color:#fff;border:1px solid #30333D;border-radius:16px;padding:12px 14px;font:15px system-ui,sans-serif;align-items:center;gap:12px}
 #update button{margin-left:auto;background:#FF5A36;color:#fff;border:0;border-radius:12px;padding:8px 14px;font:600 15px system-ui,sans-serif}
+#install{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:12;max-width:440px;margin:0 auto;background:#23262E;color:#fff;border:1px solid #30333D;border-radius:20px;padding:18px 18px 12px;font:15px/1.45 system-ui,sans-serif;box-shadow:0 12px 40px rgba(0,0,0,.5)}
+#install h2{margin:0 0 8px;font-size:19px}
+#install p{margin:0 0 14px;color:#C9CBD3}
+#install .steps{color:#fff;font-weight:600}
+#install .row{display:flex;gap:10px}
+#install button{flex:1;background:#2E323C;color:#fff;border:0;border-radius:12px;padding:11px 14px;font:600 15px system-ui,sans-serif}
+#install button.primary{background:#FF5A36}
+#install button.never{display:block;width:100%;flex:none;background:none;color:#A6A9B4;font-weight:500;font-size:13px;margin-top:6px}
