@@ -170,8 +170,8 @@ works offline. The page about the project is at [noventa.qtx.es/info](https://no
   [server](#️-your-own-server-optional). Clearing the site's data in the browser removes it, so use the plan export or the
   server copy as a backup.
 - **A desktop app** for Linux, Windows and macOS is in the `desktop` module: `./gradlew :desktop:run`, or
-  `./gradlew :desktop:packageDistributionForCurrentOS` for an installer. `desktop/desktop-workflow.yml` builds all three from
-  GitHub Actions (copy it to `.github/workflows/`).
+  `./gradlew :desktop:packageDistributionForCurrentOS` for an installer. The `Desktop` workflow (`.github/workflows/desktop.yml`) builds all three from
+  GitHub Actions, by hand or when a version tag is pushed.
 - The web app is Kotlin/Wasm: `./gradlew :shared:wasmJsBrowserDistribution` builds it, and `./deploy-app.sh` publishes it.
 - To sync the web version with your own server, start it with `-web-origins https://noventa.qtx.es` (or the address you serve
   the app from); see [Your own server](#️-your-own-server-optional).
