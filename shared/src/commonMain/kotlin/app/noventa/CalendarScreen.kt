@@ -964,7 +964,7 @@ private fun WeekPage(data: AppData, date: LocalDate, isToday: Boolean, side: Dp,
                                 lineHeight = if (bare) (if (big) 29.sp else 25.sp) else 19.sp,
                             ),
                         )
-                        if (finished) Text("✓", Modifier.padding(start = 8.dp), color = GOOD, style = MaterialTheme.typography.labelLarge)
+                        if (finished) Text(symbolic("✓"), Modifier.padding(start = 8.dp), color = GOOD, style = MaterialTheme.typography.labelLarge)
                         else if (total > 0) Text("$filled/$total", Modifier.padding(start = 8.dp), color = quiet, style = MaterialTheme.typography.labelMedium)
                     }
                     if (total > 0) {

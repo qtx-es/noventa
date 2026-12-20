@@ -117,33 +117,56 @@ fun CyclesScreen(model: TrackViewModel) {
         } else {
             SectionTitle(stringResource(Res.string.plans_start))
             Text(stringResource(Res.string.plans_start_hint), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
-            // The plans go side by side: the one in the middle is the one that will be created, the others peek in from the sides.
-            val pager = androidx.compose.foundation.pager.rememberPagerState(
-                initialPage = data.programs.indexOfFirst { it.id == programId }.coerceAtLeast(0),
-            ) { data.programs.size }
-            val scope = rememberCoroutineScope()
-            androidx.compose.runtime.LaunchedEffect(pager) {
-                androidx.compose.runtime.snapshotFlow { pager.currentPage }.collect { i -> data.programs.getOrNull(i)?.let { programId = it.id } }
-            }
-            androidx.compose.foundation.pager.HorizontalPager(
-                pager, Modifier.fillMaxWidth(),
-                contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 28.dp), pageSpacing = 10.dp,
-                verticalAlignment = Alignment.Top,
-            ) { i ->
-                val it = data.programs[i]
-                val own = data.plans.any { p -> p.id == it.id }
-                PlanChoice(
-                    vocab.programName(it), it.weeks[it.order.first()], pager.currentPage == i,
-                    detail = if (own) stringResource(Res.string.plan_size, it.order.size) else null, own = own,
-                ) { scope.launch { pager.animateScrollToPage(i) } }
-            }
-            Row(Modifier.fillMaxWidth(), Arrangement.Center, Alignment.CenterVertically) {
-                data.programs.forEachIndexed { i, _ ->
-                    val on = pager.currentPage == i
-                    Box(
-                        Modifier.padding(horizontal = 3.dp).height(7.dp).width(if (on) 20.dp else 7.dp).clip(CircleShape)
-                            .background(if (on) Ember else MaterialTheme.colorScheme.outline.copy(alpha = 0.5f)),
-                    )
+            if (!isPhone()) {
+                // On a tablet or a desktop window there is no finger to swipe with: every plan is in view, to pick with a click.
+                androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth()) {
+                    val columns = if (maxWidth >= 560.dp) 2 else 1
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        data.programs.chunked(columns).forEach { chunk ->
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                chunk.forEach { choice ->
+                                    val own = data.plans.any { p -> p.id == choice.id }
+                                    Box(Modifier.weight(1f)) {
+                                        PlanChoice(
+                                            vocab.programName(choice), choice.weeks[choice.order.first()], programId == choice.id,
+                                            detail = if (own) stringResource(Res.string.plan_size, choice.order.size) else null, own = own,
+                                        ) { programId = choice.id }
+                                    }
+                                }
+                                repeat(columns - chunk.size) { androidx.compose.foundation.layout.Spacer(Modifier.weight(1f)) }
+                            }
+                        }
+                    }
+                }
+            } else {
+                    // The plans go side by side: the one in the middle is the one that will be created, the others peek in from the sides.
+                val pager = androidx.compose.foundation.pager.rememberPagerState(
+                    initialPage = data.programs.indexOfFirst { it.id == programId }.coerceAtLeast(0),
+                ) { data.programs.size }
+                val scope = rememberCoroutineScope()
+                androidx.compose.runtime.LaunchedEffect(pager) {
+                    androidx.compose.runtime.snapshotFlow { pager.currentPage }.collect { i -> data.programs.getOrNull(i)?.let { programId = it.id } }
+                }
+                androidx.compose.foundation.pager.HorizontalPager(
+                    pager, Modifier.fillMaxWidth(),
+                    contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 28.dp), pageSpacing = 10.dp,
+                    verticalAlignment = Alignment.Top,
+                ) { i ->
+                    val it = data.programs[i]
+                    val own = data.plans.any { p -> p.id == it.id }
+                    PlanChoice(
+                        vocab.programName(it), it.weeks[it.order.first()], pager.currentPage == i,
+                        detail = if (own) stringResource(Res.string.plan_size, it.order.size) else null, own = own,
+                    ) { scope.launch { pager.animateScrollToPage(i) } }
+                }
+                Row(Modifier.fillMaxWidth(), Arrangement.Center, Alignment.CenterVertically) {
+                    data.programs.forEachIndexed { i, _ ->
+                        val on = pager.currentPage == i
+                        Box(
+                            Modifier.padding(horizontal = 3.dp).height(7.dp).width(if (on) 20.dp else 7.dp).clip(CircleShape)
+                                .background(if (on) Ember else MaterialTheme.colorScheme.outline.copy(alpha = 0.5f)),
+                        )
+                    }
                 }
             }
             SelectField(stringResource(Res.string.starts_monday, start.pretty()), { picking = true }, icon = Res.drawable.ic_calendar)
@@ -300,7 +323,7 @@ private fun PlanChoice(title: String, week: List<List<String>>, on: Boolean, det
                     Modifier.size(26.dp).clip(CircleShape)
                         .then(if (on) Modifier.background(Brush.linearGradient(listOf(Red, Ember))) else Modifier.border(2.dp, colors.outline, CircleShape)),
                     Alignment.Center,
-                ) { if (on) Text("✓", color = Color.White, style = MaterialTheme.typography.labelLarge) }
+                ) { if (on) Text(symbolic("✓"), color = Color.White, style = MaterialTheme.typography.labelLarge) }
             }
             DayStrip(week)
         }

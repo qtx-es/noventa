@@ -160,10 +160,10 @@ fun SyncScreen(model: TrackViewModel, onBack: () -> Unit) {
             NOutlinedButton(onClick = { model.disconnect() }, big, enabled = !busy, danger = true) { Text(stringResource(Res.string.disconnect)) }
         } else {
             NButton(onClick = { confirmUpload = true }, big, enabled = !busy) {
-                Text(stringResource(Res.string.force_upload))
+                Text(symbolic(stringResource(Res.string.force_upload)))
             }
             NOutlinedButton(onClick = { confirmDownload = true }, big, enabled = !busy) {
-                Text(stringResource(Res.string.force_download))
+                Text(symbolic(stringResource(Res.string.force_download)))
             }
             NOutlinedButton(onClick = { browser.openUri(settings.url) }, big) { Text(stringResource(Res.string.manage_account)) }
             NOutlinedButton(onClick = { model.disconnect() }, big, enabled = !busy, danger = true) { Text(stringResource(Res.string.disconnect)) }

@@ -226,7 +226,7 @@ private val DONE_GREEN = Color(0xFF2EA84F)
 /** The green check that tells an exercise has been written down. */
 @Composable
 fun DoneCheck(done: Boolean, modifier: Modifier = Modifier) {
-    if (done) Text("✓", modifier, color = DONE_GREEN, style = MaterialTheme.typography.titleLarge)
+    if (done) Text(symbolic("✓"), modifier, color = DONE_GREEN, style = MaterialTheme.typography.titleLarge)
 }
 
 @Composable

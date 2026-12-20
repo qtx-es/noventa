@@ -149,7 +149,7 @@ fun <T> ChoiceSheet(
                     ) {
                         if (color != null) Box(Modifier.size(12.dp).background(tint, CircleShape))
                         Text(label(option), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
-                        if (on) Text("✓", color = tint, style = MaterialTheme.typography.titleLarge)
+                        if (on) Text(symbolic("✓"), color = tint, style = MaterialTheme.typography.titleLarge)
                     }
                 }
             }

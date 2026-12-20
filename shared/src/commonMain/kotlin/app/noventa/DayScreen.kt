@@ -304,7 +304,7 @@ private fun WorkoutCard(model: TrackViewModel, date: LocalDate, workout: Workout
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 DayRing(if (total == 0) (if (done) 1f else 0f) else filled.toFloat() / total, color, done, Modifier.size(46.dp)) {
-                    if (done) Text("✓", style = MaterialTheme.typography.titleLarge, color = Mint)
+                    if (done) Text(symbolic("✓"), style = MaterialTheme.typography.titleLarge, color = Mint)
                     else if (total > 0) Text("$filled", style = MaterialTheme.typography.titleMedium)
                 }
                 Column(Modifier.weight(1f)) {
@@ -389,8 +389,8 @@ private fun WorkoutCard(model: TrackViewModel, date: LocalDate, workout: Workout
                     Alignment.Center,
                 ) {
                     Text(
-                        if (workout.steps.isNotEmpty() && workout.id !in CARDIO) "▶  " + stringResource(Res.string.live_start)
-                        else stringResource(Res.string.only_track),
+                        symbolic(if (workout.steps.isNotEmpty() && workout.id !in CARDIO) "▶  " + stringResource(Res.string.live_start)
+                        else stringResource(Res.string.only_track)),
                         style = MaterialTheme.typography.titleMedium, color = Color.White,
                     )
                 }

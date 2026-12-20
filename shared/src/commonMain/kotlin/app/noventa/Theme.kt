@@ -246,3 +246,19 @@ fun NOutlinedButton(
         }
     }
 }
+
+/**
+ * Arrows, ticks and the like come from Inter: the heading font has none of them, and on the web a missing glyph is drawn as a
+ * box (Android falls back to a system font by itself).
+ */
+@Composable
+fun symbolic(text: String): androidx.compose.ui.text.AnnotatedString {
+    val inter = InterFamily
+    return androidx.compose.ui.text.buildAnnotatedString {
+        for (c in text) {
+            if (c in "\u2713\u25B6\u26A0\u2191\u2193\u25BC\u25B2") {
+                pushStyle(androidx.compose.ui.text.SpanStyle(fontFamily = inter)); append(c); pop()
+            } else append(c)
+        }
+    }
+}
