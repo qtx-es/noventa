@@ -22,6 +22,15 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
       - name: Package
         run: ./gradlew :desktop:packageDistributionForCurrentOS
+      - name: AppImage (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          ./gradlew :desktop:createDistributable
+          curl -sL -o appimagetool https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage
+          chmod +x appimagetool
+          APPIMAGETOOL=$PWD/appimagetool desktop/appimage.sh "$(sed -n 's/.*packageVersion = "\(.*\)".*/\1/p' desktop/build.gradle.kts)"
+          mkdir -p desktop/build/compose/binaries/main/appimage
+          mv desktop/build/Noventa-*.AppImage desktop/build/compose/binaries/main/appimage/
       - uses: actions/upload-artifact@v4
         with:
           name: noventa-${{ matrix.os }}
