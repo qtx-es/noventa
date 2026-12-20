@@ -17,17 +17,24 @@
   const lang = (navigator.language || 'en').slice(0, 2).toLowerCase();
   const t = TEXT[lang] || TEXT.en;
 
-  const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+  const KEY = 'install.offer';
+  // Opened as an installed app (any of the modes an installed app can use): never offer again from this browser.
+  const standalone = ['standalone', 'minimal-ui', 'fullscreen', 'window-controls-overlay'].some((m) => matchMedia('(display-mode: ' + m + ')').matches)
+    || navigator.standalone === true;
+  if (standalone) { try { const o = JSON.parse(localStorage.getItem(KEY) || '{}'); o.never = true; localStorage.setItem(KEY, JSON.stringify(o)); } catch (e) { /* storage may be off */ } }
   const ios = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   if (standalone) return;
 
-  const KEY = 'install.offer';
   const DAY = 86400000;
   let state = {};
   try { state = JSON.parse(localStorage.getItem(KEY) || '{}'); } catch (e) { state = {}; }
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { /* storage may be off */ } };
   const postpone = (days) => { state.asked = (state.asked || 0) + 1; state.next = Date.now() + days * DAY; if (state.asked >= 3) state.never = true; save(); };
   if (state.never || (state.next && Date.now() < state.next)) return;
+  // Already installed, and this is a tab of the browser: the browser says so where it can.
+  if (navigator.getInstalledRelatedApps) {
+    navigator.getInstalledRelatedApps().then((apps) => { if (apps.length > 0) { state.never = true; save(); close(); } }, () => {});
+  }
 
   let prompt = null;
   window.addEventListener('beforeinstallprompt', (event) => { event.preventDefault(); prompt = event; });
