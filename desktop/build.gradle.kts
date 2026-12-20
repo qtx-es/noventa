@@ -20,8 +20,8 @@ compose.desktop {
     application {
         mainClass = "app.noventa.desktop.MainKt"
         nativeDistributions {
-            // Each system makes its own kind: a .dmg, an .msi, or a .deb and an AppImage (the last two write to the same folder as
-            // the others on a Mac, which Gradle refuses).
+            // Each system makes its own kind: a .dmg, an .msi, or a .deb and an AppImage. Asking a Mac for all of them fails, as
+            // the AppImage and the .dmg would write to the same folder.
             val system = System.getProperty("os.name").lowercase()
             when {
                 "mac" in system -> targetFormats(TargetFormat.Dmg)
