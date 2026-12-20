@@ -20,7 +20,14 @@ compose.desktop {
     application {
         mainClass = "app.noventa.desktop.MainKt"
         nativeDistributions {
-            targetFormats(TargetFormat.Dmg, TargetFormat.Msi, TargetFormat.Deb, TargetFormat.AppImage)
+            // Each system makes its own kind: a .dmg, an .msi, or a .deb and an AppImage (the last two write to the same folder as
+            // the others on a Mac, which Gradle refuses).
+            val system = System.getProperty("os.name").lowercase()
+            when {
+                "mac" in system -> targetFormats(TargetFormat.Dmg)
+                "win" in system -> targetFormats(TargetFormat.Msi)
+                else -> targetFormats(TargetFormat.Deb, TargetFormat.AppImage)
+            }
             packageName = "Noventa"
             // The installers need three numbers, with the first above zero.
             packageVersion = "4.0.0"
