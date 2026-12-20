@@ -20,13 +20,13 @@ compose.desktop {
     application {
         mainClass = "app.noventa.desktop.MainKt"
         nativeDistributions {
-            // Each system makes its own kind: a .dmg, an .msi, or a .deb and an AppImage. Asking a Mac for all of them fails, as
-            // the AppImage and the .dmg would write to the same folder.
+            // Each system makes its own kind: a .dmg, an .msi, or a .deb. (Compose's "AppImage" format is only the unpacked app in a
+            // folder, not a single .AppImage file, and asking a Mac for it next to the .dmg fails: both write to the same folder.)
             val system = System.getProperty("os.name").lowercase()
             when {
                 "mac" in system -> targetFormats(TargetFormat.Dmg)
                 "win" in system -> targetFormats(TargetFormat.Msi)
-                else -> targetFormats(TargetFormat.Deb, TargetFormat.AppImage)
+                else -> targetFormats(TargetFormat.Deb)
             }
             packageName = "Noventa"
             // The installers need three numbers, with the first above zero.
