@@ -11,7 +11,7 @@ copy on a server of your own.</p>
 <p align="center"><a href="https://github.com/qtx-es/noventa/releases/latest/download/noventa.apk"><b>⬇ Download noventa.apk</b></a> · <a href="https://noventa.qtx.es/"><b>Open the web app</b></a></p>
 
 <p align="center"><sub>Android 9 and later, or any modern browser · works offline · no account, no ads · 11 languages · MIT or Apache-2.0</sub><br>
-<a href="#-install">Install</a> · <a href="#-in-the-browser-and-on-the-desktop">Browser and desktop</a> · <a href="#-plans">Plans</a> · <a href="#%EF%B8%8F-your-own-server-optional">Your own server</a> · <a href="https://github.com/qtx-es/noventa/releases/latest">Releases</a></p>
+<a href="#-install">Install</a> · <a href="#-in-the-browser-and-on-the-desktop">Browser and desktop</a> · <a href="#-plans">Plans</a> · <a href="#%EF%B8%8F-your-own-server-optional">Your own server</a> · <a href="https://github.com/qtx-es/noventa/releases/latest">Releases</a> · <a href="CHANGELOG.md">Changelog</a></p>
 
 <p align="center"><img src="docs/demo-three.webp" alt="Noventa in motion, on three phones: the month, a set with its dial, and the Plans page" width="760"></p>
 
